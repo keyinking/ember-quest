@@ -1,21 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100d16"><meta name="description" content="Ember Quest is a dark fantasy roguelike deck-building adventure."><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="icon" type="image/svg+xml" href="./assets/ember-quest.svg"><title>余烬远征 · Ember Quest</title>
-<link rel="stylesheet" href="./styles.css"><style>
-.settings-panel{max-width:880px;margin:5vh auto;padding:clamp(18px,4vw,34px)}
-.settings-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
-.settings-group{padding:18px;border:1px solid #58465b;border-radius:12px;background:linear-gradient(145deg,#261e2e,#1a1621)}
-.settings-group h3{margin:0 0 15px;font-size:16px;letter-spacing:1px}
-.setting-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,190px);align-items:center;gap:12px;padding:12px 0;border-top:1px solid #ffffff12}
-.setting-row span{display:grid;gap:3px}.setting-row small{font-size:11px;line-height:1.45}
-.setting-row input[type=checkbox]{justify-self:end;width:20px;height:20px;accent-color:#d9ad75}
-.setting-row input[type=range]{width:100%;accent-color:#d9ad75}
-.setting-row select{width:100%;background:#211a29;color:#f5e8dc;border:1px solid #655265;border-radius:7px;padding:8px}
-.setting-row output{grid-column:2;text-align:right;font-size:11px;color:#d9bd8a}
-.settings-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
-@media(max-width:650px){.settings-layout{grid-template-columns:1fr}.settings-panel{margin:0}.setting-row{grid-template-columns:1fr minmax(90px,130px)}}
-html{zoom:var(--ui-zoom,1)}
-html.reduce-motion *,html.reduce-motion *:before,html.reduce-motion *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
-</style></head><body><div id="app">
+<link rel="stylesheet" href="./styles.css"></head><body><div id="app">
 <header class="top" id="gameTop"><div class="brand">EMBER QUEST <small style="font-size:11px;color:#b6a4b0;letter-spacing:1px">余烬远征</small></div><div class="stats"><div class="stat">层数 <b id="floorTop">1</b></div><div class="stat">金币 <b id="goldTop">0</b></div><div class="stat">生命 <b id="hpTop">60/60</b></div></div><div><button id="saveBtn">保存</button> <button id="loadBtn">读取</button> <button id="openSettings" class="menu-secondary">设置</button></div></header>
 <main>
 <section id="title" class="screen active title-screen"><div class="hero"><div class="title-copy"><div class="eyebrow">A ROGUELIKE CARD ADVENTURE</div><h1>余烬远征</h1><div class="title-rule"></div><p class="subtitle">在灰烬之中，寻找最后的火种。</p><p class="muted">单人 · 奇幻 · 卡牌冒险</p></div><div class="menu-side"><p class="menu-caption">MAIN MENU</p><div class="actions"><button id="newRun">开始游戏</button><button id="continueRun">继续游戏</button><button id="openCardDex" class="menu-secondary">卡牌图鉴</button><button id="openDeveloper" class="menu-secondary">开发者模式</button><button id="openSettingsHome" class="menu-secondary">游戏设置</button></div><p id="saveHint" class="muted"></p></div></div></section>
