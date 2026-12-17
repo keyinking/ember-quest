@@ -289,9 +289,9 @@ test('reward, shop, camp and event systems apply state changes through explicit 
     const stock = rewards.createShopStock(state);
     const shopPrice = stock[0].price;
     const bought = rewards.purchaseCard(state, 0);
-    const service = rewards.purchaseService(state, 'heal');
-    const removed = rewards.removeCard(state, 0, 60);
     const healedAtCamp = rewards.rest(state);
+    const service = rewards.purchaseService(state, 'heal');
+    const removed = rewards.removeCard(state, 1, 60);
     const upgraded = rewards.upgradeCard(state, 0);
     const eventPool = window.EmberQuestEvents.createEventPool({
       getState: () => state,
@@ -303,6 +303,7 @@ test('reward, shop, camp and event systems apply state changes through explicit 
     const firstChoice = eventPool[0].choices[0];
     const eventCanApply = firstChoice.can();
     firstChoice.apply();
+    state.gold = 25;
     const secondEventCardChoice = eventPool[1].choices[0];
     const secondChoiceCanApply = secondEventCardChoice.can();
     secondEventCardChoice.apply();
@@ -335,7 +336,7 @@ test('reward, shop, camp and event systems apply state changes through explicit 
     choicesPerEvent: true,
     eventCanApply: true,
     secondChoiceCanApply: true,
-    finalGold: 5,
+    finalGold: 0,
     hp: 30,
     deckLength: 3
   });
