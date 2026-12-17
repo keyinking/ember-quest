@@ -21,9 +21,13 @@ This phase adds quality gates first, then expands player-visible coverage withou
 
 ### QE-2 — Four-act player journey
 
-Build a deterministic Playwright scenario that starts from the title screen and uses visible controls to complete the route and all four act bosses. It must assert each act transition, boss victory, rewards, final victory screen, and final save state. Do not use the debug API to force enemy HP, advance floors, or complete nodes.
+- Added reusable UI-only helpers that seed randomness, play cards through visible controls, select rewards through the reward UI, and traverse the route map.
+- The pull-request suite now completes the first act independently for both playable heroes and verifies the act transition.
+- Added `npm run test:full`, which runs two full 60-floor journeys (one per hero) through visible player controls. These tests are excluded from the fast PR suite.
+- Added a scheduled/manual GitHub Actions workflow for the full four-act suite.
+- No test in these new journeys uses `EmberQuestDebug` to force enemy HP, advance floors, or complete route nodes.
 
-The test should use a seeded/random fixture only to make route generation reproducible. It must retain real combat rules and player-facing controls. If the run is too slow for every pull request, keep a fast smoke scenario on pull requests and run the full four-act scenario on main/nightly.
+The full four-act workflow must still pass on Actions before this acceptance criterion is considered complete.
 
 ### QE-3 — Hero, card, and relic coverage
 
