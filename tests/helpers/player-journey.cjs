@@ -39,6 +39,7 @@ async function chooseBestPlayableCard(page) {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
+      floor: Number(document.querySelector('#floorTop')?.textContent || 0),
       incoming: Math.max(0, (attack ? Number(attack[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
     };
   });
@@ -59,21 +60,26 @@ async function chooseBestPlayableCard(page) {
     const cost = Number(element.querySelector('.card-cost')?.textContent || 0);
     const healthRatio = state.playerMaxHp ? state.playerHp / state.playerMaxHp : 1;
     let score = damage * 1.35 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 7;
-    const healWeight = healthRatio <= 0.3 ? 10 : healthRatio <= 0.5 ? 7 : healthRatio <= 0.75 ? 3.5 : 1.5;
+    const bossFloor = state.floor > 0 && state.floor % 15 === 0;
+    const healWeight = bossFloor
+      ? healthRatio <= 0.3 ? 12 : healthRatio <= 0.5 ? 8 : healthRatio <= 0.75 ? 5 : 2.5
+      : healthRatio <= 0.3 ? 10 : healthRatio <= 0.5 ? 7 : healthRatio <= 0.75 ? 3.5 : 1.5;
     const finishing = state.enemyHp <= Math.max(60, state.playerHp * 1.5);
     const blockWeight = finishing && state.incoming >= state.playerHp
       ? 0.35
       : state.incoming >= state.playerHp
-        ? 12
-        : healthRatio <= 0.25
-          ? 8
-          : healthRatio <= 0.4
-            ? 3.5
-            : healthRatio <= 0.6
-              ? 2.2
-              : healthRatio <= 0.8
-                ? 0.8
-                : 0.3;
+        ? 18
+        : state.incoming > 0 && bossFloor
+          ? healthRatio <= 0.3 ? 12 : healthRatio <= 0.5 ? 8 : healthRatio <= 0.75 ? 5 : healthRatio <= 0.95 ? 3 : 1.5
+          : healthRatio <= 0.25
+            ? 8
+            : healthRatio <= 0.4
+              ? 3.5
+              : healthRatio <= 0.6
+                ? 2.2
+                : healthRatio <= 0.8
+                  ? 0.8
+                  : 0.3;
     score += heal * healWeight;
     score += block * blockWeight;
     if (state.enemyHp <= 60) score += damage * 0.8;
@@ -114,12 +120,12 @@ async function useVisiblePotions(page) {
     const choices = state.potions.map((potion, index) => {
       const text = potion.text + ' ' + potion.title;
       const bossFloor = state.floor % 15 === 0;
-      if (/生命药水/.test(text) && state.maxHp - state.hp >= 10 &&
-          (healthRatio <= (bossFloor ? 0.82 : 0.35) || state.incoming >= state.hp)) {
+      if (/生命药水/.test(text) && state.maxHp - state.hp >= 8 &&
+          (healthRatio <= (bossFloor ? 0.95 : 0.35) || state.incoming >= state.hp)) {
         return { index, priority: 100 };
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
-          (healthRatio <= (bossFloor ? 0.9 : 0.35) || state.incoming >= state.hp - 3)) {
+          (healthRatio <= (bossFloor ? 0.98 : 0.35) || state.incoming >= state.hp - 3)) {
         return { index, priority: 90 };
       }
       if (/烈焰药水/.test(text) &&
