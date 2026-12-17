@@ -29,86 +29,108 @@ async function chooseBestPlayableCard(page) {
   const count = await playable.count();
   if (!count) return false;
 
-  const context = await page.evaluate(() => {
+  const state = await page.evaluate(() => {
     const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
-    const energy = Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0);
-    const playableCards = [...document.querySelectorAll('#hand .card:not(.unplayable)')].map(element => {
-      const damage = element.innerText.match(/造成\s*(\d+)\s*点伤害/);
-      return {
-        damage: damage ? Number(damage[1]) : 0,
-        cost: Number(element.querySelector('.card-cost')?.textContent || 0)
-      };
-    });
-    const damageByEnergy = Array(energy + 1).fill(0);
-    for (const card of playableCards) {
-      for (let available = energy; available >= card.cost; available -= 1) {
-        damageByEnergy[available] = Math.max(
-          damageByEnergy[available],
-          damageByEnergy[available - card.cost] + card.damage
-        );
-      }
-    }
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
-      totalDamage: damageByEnergy[energy] || 0,
+      energy: Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0),
       floor: Number(document.querySelector('#floorTop')?.textContent || 0),
       incoming: Math.max(0, (attack ? Number(attack[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
     };
   });
 
-  const scores = await playable.evaluateAll((elements, state) => elements.map(element => {
+  const cards = await playable.evaluateAll(elements => elements.map((element, index) => {
     const text = element.innerText;
     const amount = pattern => {
       const match = text.match(pattern);
       return match ? Number(match[1]) : 0;
     };
-    const damage = amount(/造成\s*(\d+)\s*点伤害/);
-    const block = amount(/获得\s*(\d+)\s*点格挡/);
-    const heal = amount(/恢复\s*(\d+)\s*点生命/);
-    const draw = amount(/抽\s*(\d+)\s*张牌/);
-    const burn = amount(/施加\s*(\d+)\s*点灼烧/);
-    const strength = amount(/获得\s*(\d+)\s*点力量/);
-    const vulnerable = amount(/易伤\s*(\d+)/);
-    const cost = Number(element.querySelector('.card-cost')?.textContent || 0);
-    const healthRatio = state.playerMaxHp ? state.playerHp / state.playerMaxHp : 1;
-    let score = damage * 1.35 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 7;
-    const bossFloor = state.floor > 0 && state.floor % 15 === 0;
-    const healWeight = bossFloor
-      ? healthRatio <= 0.3 ? 12 : healthRatio <= 0.5 ? 8 : healthRatio <= 0.75 ? 5 : 2.5
-      : healthRatio <= 0.3 ? 10 : healthRatio <= 0.5 ? 7 : healthRatio <= 0.75 ? 3.5 : 1.5;
-    const finishing = state.enemyHp <= state.totalDamage;
-    const blockWeight = finishing && state.incoming >= state.playerHp
-      ? 0.35
-      : state.incoming >= state.playerHp
-        ? 18
-        : state.incoming > 0 && bossFloor
-          ? healthRatio <= 0.3 ? 12 : healthRatio <= 0.5 ? 8 : healthRatio <= 0.75 ? 5 : healthRatio <= 0.95 ? 3 : 1.5
-          : healthRatio <= 0.25
-            ? 8
-            : healthRatio <= 0.4
-              ? 3.5
-              : healthRatio <= 0.6
-                ? 2.2
-                : healthRatio <= 0.8
-                  ? 0.8
-                  : 0.3;
-    score += heal * healWeight;
-    score += block * blockWeight;
-    if (finishing) score += damage * 0.8;
-    if (damage >= state.enemyHp) score += 1000;
-    if (state.incoming >= state.playerHp && block >= state.incoming) score += 500;
-    if (cost === 0) score += 1;
-    return score;
-  }), context);
+    return {
+      index,
+      cost: Number(element.querySelector('.card-cost')?.textContent || 0),
+      damage: amount(/造成\s*(\d+)\s*点伤害/),
+      block: amount(/获得\s*(\d+)\s*点格挡/),
+      heal: amount(/恢复\s*(\d+)\s*点生命/),
+      draw: amount(/抽\s*(\d+)\s*张牌/),
+      burn: amount(/施加\s*(\d+)\s*点灼烧/),
+      strength: amount(/获得\s*(\d+)\s*点力量/),
+      vulnerable: amount(/易伤\s*(\d+)/)
+    };
+  }));
 
-  const bestIndex = scores.indexOf(Math.max(...scores));
-  await playable.nth(bestIndex).click();
+  const healthRatio = state.playerMaxHp ? state.playerHp / state.playerMaxHp : 1;
+  const bossFloor = state.floor > 0 && state.floor % 15 === 0;
+  const healWeight = healthRatio <= 0.3 ? 10 : healthRatio <= 0.5 ? 7 : healthRatio <= 0.75 ? 4 : 1.5;
+  const blockWeight = state.incoming >= state.playerHp
+    ? 8
+    : healthRatio <= 0.3
+      ? 6
+      : healthRatio <= 0.5
+        ? 4
+        : state.incoming > 0
+          ? 2
+          : 0.2;
+  const effectiveBlockWeight = bossFloor ? blockWeight * 1.25 : blockWeight;
+
+  let bestScore = 0;
+  let bestMask = 0;
+  let maxDamage = 0;
+  const combinations = 1 << cards.length;
+
+  for (let mask = 1; mask < combinations; mask += 1) {
+    let cost = 0;
+    let damage = 0;
+    let block = 0;
+    let heal = 0;
+    let draw = 0;
+    let burn = 0;
+    let strength = 0;
+    let vulnerable = 0;
+
+    for (let index = 0; index < cards.length; index += 1) {
+      if (!(mask & (1 << index))) continue;
+      const card = cards[index];
+      cost += card.cost;
+      damage += card.damage;
+      block += card.block;
+      heal += card.heal;
+      draw += card.draw;
+      burn += card.burn;
+      strength += card.strength;
+      vulnerable += card.vulnerable;
+    }
+
+    if (cost > state.energy) continue;
+    maxDamage = Math.max(maxDamage, damage);
+
+    const effectiveIncoming = Math.max(0, state.incoming - block);
+    const resultingHp = Math.min(state.playerMaxHp, state.playerHp + heal) - effectiveIncoming;
+    let score = damage * 1.5 + burn * 1.8 + draw * 3 + strength * 4 + vulnerable * 6;
+    score += heal * healWeight;
+    score += Math.min(block, state.incoming) * effectiveBlockWeight;
+    if (state.enemyHp <= damage) score += 1000;
+    if (resultingHp <= 0) score -= 1000;
+    else if (resultingHp <= 5) score -= 150;
+    else if (resultingHp <= 12) score -= 40;
+    if (state.enemyHp <= maxDamage) score += damage * 0.8;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestMask = mask;
+    }
+  }
+
+  if (!bestMask) return false;
+  const selected = cards
+    .filter((card, index) => bestMask & (1 << index))
+    .sort((a, b) => a.cost - b.cost || b.damage - a.damage);
+  await playable.nth(selected[0].index).click();
   await page.waitForTimeout(300);
   return true;
 }
