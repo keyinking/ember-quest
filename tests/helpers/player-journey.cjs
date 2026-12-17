@@ -155,7 +155,7 @@ async function useVisiblePotions(page) {
         return { index, priority: 100, type };
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
-          (healthRatio <= 0.35 || state.incoming >= state.hp - 3)) {
+          (healthRatio <= 0.25 || state.incoming >= state.hp + 10)) {
         return { index, priority: 90, type };
       }
       if (/烈焰药水/.test(text) &&
