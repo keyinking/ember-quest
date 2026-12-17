@@ -33,7 +33,7 @@ async function winBattleWithVisibleControls(page, maxTurns = 18) {
       if (!(await playable.count())) break;
 
       await playable.first().click();
-      await page.waitForTimeout(480);
+      await page.waitForTimeout(300);
 
       if (await page.locator('#reward.active').count()) return;
       if (await page.locator('#dead.active').count()) {
