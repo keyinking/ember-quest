@@ -28,6 +28,7 @@ test('hero selection and enemy types load painterly raster character portraits',
     const kinds = ['tree', 'wolf', 'knight', 'warlock'];
     return kinds.map(kind => {
       const host = document.createElement('div');
+      host.className = 'character-art';
       host.innerHTML = enemyArt(kind);
       const node = host.firstElementChild;
       document.body.appendChild(host);
