@@ -60,7 +60,7 @@ function show(id){return ui.show(id)}
 function updateTop(){return ui.updateTop()}
 function characterSelect(){nodeUI.characterSelect()}
 function start(){activeNode=null;enemy=null;combatController.resetLog();s=fresh(selectedHero);s.currentLane=null;save();show('map')}
-function shuffle(cards){return shuffleCards(cards)}
+
 const RELICS={emberHeart:{name:'余烬之心',desc:'每场战斗胜利后恢复 4 点生命。',icon:'♥'},ironAnchor:{name:'铁锚',desc:'每场战斗开始时获得 8 点格挡。',icon:'⚓'},firstLight:{name:'初光灯盏',desc:'每场战斗第一回合获得 1 点额外能量。',icon:'☼'},warDrum:{name:'战鼓',desc:'每打出 3 张攻击牌，获得 4 点格挡。',icon:'♬'},goldenCompass:{name:'黄金罗盘',desc:'获得金币时额外获得 5 枚金币。',icon:'✦'},bloodVial:{name:'鲜血圣杯',desc:'每场战斗胜利后恢复 2 点生命。',icon:'♜'},ashPendant:{name:'灰烬吊坠',desc:'战斗开始时抽 1 张牌。',icon:'◇'},merchantSeal:{name:'商人徽记',desc:'商店卡牌价格降低 15%。',icon:'▣'}};
 const POTIONS={fire:{name:'烈焰药水',desc:'对敌人造成 15 点伤害。',icon:'🔥'},guard:{name:'磐石药水',desc:'获得 12 点格挡。',icon:'🛡'},heal:{name:'生命药水',desc:'恢复 12 点生命。',icon:'✚'}};
 const rewardSystem=createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS});
@@ -95,7 +95,7 @@ const endTurn=()=>combatController.endTurn();
 const rarityLabel=rarity=>combatController.rarityLabel(rarity);
 const cardMarkup=id=>combatController.cardMarkup(id);
 const rollRewardCards=type=>combatController.rollRewardCards(type);
-const winBattle=()=>combatController.winBattle();
+
 const log=message=>combatController.log(message);
 function showCamp(){nodeUI.showCamp()}
 function forgeable(id){return rewardSystem.forgeable(id)}
