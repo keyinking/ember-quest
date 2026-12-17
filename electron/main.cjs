@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
@@ -18,6 +18,7 @@ const STORAGE_FILES = new Map([
 ]);
 
 let mainWindow = null;
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
 function isTrustedFrame(frame) {
   if (!frame?.url || !frame.url.startsWith('file:')) return false;
@@ -166,7 +167,10 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (!hasSingleInstanceLock) { app.quit(); return; }
   app.setAppUserModelId('com.emberquest.game');
+  session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
   registerStorageIpc();
   installApplicationMenu();
   createWindow();
@@ -174,6 +178,8 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+
+app.on('second-instance', () => { if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); } });
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
