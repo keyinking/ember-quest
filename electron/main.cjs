@@ -40,7 +40,18 @@ function registerStorageIpc() {
     try {
       if (!isTrustedFrame(event.senderFrame)) throw new Error('Untrusted storage request.');
       const file = resolveStorageFile(key);
-      const value = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+      let value = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+      if (key === 'emberQuestSave_v2' && value !== null) {
+        try { JSON.parse(value); }
+        catch {
+          const backup = file + '.bak';
+          if (fs.existsSync(backup)) {
+            const recovered = fs.readFileSync(backup, 'utf8');
+            JSON.parse(recovered);
+            value = recovered;
+          }
+        }
+      }
       event.returnValue = { ok: true, value };
     } catch (error) {
       event.returnValue = { ok: false, error: error.message };
@@ -59,6 +70,16 @@ function registerStorageIpc() {
       const file = resolveStorageFile(payload.key);
       fs.mkdirSync(SAVE_DIR, { recursive: true });
       const temporary = file + '.tmp';
+      if (payload.key === 'emberQuestSave_v2' && fs.existsSync(file)) {
+        try {
+          JSON.parse(fs.readFileSync(file, 'utf8'));
+          const backupTemp = file + '.bak.tmp';
+          fs.copyFileSync(file, backupTemp);
+          fs.renameSync(backupTemp, file + '.bak');
+        } catch {
+          // Do not overwrite a previously valid backup with invalid save data.
+        }
+      }
       fs.writeFileSync(temporary, payload.value, { encoding: 'utf8', mode: 0o600 });
       fs.renameSync(temporary, file);
       event.returnValue = { ok: true };
