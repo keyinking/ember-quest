@@ -57,4 +57,3 @@ export function completeNode(state, node) {
   const actIndex = Math.floor((node.floor - 1) / 15);
   return Object.freeze({ boss: node.type === 'boss', actIndex, finalBoss: node.type === 'boss' && actIndex >= 3, intermission: node.type === 'boss' && actIndex < 3 });
 }
-export { buildRoute, canSelectNode, completeNode };
