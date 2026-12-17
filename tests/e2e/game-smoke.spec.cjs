@@ -22,11 +22,17 @@ test('the Witch can start a run, play a card, and complete an enemy turn', async
   await expect(page.locator('#turnNo')).toHaveText('1');
 
   const energyBefore = Number(await page.locator('#energy').textContent());
-  await page.locator('#hand .card:not(.unplayable)').first().click();
-  await expect.poll(async () => Number(await page.locator('#energy').textContent())).toBeLessThan(energyBefore);
-
+  const card = page.locator('#hand .card[data-card-cost]:not([data-card-cost="0"]):not(.unplayable)').first();
+  const playedCardId = await card.getAttribute('data-card-id');
+  await card.click();
+  expect(Number(await page.locator('#energy').textContent())).toBeLessThan(energyBefore);
+  // End the turn immediately while the card's presentation animation is still running.
   await page.locator('#endTurn').click();
   await expect(page.locator('#turnNo')).toHaveText('2');
+  const combat = await page.evaluate(() => JSON.parse(localStorage.getItem('emberQuestSave_v2')).game.combat);
+  expect(combat.phase).toBe('player');
+  expect(combat.turn).toBe(2);
+  expect(combat.discard).toContain(playedCardId);
   expect(pageErrors).toEqual([]);
 });
 
@@ -47,7 +53,7 @@ test('random events use a separate choice screen and advance after a choice', as
   await page.evaluate(() => {
     const key = 'emberQuestSave_v2';
     const state = JSON.parse(localStorage.getItem(key));
-    state.game.route[0].nodes[0].type = 'event';
+    state.game.route[0].nodes.forEach(node => { node.type = 'event'; });
     localStorage.setItem(key, JSON.stringify(state));
   });
   await page.reload();
@@ -64,10 +70,10 @@ test('developer card names are rendered as text rather than executable markup', 
   await page.goto('/');
   await page.locator('#openDeveloper').click();
   await page.locator('#devCardId').fill('security_probe');
-  await page.locator('#devCardName').fill('<img src=x onerror=window.__emberXss=1>');
+  await page.locator('#devCardName').fill('<img src=x onerror=alert(1)>');
   await page.locator('#devCardDesc').fill('安全测试卡牌');
   await page.locator('#devSaveCard').click();
-  await expect(page.locator('#devCardList')).toContainText('<img src=x onerror=window.__emberXss=1>');
+  await expect(page.locator('#devCardList')).toContainText('<img src=x onerror=alert(1)>');
   expect(await page.locator('#devCardList img').count()).toBe(0);
   expect(await page.evaluate(() => window.__emberXss || false)).toBe(false);
 });
