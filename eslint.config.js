@@ -16,13 +16,17 @@ module.exports = [
       globals: globals.browser
     },
     rules: {
-      // Existing files are being migrated incrementally; keep unused-variable
-      // cleanup separate from correctness and undefined-name checks.
+      // Keep legacy unused-variable cleanup separate from correctness checks.
       'no-unused-vars': 'off'
     }
   },
   {
-    files: ['tests/**/*.cjs', 'playwright.config.cjs', 'scripts/**/*.cjs', 'eslint.config.js'],
+    files: [
+      'tests/**/*.cjs',
+      'playwright.config.cjs',
+      'scripts/**/*.cjs',
+      'eslint.config.js'
+    ],
     ...js.configs.recommended,
     languageOptions: {
       ecmaVersion: 'latest',
