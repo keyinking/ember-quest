@@ -103,6 +103,36 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
  #battle .combatants{padding:10px 2% 16px;gap:6px}
  #battle .fighter-name{font-size:16px;letter-spacing:.5px}
 }
+
+/* Realistic full-body character portrait sheet. One raster asset is shared by selection and combat. */
+.character-art{display:grid;place-items:center;overflow:visible}
+.character-art .character-portrait{
+ display:block;width:min(100%,278px);height:auto;aspect-ratio:1/1;max-height:100%;
+ background-image:url("assets/characters/character-sprite.webp");
+ background-repeat:no-repeat;background-size:300% 200%;background-color:transparent;
+ filter:drop-shadow(0 12px 13px #000b) drop-shadow(0 0 12px #d99b6240);
+ mix-blend-mode:screen;
+}
+.portrait-hero-knight{background-position:0% 0%}
+.portrait-hero-witch{background-position:50% 0%}
+.portrait-tree{background-position:100% 0%}
+.portrait-wolf{background-position:0% 100%}
+.portrait-enemy-knight{background-position:50% 100%}
+.portrait-warlock{background-position:100% 100%}
+#battle .fighter-art{display:grid;place-items:center;overflow:visible}
+#battle .fighter-art .character-portrait{
+ display:block;width:auto;height:100%;max-width:100%;aspect-ratio:1/1;
+ background-image:url("assets/characters/character-sprite.webp");
+ background-repeat:no-repeat;background-size:300% 200%;background-color:transparent;
+ filter:drop-shadow(0 14px 18px #000b) drop-shadow(0 0 17px #d88d5833);
+ mix-blend-mode:screen;
+}
+#battle .fighter.player .fighter-art .character-portrait{filter:drop-shadow(0 14px 18px #000b) drop-shadow(0 0 18px #c8796d44)}
+#battle .fighter.enemy .fighter-art .character-portrait{filter:drop-shadow(0 14px 18px #000b) drop-shadow(0 0 18px #e17b5344)}
+@media(max-width:650px){
+ .character-art .character-portrait{width:min(100%,235px)}
+ #battle .fighter-art .character-portrait{height:100%;width:auto}
+}
 </style></head><body><div id="app">
 <header class="top" id="gameTop"><div class="brand">EMBER QUEST <small style="font-size:11px;color:#b6a4b0;letter-spacing:1px">余烬远征</small></div><div class="stats"><div class="stat">层数 <b id="floorTop">1</b></div><div class="stat">金币 <b id="goldTop">0</b></div><div class="stat">生命 <b id="hpTop">60/60</b></div></div><div><button id="saveBtn">保存</button> <button id="loadBtn">读取</button></div></header>
 <main>
@@ -196,114 +226,22 @@ spark:'<rect width="220" height="190" fill="#26303d"/><circle cx="110" cy="90" r
 return start+(art[kind]||art.spark)+end;
 }
 function heroArt(kind){
-const rune='<circle cx="150" cy="160" r="122" fill="none" stroke="#dca66d" stroke-opacity=".2" stroke-width="1.5" stroke-dasharray="3 8"/><circle cx="150" cy="160" r="105" fill="none" stroke="#d8b17a" stroke-opacity=".13" stroke-width="2"/><path d="M150 25v20m0 230v20M15 160h20m230 0h20" stroke="#e6bb7c" stroke-opacity=".2" stroke-width="2"/>';
-if(kind==='knight')return `<svg viewBox="0 0 300 330" role="img" aria-label="灰烬骑士全身立绘" xmlns="http://www.w3.org/2000/svg">
-<defs>
- <linearGradient id="knSteel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2e0d2"/><stop offset=".22" stop-color="#8796a0"/><stop offset=".52" stop-color="#3d4d5b"/><stop offset=".78" stop-color="#192633"/><stop offset="1" stop-color="#a9a99f"/></linearGradient>
- <linearGradient id="knCloak" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a94d46"/><stop offset=".5" stop-color="#552632"/><stop offset="1" stop-color="#1d1925"/></linearGradient>
- <linearGradient id="knGold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0b7"/><stop offset=".45" stop-color="#c99855"/><stop offset="1" stop-color="#715039"/></linearGradient>
- <radialGradient id="knGlow"><stop stop-color="#edaa68" stop-opacity=".44"/><stop offset="1" stop-color="#db8150" stop-opacity="0"/></radialGradient>
-</defs>
-<ellipse cx="150" cy="309" rx="91" ry="13" fill="#05050a" opacity=".62"/><circle cx="150" cy="160" r="128" fill="url(#knGlow)"/>${rune}
-<path d="M105 123Q66 142 72 204L43 288Q76 278 91 304l31-82 39 23 30 58q21-24 56-16l-35-87q5-51-32-78Z" fill="url(#knCloak)" stroke="#bd7659" stroke-width="3"/>
-<path d="m80 173-19 101 21-18 20-82m94-7 34 108-21-17-34-73" fill="none" stroke="#e4a56b" stroke-opacity=".55" stroke-width="4"/>
-<path d="m113 210-10 72 30 9 20-69-9-20Zm45-3 8 75 31 7-4-83-16-18Z" fill="url(#knSteel)" stroke="#d4c5a5" stroke-width="3"/>
-<path d="m101 278 35 5 5 20-45 5-15-12Zm65 1 32-5 18 17-13 17-42-7Z" fill="#263440" stroke="#c6a879" stroke-width="3"/>
-<path d="m112 229 24 5m-29 24 26 5m31-33 24-4m-22 34 25-5" stroke="#e7d3ae" stroke-opacity=".65" stroke-width="3"/>
-<path d="m75 122-46 128 11 8 66-119-10-19Z" fill="#c9d5d6" stroke="#e5d8b9" stroke-width="3"/><path d="m31 247 18 12-9 20-20-8Z" fill="#9d6542" stroke="#d7b27c" stroke-width="3"/>
-<path d="M224 159q47 6 53 54l-12 70q-42 2-61-31l7-71Z" fill="url(#knSteel)" stroke="url(#knGold)" stroke-width="5"/>
-<path d="m234 179 27 15-3 51q-14 19-27 22l-22-27 3-44Z" fill="#253443" stroke="#d4b47a" stroke-width="3"/>
-<path d="m235 190 8 22 20 3-16 13 5 22-17-13-18 12 7-21-14-15 21-1Z" fill="url(#knGold)"/>
-<path d="m104 116 45-19 48 21 12 72-32 43-56-2-35-45Z" fill="url(#knSteel)" stroke="#e0c89d" stroke-width="4"/>
-<path d="m111 128 38-16 39 17-4 57-34 30-35-31Z" fill="#293d4b" stroke="#a9a99a" stroke-width="3"/>
-<path d="m149 119 0 85m-31-55 31 13 31-13" stroke="#d8b778" stroke-width="3" fill="none"/>
-<path d="m150 143 8 18 19 2-14 13 4 19-17-10-16 10 4-19-15-13 19-2Z" fill="url(#knGold)" stroke="#6f5138" stroke-width="2"/>
-<path d="m94 151-20 42 19 17 24-42m74-18 25 39-19 22-24-42" fill="#83949b" stroke="#d9c6a2" stroke-width="4"/>
-<path d="m108 99-7-34q4-47 49-51 44 8 49 54l-10 38-26 22-35-3Z" fill="url(#knSteel)" stroke="#ead9b6" stroke-width="4"/>
-<path d="M109 66q39-24 81 0l-4 29q-39 16-73-1Z" fill="#17232d" stroke="#a7a99e" stroke-width="3"/><path d="M117 77h65" stroke="#f3c276" stroke-width="6"/>
-<path d="M145 15Q125-8 135-22q27 15 27 40" fill="#a74840" stroke="#e2a46f" stroke-width="3"/><path d="M107 103q42 21 88-2" fill="none" stroke="url(#knGold)" stroke-width="5"/>
-</svg>`;
-if(kind==='witch')return `<svg viewBox="0 0 300 330" role="img" aria-label="焰语巫女全身立绘" xmlns="http://www.w3.org/2000/svg">
-<defs>
- <linearGradient id="wiRobe" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c36e68"/><stop offset=".45" stop-color="#65374f"/><stop offset="1" stop-color="#241c32"/></linearGradient>
- <linearGradient id="wiHair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0a26c"/><stop offset=".38" stop-color="#a84942"/><stop offset="1" stop-color="#421f35"/></linearGradient>
- <linearGradient id="wiGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b5"/><stop offset=".5" stop-color="#d39a5c"/><stop offset="1" stop-color="#7b4c3d"/></linearGradient>
- <radialGradient id="wiFire"><stop stop-color="#fff3b0"/><stop offset=".25" stop-color="#ffbf5c"/><stop offset=".65" stop-color="#e75e3d" stop-opacity=".8"/><stop offset="1" stop-color="#d74b36" stop-opacity="0"/></radialGradient>
-</defs>
-<ellipse cx="151" cy="309" rx="79" ry="12" fill="#08050d" opacity=".6"/><circle cx="205" cy="111" r="94" fill="url(#wiFire)" opacity=".28"/>${rune}
-<path d="M104 100Q55 42 109 12q48-32 81 10 25 34-1 88l25 109-46 54-93-21 30-103Z" fill="url(#wiHair)" stroke="#d58d66" stroke-width="3"/>
-<path d="M104 111Q76 174 45 232q-10 36 8 68l39-22 31-99m57-80q29 70 57 126 11 34-9 66l-35-20-31-95" fill="url(#wiRobe)" stroke="#b8786c" stroke-width="3"/>
-<path d="m68 73-19 221" stroke="#795039" stroke-width="9" stroke-linecap="round"/><path d="m68 73-19 221" stroke="#d6a36a" stroke-opacity=".7" stroke-width="2"/>
-<path d="M68 22q-29 30 0 54 28-28 0-54Z" fill="url(#wiFire)" stroke="#f7c07b" stroke-width="3"/><path d="M43 50q25-28 51 0m-26-28v74" stroke="url(#wiGold)" stroke-width="3" fill="none"/>
-<path d="m101 192-15 90 22 21 27-90m28-17 17 87 27 14 2-97" fill="#38243b" stroke="#ba8c70" stroke-width="3"/>
-<path d="m88 281 28 3 4 20-37 4-12-12Zm93-1 29-3 12 20-39 9-8-12Z" fill="#242333" stroke="#d6aa75" stroke-width="3"/>
-<path d="M93 172q56 25 119-4l22 115q-82 45-164 0Z" fill="url(#wiRobe)" stroke="url(#wiGold)" stroke-width="4"/>
-<path d="M111 202q39 17 78 0l7 83q-45 18-91-1Z" fill="#36253e" stroke="#a96f69" stroke-width="2"/><path d="m151 204 8 22 22 1-17 14 5 22-18-13-18 13 5-22-17-14 22-1Z" fill="url(#wiGold)"/>
-<path d="M94 251q56 20 112 0" stroke="#e3bc82" stroke-width="4" fill="none"/>
-<path d="m104 132-34 53 20 15 40-41m75-30 29 45-20 18-37-40" fill="url(#wiRobe)" stroke="#c68d78" stroke-width="4"/>
-<path d="M201 169q-24-22-6-49 20-29 37 2 11 21-7 45l-12 15Z" fill="url(#wiFire)" stroke="#f6ba6a" stroke-width="2"/>
-<path d="m110 107 40-16 43 19 13 63q-52 37-110 0Z" fill="#34243b" stroke="url(#wiGold)" stroke-width="4"/>
-<path d="m119 119 31-12 34 13-7 48-27 13-26-14Z" fill="#77404d" stroke="#d6a16e" stroke-width="2"/>
-<path d="M150 117v62m-28-39 28 12 28-12" stroke="#edc58b" stroke-width="3" fill="none"/><circle cx="150" cy="150" r="10" fill="#ffb45f" stroke="#fff0bb" stroke-width="2"/>
-<path d="M119 58q-1-35 31-39 34 4 32 40l-10 42-23 17-24-19Z" fill="#d99b80" stroke="#f1c19c" stroke-width="3"/>
-<path d="M113 63q-22-54 35-65 56 7 45 66l-22-28-20-15-16 27-20 18Z" fill="url(#wiHair)" stroke="#e0a16e" stroke-width="4"/>
-<path d="M130 72h13m17 0h13" stroke="#4b2735" stroke-width="4" stroke-linecap="round"/><path d="M139 93q12 8 23-1" stroke="#8c4a4a" stroke-width="3" fill="none"/>
-<path d="M121 45q28-17 58 0" stroke="url(#wiGold)" stroke-width="5" fill="none"/><path d="m150 29 8 13-8 13-8-13Z" fill="#f4c578"/>
-</svg>`;
-return '<svg viewBox="0 0 300 330" role="img" aria-label="焰语巫女全身立绘" xmlns="http://www.w3.org/2000/svg">'+rune+'<path d="M95 110q-45 60-38 180l40 14 54-95 53 95 41-14q4-126-52-180Z" fill="#68445f" stroke="#d2a36f" stroke-width="4"/><circle cx="150" cy="80" r="42" fill="#c58d77" stroke="#e2bd9c" stroke-width="3"/><path d="M105 73Q94 10 151 13q57 0 46 63l-20-28-26-20-24 37Z" fill="#51263e"/><path d="M120 84h60" stroke="#f4bd80" stroke-width="5"/><path d="M150 126v108m-32-58 32 20 33-20" stroke="#e3b776" stroke-width="5" fill="none"/></svg>';
+ const portraits={
+  knight:['portrait-hero-knight','灰烬骑士'],
+  witch:['portrait-hero-witch','焰语巫女']
+ };
+ const item=portraits[kind]||portraits.knight;
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
 }
 function enemyArt(kind){
-const defs='<defs><linearGradient id="enMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9d8c8"/><stop offset=".35" stop-color="#677781"/><stop offset=".7" stop-color="#293744"/><stop offset="1" stop-color="#101923"/></linearGradient><linearGradient id="enGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9e7af"/><stop offset=".5" stop-color="#c28b50"/><stop offset="1" stop-color="#684634"/></linearGradient><radialGradient id="enGlow"><stop stop-color="#f7ae59" stop-opacity=".7"/><stop offset="1" stop-color="#d74e38" stop-opacity="0"/></radialGradient></defs>';
-const scene='<circle cx="150" cy="157" r="126" fill="url(#enGlow)" opacity=".3"/><circle cx="150" cy="157" r="118" fill="none" stroke="#d7ae78" stroke-opacity=".18" stroke-width="2" stroke-dasharray="3 9"/><ellipse cx="150" cy="309" rx="96" ry="12" fill="#05050a" opacity=".6"/>';
-const heads={
-tree:`<svg viewBox="0 0 300 330" role="img" aria-label="腐化树妖" xmlns="http://www.w3.org/2000/svg">${defs}${scene}
-<path d="M149 139Q104 81 83 36q-6 38-31 39 31 24 31 60-41-16-61 3 47 9 52 52l-29 84 36 31 34-69 37-16 38 16 34 69 36-31-29-84q6-43 52-52-20-19-61-3 0-36 31-60-25-1-31-39-21 45-62 103Z" fill="#3c4937" stroke="#a1a875" stroke-width="6"/>
-<path d="M96 117q-19-37-3-63 13 29 32 42m78 21q19-37 3-63-13 29-32 42" fill="none" stroke="#7f9960" stroke-width="11"/>
-<path d="M90 138q-25 43-23 86l-38 57m181-143q25 43 23 86l38 57" fill="none" stroke="#67513c" stroke-width="24" stroke-linecap="round"/>
-<path d="M85 202 48 228l-18 51m185-77 37 26 18 51" fill="none" stroke="#9d8052" stroke-width="10" stroke-linecap="round"/>
-<path d="m110 122 39-21 42 21 20 87q-60 54-120 0Z" fill="#46523d" stroke="#a8a36e" stroke-width="5"/>
-<path d="M124 150q25-25 52 0l-4 18h-44Z" fill="#11191a"/><path d="M124 155h23m7 0h23" stroke="#ffc56c" stroke-width="9" stroke-linecap="round"/>
-<path d="m148 172 0 62m-23-29 23 19 23-19" stroke="#c39a58" stroke-width="8" fill="none"/>
-<path d="M147 194q-24 22-6 41l9 10 13-17q8-24-16-34Z" fill="#ff8d45" stroke="#ffce7b" stroke-width="3"/><path d="M148 205q-8 16 2 26 11-13-2-26Z" fill="#fff0b0"/>
-<path d="m54 275-17 27m205-27 17 27" stroke="#9e8153" stroke-width="13" stroke-linecap="round"/>
-</svg>`,
-wolf:`<svg viewBox="0 0 300 330" role="img" aria-label="灰烬狼" xmlns="http://www.w3.org/2000/svg">${defs}${scene}
-<path d="M68 146 27 52l82 39q42-34 82 1l82-41-38 105q24 62-41 108l-85-3Q43 224 68 146Z" fill="#66626b" stroke="#c6a99b" stroke-width="5"/>
-<path d="M82 110 44 47l61 30m111 33 39-63-62 30" fill="#77717a" stroke="#d3b8a4" stroke-width="5"/>
-<path d="M83 132q-29-13-36 13 25 2 42 18m128-31q29-13 36 13-25 2-42 18" fill="#4a414b"/>
-<path d="m92 149 39 14-30 18m107-32-39 14 30 18" fill="#f4bf65" stroke="#2a202a" stroke-width="5"/>
-<path d="M122 196q27 17 55 0l-6 23q-22 18-43 0Z" fill="#2b1720" stroke="#d7a999" stroke-width="3"/><path d="m135 204 9 18 10-18" fill="#f3e0c4"/>
-<path d="M107 219 82 265l-24 37 27 6 43-48m52-41 33 42 29 32-29 15-42-49" fill="#55505d" stroke="#c3a49a" stroke-width="5"/>
-<path d="m69 102-24-25 21 52m163-27 25-25-23 52" fill="none" stroke="#b3a29a" stroke-width="10"/>
-<path d="M75 116q-23-48 10-72 2 36 29 48m110 24q23-48-10-72-2 36-29 48" fill="none" stroke="#e4774b" stroke-width="8"/>
-<path d="M89 261q-31 18-43 39m165-39q31 18 43 39" fill="none" stroke="#de7145" stroke-width="5"/>
-<path d="M148 118q-17-20-6-39 16 11 8 31 15-16 24-9-1 20-20 28" fill="#f59a52" opacity=".8"/>
-</svg>`,
-knight:`<svg viewBox="0 0 300 330" role="img" aria-label="墓穴骑士" xmlns="http://www.w3.org/2000/svg">${defs}${scene}
-<path d="M94 112 61 161 35 284l47 21 44-82 48-5 48 87 46-21-27-123-37-53Z" fill="#242e3b" stroke="#aab4ae" stroke-width="5"/>
-<path d="m111 209-9 81 38 9 18-89m4 0 20 88 38-10-17-83" fill="url(#enMetal)" stroke="#d7c69f" stroke-width="4"/>
-<path d="m99 279 43 5 4 20-49 10-14-17m92-13 42-5 17 18-13 17-49-10Z" fill="#29323c" stroke="url(#enGold)" stroke-width="3"/>
-<path d="m100 121 49-28 52 28 18 81-46 37-52-4-44-35Z" fill="url(#enMetal)" stroke="url(#enGold)" stroke-width="5"/>
-<path d="m115 136 35-20 37 20-5 51-32 26-34-26Z" fill="#1e2935" stroke="#8e9aa0" stroke-width="3"/>
-<path d="M151 124v74m-30-42 30 16 30-16" stroke="#c7a66d" stroke-width="4"/>
-<path d="M94 140 60 204l30 17 32-56m86-25 35 66-30 18-34-58" fill="url(#enMetal)" stroke="#c5b694" stroke-width="4"/>
-<path d="M93 154Q72 100 103 44l47-31 51 33q29 50 2 105l-22 23-60 0Z" fill="url(#enMetal)" stroke="#d3c8a7" stroke-width="5"/>
-<path d="M107 69q44-22 87 0l-9 43q-34 18-69 0Z" fill="#101822" stroke="#8c9798" stroke-width="3"/><path d="M115 88h72" stroke="#ffbd68" stroke-width="8"/>
-<path d="m150 127 0 42m-23-28 23 17 23-17" stroke="url(#enGold)" stroke-width="6" fill="none"/>
-<path d="M150 17v-27m-17 31 17 16 18-17" stroke="#d4b37b" stroke-width="5" fill="none"/><path d="M55 205 20 305m17-5 22 8" stroke="#d6d8ca" stroke-width="7"/>
-</svg>`,
-warlock:`<svg viewBox="0 0 300 330" role="img" aria-label="深渊术士" xmlns="http://www.w3.org/2000/svg">${defs}${scene}
-<path d="M150 11 79 92q-39 77-25 195l45 21 51-54 51 54 45-21q14-118-25-195Z" fill="#4b3459" stroke="#b28ab8" stroke-width="5"/>
-<path d="M79 94 150 11l71 83-35 40h-72Z" fill="#282235" stroke="#9a779f" stroke-width="4"/>
-<path d="M99 111q52-41 102 0l-15 43h-72Z" fill="#100e1c"/><path d="M111 127h78" stroke="#ffad67" stroke-width="8"/>
-<path d="m150 154-42 62 42 52 42-52Z" fill="#382741" stroke="#c3a0c1" stroke-width="4"/>
-<circle cx="150" cy="213" r="35" fill="#ec754e" opacity=".24"/><circle cx="150" cy="213" r="17" fill="#f27c50" stroke="#ffda9b" stroke-width="4"/><path d="M150 179q-25 34 0 67 25-33 0-67Z" fill="#fff0b3" opacity=".9"/>
-<path d="M87 148 37 229l29 22 55-68m92-35 50 81-29 22-55-68" fill="#493756" stroke="#b08ab4" stroke-width="5"/>
-<path d="m53 215-16 77m211-77 16 77" stroke="#b18cb4" stroke-width="7"/>
-<path d="M216 58v229" stroke="#7d624a" stroke-width="9"/><path d="M216 33 191 61l25 31 25-31Z" fill="#382d4a" stroke="url(#enGold)" stroke-width="4"/><circle cx="216" cy="61" r="15" fill="#9d63c8" stroke="#efc2ff" stroke-width="4"/><path d="M216 38q-28 20 0 46 27-25 0-46Z" fill="#d9a9ff" opacity=".8"/>
-</svg>`
-};
-return heads[kind]||heads.knight;
+ const portraits={
+  tree:['portrait-tree','腐化树妖'],
+  wolf:['portrait-wolf','灰烬狼'],
+  knight:['portrait-enemy-knight','墓穴骑士'],
+  warlock:['portrait-warlock','深渊术士']
+ };
+ const item=portraits[kind]||portraits.knight;
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
 }
 let s=null,enemy=null,logLines=[],selectedHero='knight',activeNode=null;
 const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜利获得金币与卡牌。'},elite:{icon:'✧',name:'精英战斗',desc:'高风险战斗，奖励更丰厚。'},rest:{icon:'♨',name:'营火',desc:'恢复生命或锻造卡牌。'},event:{icon:'✦',name:'随机事件',desc:'未知事件与抉择。'},shop:{icon:'⌘',name:'流浪商店',desc:'购买卡牌与补给。'},treasure:{icon:'◈',name:'宝箱',desc:'获得金币与珍贵奖励。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};

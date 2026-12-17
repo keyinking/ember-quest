@@ -1,53 +1,77 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-test('hero selection and all enemy types render detailed full-body character art', async ({ page }) => {
+test('hero selection and enemy types load painterly raster character portraits', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
 
   await page.goto('/');
   await page.locator('#newRun').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
-  await expect(page.locator('#characterChoices .character-art svg')).toHaveCount(2);
+  await expect(page.locator('#characterChoices .character-art .character-portrait')).toHaveCount(2);
 
-  const heroArt = await page.locator('#characterChoices .character-art svg').evaluateAll(nodes =>
-    nodes.map(svg => ({
-      viewBox: svg.getAttribute('viewBox'),
-      paths: svg.querySelectorAll('path').length,
-      ariaLabel: svg.getAttribute('aria-label')
+  const heroPortraits = await page.locator('#characterChoices .character-art .character-portrait').evaluateAll(nodes =>
+    nodes.map(node => ({
+      className: node.className,
+      label: node.getAttribute('aria-label'),
+      background: getComputedStyle(node).backgroundImage,
+      position: getComputedStyle(node).backgroundPosition
     }))
   );
-  expect(heroArt.every(item => item.viewBox === '0 0 300 330' && item.paths >= 15 && item.ariaLabel)).toBe(true);
+  expect(heroPortraits.map(item => item.className)).toEqual([
+    'character-portrait portrait-hero-knight',
+    'character-portrait portrait-hero-witch'
+  ]);
+  expect(heroPortraits.every(item => item.background.includes('character-sprite.webp') && item.label)).toBe(true);
 
-  const enemyArt = await page.evaluate(() => ['tree', 'wolf', 'knight', 'warlock'].map(kind => {
-    const host = document.createElement('div');
-    host.innerHTML = enemyArt(kind);
-    const svg = host.querySelector('svg');
-    return {
-      kind,
-      viewBox: svg?.getAttribute('viewBox'),
-      paths: svg?.querySelectorAll('path').length || 0,
-      label: svg?.getAttribute('aria-label') || ''
-    };
-  }));
-  expect(enemyArt).toHaveLength(4);
-  expect(enemyArt.every(item => item.viewBox === '0 0 300 330' && item.paths >= 8 && item.label)).toBe(true);
+  const enemyPortraits = await page.evaluate(() => {
+    const kinds = ['tree', 'wolf', 'knight', 'warlock'];
+    return kinds.map(kind => {
+      const host = document.createElement('div');
+      host.innerHTML = enemyArt(kind);
+      const node = host.firstElementChild;
+      document.body.appendChild(host);
+      const result = {
+        kind,
+        className: node.className,
+        label: node.getAttribute('aria-label'),
+        background: getComputedStyle(node).backgroundImage,
+        position: getComputedStyle(node).backgroundPosition
+      };
+      host.remove();
+      return result;
+    });
+  });
+  expect(enemyPortraits.map(item => item.className)).toEqual([
+    'character-portrait portrait-tree',
+    'character-portrait portrait-wolf',
+    'character-portrait portrait-enemy-knight',
+    'character-portrait portrait-warlock'
+  ]);
+  expect(enemyPortraits.every(item => item.background.includes('character-sprite.webp') && item.label)).toBe(true);
 
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
-  await expect(page.locator('#playerArt svg')).toHaveCount(1);
-  await expect(page.locator('#enemyArt svg')).toHaveCount(1);
-  const battlefieldArt = await page.evaluate(() => ({
-    playerPaths: document.querySelectorAll('#playerArt svg path').length,
-    enemyPaths: document.querySelectorAll('#enemyArt svg path').length,
-    playerHeight: document.querySelector('#playerArt svg').getBoundingClientRect().height,
-    enemyHeight: document.querySelector('#enemyArt svg').getBoundingClientRect().height
+  await expect(page.locator('#playerArt .character-portrait')).toHaveCount(1);
+  await expect(page.locator('#enemyArt .character-portrait')).toHaveCount(1);
+
+  const renderedPortraits = await page.evaluate(() => ({
+    player: {
+      background: getComputedStyle(document.querySelector('#playerArt .character-portrait')).backgroundImage,
+      width: document.querySelector('#playerArt .character-portrait').getBoundingClientRect().width,
+      height: document.querySelector('#playerArt .character-portrait').getBoundingClientRect().height
+    },
+    enemy: {
+      background: getComputedStyle(document.querySelector('#enemyArt .character-portrait')).backgroundImage,
+      width: document.querySelector('#enemyArt .character-portrait').getBoundingClientRect().width,
+      height: document.querySelector('#enemyArt .character-portrait').getBoundingClientRect().height
+    }
   }));
-  expect(battlefieldArt.playerPaths).toBeGreaterThanOrEqual(15);
-  expect(battlefieldArt.enemyPaths).toBeGreaterThanOrEqual(8);
-  expect(battlefieldArt.playerHeight).toBeGreaterThan(180);
-  expect(battlefieldArt.enemyHeight).toBeGreaterThan(180);
+  expect(renderedPortraits.player.background).toContain('character-sprite.webp');
+  expect(renderedPortraits.enemy.background).toContain('character-sprite.webp');
+  expect(renderedPortraits.player.height).toBeGreaterThan(180);
+  expect(renderedPortraits.enemy.height).toBeGreaterThan(180);
   expect(pageErrors).toEqual([]);
 });
 
