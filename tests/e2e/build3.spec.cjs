@@ -270,3 +270,73 @@ test('combat rules resolve cards, draw recycling, enemy intent, block and counte
     defendBlock: 9
   });
 });
+
+
+test('reward, shop, camp and event systems apply state changes through explicit rules', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const cards = {
+      strike: { name: 'Strike', type: '攻击', rarity: 'common' },
+      guard: { name: 'Guard', type: '技能', rarity: 'common' },
+      spark: { name: 'Spark', type: '法术', rarity: 'uncommon' },
+      rare: { name: 'Rare', type: '法术', rarity: 'rare' },
+      strikePlus: { name: 'Strike+', type: '攻击', rarity: 'common', upgraded: true }
+    };
+    const relics = { compass: { name: 'Compass' }, heart: { name: 'Heart' } };
+    const potions = { heal: { name: 'Heal' } };
+    const rewards = window.EmberQuestRewards.createRewardSystem({ cards, relics, potions, random: () => 0 });
+    const state = { gold: 200, hp: 10, maxHp: 30, deck: ['strike', 'guard'], relics: [], potions: [], wins: 0, combat: {} };
+    const stock = rewards.createShopStock(state);
+    const shopPrice = stock[0].price;
+    const bought = rewards.purchaseCard(state, 0);
+    const service = rewards.purchaseService(state, 'heal');
+    const removed = rewards.removeCard(state, 0, 60);
+    const healedAtCamp = rewards.rest(state);
+    const upgraded = rewards.upgradeCard(state, 0);
+    const eventPool = window.EmberQuestEvents.createEventPool({
+      getState: () => state,
+      addRandomCard: (current, kind) => rewards.addRandomCard(current, kind),
+      grantPotion: current => rewards.grantPotion(current),
+      grantRelic: current => rewards.grantRelic(current)
+    });
+    state.gold = 25;
+    const firstChoice = eventPool[0].choices[0];
+    const eventCanApply = firstChoice.can();
+    firstChoice.apply();
+    const secondEventCardChoice = eventPool[1].choices[0];
+    const secondChoiceCanApply = secondEventCardChoice.can();
+    secondEventCardChoice.apply();
+    return {
+      shopItems: stock.length,
+      shopPrice,
+      bought: bought.ok,
+      service: service.ok,
+      removed: removed.ok,
+      healedAtCamp,
+      upgraded,
+      eventCount: eventPool.length,
+      choicesPerEvent: eventPool.every(event => event.choices.length === 3),
+      eventCanApply,
+      secondChoiceCanApply,
+      finalGold: state.gold,
+      hp: state.hp,
+      deckLength: state.deck.length
+    };
+  });
+  expect(result).toEqual({
+    shopItems: 4,
+    shopPrice: 35,
+    bought: true,
+    service: true,
+    removed: true,
+    healedAtCamp: 9,
+    upgraded: 'strikePlus',
+    eventCount: 5,
+    choicesPerEvent: true,
+    eventCanApply: true,
+    secondChoiceCanApply: true,
+    finalGold: 5,
+    hp: 30,
+    deckLength: 3
+  });
+});
