@@ -12,6 +12,7 @@ Ember Quest 是纯前端静态网页，没有服务端游戏逻辑。页面由 `
 | --- | --- |
 | `index.html` | 页面结构、样式、DOM 容器及当前游戏运行时 |
 | `src/data/game-data.js` | 卡牌、英雄、敌人及基础卡牌快照 |
+| `src/core/save-service.js` | 存档校验、读写、旧路线版本迁移 |
 | `assets/characters/` | 角色精灵图 |
 | `tests/e2e/` | 真实浏览器交互回归 |
 
@@ -25,6 +26,10 @@ Ember Quest 是纯前端静态网页，没有服务端游戏逻辑。页面由 `
 - `ENEMIES`：普通敌人基础配置。
 
 页面脚本在数据模块加载后读取这些对象。使用经典脚本加载是当前迁移阶段的兼容措施：它保留了既有浏览器调试接口和 E2E 测试访问方式。后续可在逐步迁移时引入 ES modules。
+
+## 存档服务模块
+
+`src/core/save-service.js` 通过 `window.EmberQuestSave.createSaveService()` 暴露存档服务工厂。页面启动时注入当前状态的 getter/setter、英雄配置、路线生成器和 UI 回调。服务负责存档键 `emberQuestSave_v2` 的读写、存档基本结构校验，以及旧路线版本迁移；它不直接操作页面 DOM，也不持有游戏状态的副本。主脚本保留 `save()`、`load()` 和 `hasSave()` 兼容包装，以便旧事件绑定和浏览器测试继续工作。
 
 ## 运行时状态与流程
 

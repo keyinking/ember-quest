@@ -15,7 +15,7 @@ npx playwright install chromium
 npm test
 ```
 
-Playwright 使用 `playwright.config.cjs` 启动本地 HTTP 服务，并在 Chromium 中运行 `tests/e2e/` 下的测试。测试覆盖角色与敌人立绘、战斗回合结算、抽牌堆/弃牌堆查看、格挡重置，以及静态内容数据模块加载。
+Playwright 使用 `playwright.config.cjs` 启动本地 HTTP 服务，并在 Chromium 中运行 `tests/e2e/` 下的测试。测试覆盖角色与敌人立绘、战斗回合结算、抽牌堆/弃牌堆查看、格挡重置，静态内容数据模块加载，以及存档读写回归。
 
 ## 开发约束
 

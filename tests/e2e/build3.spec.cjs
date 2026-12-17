@@ -177,3 +177,19 @@ test('game content data loads from the dedicated data module', async ({ page }) 
   expect(data.heroIds).toEqual(['knight', 'witch']);
   expect(data.enemyCount).toBeGreaterThanOrEqual(4);
 });
+
+
+test('save service persists and restores the active run without changing the save key', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  const before = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
+    return { hasSave: hasSave(), hp: saved.game.hp, hero: saved.game.hero };
+  });
+  expect(before.hasSave).toBe(true);
+  await page.evaluate(() => { s.hp = 1; save(); });
+  await page.evaluate(() => { s.hp = 2; load(); });
+  const after = await page.evaluate(() => ({ hp: s.hp, hasSave: hasSave() }));
+  expect(after).toEqual({ hp: before.hp, hasSave: true });
+});
