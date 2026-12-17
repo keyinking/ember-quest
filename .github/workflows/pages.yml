@@ -2,16 +2,17 @@ name: Deploy Ember Quest to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
   test:
+    # New commits supersede obsolete test runs on the same ref.
+    concurrency:
+      group: game-ci-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,7 +28,17 @@ jobs:
       - name: Run Build 3.0 browser regression
         run: npm test
   deploy:
+    if: github.event_name != 'pull_request'
     needs: test
+    # Never interrupt an in-progress Pages deployment. A newer successful
+    # run may replace an older pending deployment, but cannot cancel the active one.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
