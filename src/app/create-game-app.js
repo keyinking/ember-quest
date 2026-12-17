@@ -126,20 +126,7 @@ function renderRouteMap(){return ui.renderRouteMap()}
 
 const EVENT_POOL=createEventPool({getState:()=>s,addRandomCard:(state,kind)=>rewardSystem.addRandomCard(state,kind),grantPotion:state=>rewardSystem.grantPotion(state),grantRelic:state=>rewardSystem.grantRelic(state)});
 function addRandomCard(kind){return rewardSystem.addRandomCard(s,kind)}
-function showRandomEvent(){nodeUI.showRandomEvent()}
-function selectRouteNode(node){
- if(!canSelectNode(s,node))return;
- activeNode=node;save();
- if(['combat','elite','boss'].includes(node.type)){beginBattle();return}
- if(node.type==='rest'){showCamp();return}
- if(node.type==='event'){showRandomEvent();return}
- if(node.type==='shop'){showShop();return}
- if(node.type==='treasure'){s.gold+=45;alert('打开宝箱，获得 45 枚金币。');finishRouteNode();return}
-}
-function finishRouteNode(){if(!activeNode)return;const progress=completeNode(s,activeNode);let boss=progress.boss,ai=progress.actIndex;if(boss&&ai<3){let heal=Math.ceil(s.maxHp*.22);s.hp=Math.min(s.maxHp,s.hp+heal);s.gold+=50;$('routeNotice').textContent='幕间休整：获得 50 金币，恢复 '+heal+' 点生命。新的区域已经开启。'}else if(boss){save();$('deathStats').textContent='征服四幕 · 击败 '+s.wins+' 个敌人 · 剩余生命 '+s.hp+'/'+s.maxHp;$('dead').querySelector('h1').textContent='远征胜利';$('dead').querySelector('.hero p').textContent='四枚灰烬印记已集齐，世界的火种重归你手。';show('dead');return}save();activeNode=null;show('map')}
-
 const DEX_ARCHETYPE={strike:'力量/进攻',heavy:'力量/进攻',strikePlus:'力量/进攻',heavyPlus:'力量/进攻',riposte:'防御反击',guard:'防御/格挡',guardPlus:'防御/格挡',ward:'防御/格挡',sweep:'攻防一体',iron:'防御/过牌',focus:'过牌/循环',flame:'法术爆发',flamePlus:'法术爆发',spark:'法术/低费',meteor:'法术爆发',ashnova:'法术/过牌',soulstorm:'法术/过牌',worldfire:'法术终结',drain:'法术/续航',phoenix:'法术/续航',battleFervor:'力量成长',emberBrand:'灼烧持续伤害',cinderTrap:'灼烧持续伤害',infernalBrand:'灼烧爆发',exposeWeakness:'易伤/过牌',riposteGuard:'格挡反击',battleRhythm:'力量/过牌',soulHarvest:'法术续航',flameCyclone:'抽牌循环',ashenBulwark:'高额格挡',overwhelmingForce:'力量终结',phoenixSpark:'灼烧低费',quickInsight:'抽牌循环'};function renderCardDex(filter='all'){return ui.renderCardDex(filter)}
-function renderCardDex(filter='all'){return ui.renderCardDex(filter)}
 const developerCardEditor = createDeveloperCardEditor({
  cards:CARD,
  baseCards:BASE_CARD_DATA,
@@ -168,7 +155,7 @@ nodeUI = createNodeUI({
  getRandomEvent: () => EVENT_POOL[Math.floor(Math.random() * EVENT_POOL.length)],
  showScreen: id => ui.show(id),
  onOpenShop: routeController.openShopStock,
- onUpgradeCard: routeController.upgradeCard,,
+ onUpgradeCard: routeController.upgradeCard,
  onPurchaseCard: routeController.purchaseCard,
  onPurchaseService: routeController.purchaseService,
  onRemoveCard: routeController.removeCard,
@@ -200,11 +187,11 @@ bindGameEvents({
   devNewCard:resetDevEditor,
   openCardDex:()=>{renderCardDex('all');show('cardDex')},
   cardDexBack:()=>show('title'),
-  newRun:()=>{if(s&&!confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()},
+  newRun:()=>{if(s&&!window.confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()},
   confirmCharacter:start,
   continueRun:()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')},
-  saveBtn:()=>{if(s){save();alert('存档已保存到当前浏览器。')}else alert('当前没有进行中的远征。')},
-  loadBtn:()=>{if(load()){show('map');alert('存档读取成功。')}else alert('没有找到有效存档。')},
+  saveBtn:()=>{if(s){save();window.alert('存档已保存到当前浏览器。')}else window.alert('当前没有进行中的远征。')},
+  loadBtn:()=>{if(load()){show('map');window.alert('存档读取成功。')}else window.alert('没有找到有效存档。')},
   deckNode:deckView,
   endTurn:endTurn,
   drawPileBtn:()=>inspectPile('draw'),
@@ -212,7 +199,7 @@ bindGameEvents({
   closePileModal:()=>{$('pileModal').hidden=true},
   campBack:routeController.leaveNode,
   campRest:routeController.restAtCamp,
-  campForge:showForgeChoices,
+  campForge:nodeUI.showForgeChoices,
   shopBack:routeController.leaveNode,
   fleeBtn:()=>{if(window.confirm('确定撤退？本次战斗不会获得奖励。'))routeController.fleeCombat()},
   skipReward:()=>finishRouteNode(),
