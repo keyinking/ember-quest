@@ -32,24 +32,41 @@ function resolveImport(importer, specifier) {
 const files = walk(sourceRoot);
 for (const file of files) {
   const source = fs.readFileSync(file, 'utf8');
-  const imports = [...source.matchAll(/\b(?:import|export)\s+(?:[\s\S]*?\s+from\s*)?['"]([^'"]+)['"]/g)];
+  const imports = [...source.matchAll(
+    /\b(?:import|export)\s+(?:[\s\S]*?\s+from\s*)?['"]([^'"]+)['"]/g
+  )];
   const dependencies = [];
 
   for (const match of imports) {
     const target = resolveImport(file, match[1]);
     if (!target || !target.startsWith(sourceRoot)) continue;
+
     dependencies.push(target);
     const fromLayer = layerOf(file);
     const toLayer = layerOf(target);
+    const importerName = path.relative(root, file);
+    const targetName = path.relative(root, target);
 
-    if (['core', 'data', 'systems'].includes(fromLayer) && ['app', 'controllers', 'ui'].includes(toLayer)) {
-      violations.push(`${path.relative(root, file)} (${fromLayer}) must not depend on ${path.relative(root, target)} (${toLayer})`);
+    if (
+      ['core', 'data', 'systems'].includes(fromLayer) &&
+      ['app', 'controllers', 'ui'].includes(toLayer)
+    ) {
+      violations.push(
+        `${importerName} (${fromLayer}) must not depend on ${targetName} (${toLayer})`
+      );
     }
     if (fromLayer === 'controllers' && ['app', 'ui'].includes(toLayer)) {
-      violations.push(`${path.relative(root, file)} (controllers) must not depend on ${path.relative(root, target)} (${toLayer})`);
+      violations.push(
+        `${importerName} (controllers) must not depend on ${targetName} (${toLayer})`
+      );
     }
-    if (fromLayer === 'ui' && ['app', 'controllers', 'core', 'data', 'systems'].includes(toLayer)) {
-      violations.push(`${path.relative(root, file)} (ui) must not depend on ${path.relative(root, target)} (${toLayer})`);
+    if (
+      fromLayer === 'ui' &&
+      ['app', 'controllers', 'core', 'data', 'systems'].includes(toLayer)
+    ) {
+      violations.push(
+        `${importerName} (ui) must not depend on ${targetName} (${toLayer})`
+      );
     }
   }
 
@@ -58,16 +75,21 @@ for (const file of files) {
 
 const visiting = new Set();
 const visited = new Set();
+
 function visit(file, chain = []) {
   if (visiting.has(file)) {
     const cycleStart = chain.indexOf(file);
-    const cycle = [...chain.slice(cycleStart), file].map(item => path.relative(root, item));
+    const cycle = [...chain.slice(cycleStart), file]
+      .map(item => path.relative(root, item));
     violations.push(`Circular dependency: ${cycle.join(' -> ')}`);
     return;
   }
   if (visited.has(file)) return;
+
   visiting.add(file);
-  for (const dependency of graph.get(file) || []) visit(dependency, [...chain, file]);
+  for (const dependency of graph.get(file) || []) {
+    visit(dependency, [...chain, file]);
+  }
   visiting.delete(file);
   visited.add(file);
 }
@@ -76,8 +98,12 @@ for (const file of graph.keys()) visit(file);
 
 if (violations.length) {
   console.error('Module dependency boundary check failed:');
-  for (const violation of new Set(violations)) console.error(` - ${violation}`);
+  for (const violation of new Set(violations)) {
+    console.error(` - ${violation}`);
+  }
   process.exitCode = 1;
 } else {
-  console.log(`Module dependency boundaries passed (${files.length} source modules checked).`);
+  console.log(
+    `Module dependency boundaries passed (${files.length} source modules checked).`
+  );
 }
