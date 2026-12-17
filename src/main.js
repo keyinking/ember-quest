@@ -5,6 +5,7 @@ import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planComb
 import { createRewardSystem } from './systems/reward-system.js';
 import { createEventPool } from './systems/event-system.js';
 import { createGameUI } from './ui/game-ui.js';
+import { createNodeUI } from './ui/node-ui.js';
 import { bindGameEvents } from './ui/event-bindings.js';
 
 const $=id=>document.getElementById(id),SAVE_KEY='emberQuestSave_v2';
@@ -56,7 +57,7 @@ function load(){return saveService.load()}
 
 function show(id){return ui.show(id)}
 function updateTop(){return ui.updateTop()}
-function characterSelect(){if(!HEROES[selectedHero])selectedHero='knight';$('characterChoices').innerHTML='';Object.keys(HEROES).forEach(id=>{let h=HEROES[id],el=document.createElement('div');el.className='panel choice'+(id===selectedHero?' selected':'');el.innerHTML='<div class="character-art">'+heroArt(id)+'</div><div class="character-name">'+h.name+'</div><div class="muted">'+h.title+'</div><span class="tag">'+h.role+'</span><p>'+h.desc+'</p><p class="muted" style="font-size:12px">'+h.passive+'</p><b class="gold">初始生命 '+h.hp+'</b>';el.onclick=()=>{selectedHero=id;characterSelect()};$('characterChoices').appendChild(el)});$('confirmCharacter').disabled=false;show('characters')}
+function characterSelect(){nodeUI.characterSelect()}
 function start(){activeNode=null;enemy=null;logLines=[];s=fresh(selectedHero);s.currentLane=null;save();show('map')}
 function shuffle(cards){return shuffleCards(cards)}
 const RELICS={emberHeart:{name:'余烬之心',desc:'每场战斗胜利后恢复 4 点生命。',icon:'♥'},ironAnchor:{name:'铁锚',desc:'每场战斗开始时获得 8 点格挡。',icon:'⚓'},firstLight:{name:'初光灯盏',desc:'每场战斗第一回合获得 1 点额外能量。',icon:'☼'},warDrum:{name:'战鼓',desc:'每打出 3 张攻击牌，获得 4 点格挡。',icon:'♬'},goldenCompass:{name:'黄金罗盘',desc:'获得金币时额外获得 5 枚金币。',icon:'✦'},bloodVial:{name:'鲜血圣杯',desc:'每场战斗胜利后恢复 2 点生命。',icon:'♜'},ashPendant:{name:'灰烬吊坠',desc:'战斗开始时抽 1 张牌。',icon:'◇'},merchantSeal:{name:'商人徽记',desc:'商店卡牌价格降低 15%。',icon:'▣'}};
@@ -142,42 +143,19 @@ function winBattle(){
  el.onclick=()=>{s.deck.push(id);finishRouteNode()};$('rewardCards').appendChild(el)});
  $('skipReward').textContent=activeNode?.type==='boss'?(activeNode.floor===60?'完成远征':'进入下一幕'):'跳过奖励';show('reward');
 }
-function showCamp(){ $('forgeChoices').innerHTML='';show('camp')}
+function showCamp(){nodeUI.showCamp()}
 function forgeable(id){return rewardSystem.forgeable(id)}
-function showForgeChoices(){
- let box=$('forgeChoices');box.innerHTML='<h3 class="gold" style="grid-column:1/-1">选择要锻造的卡牌</h3>';
- let found=0;s.deck.forEach((id,index)=>{if(!forgeable(id))return;found++;let d=CARD[id],upgrade=({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'})[id],u=CARD[upgrade],el=document.createElement('button');el.className='panel choice';el.innerHTML='<div style="max-width:145px;margin:auto">'+svgArt(d.art)+'</div><b>'+d.name+' → '+u.name+'</b><p class="muted">'+d.desc+'</p><p class="gold">强化后：'+u.desc+'</p>';el.onclick=()=>{const upgraded=rewardSystem.upgradeCard(s,index);if(!upgraded)return;save();alert('锻造完成：'+u.name);finishRouteNode();};box.appendChild(el)});
- if(!found)box.innerHTML+='<p class="muted">当前牌组没有可锻造的卡牌。打击、防御、重击和火球术可以进行强化。</p>';
-}
-function toastGame(t){let old=$('forgeToast');if(!old){old=document.createElement('p');old.id='forgeToast';old.className='gold';$('forgeChoices').appendChild(old)}old.textContent=t}
-function showShop(){rewardSystem.createShopStock(s);renderShop();show('shop')}
-function renderShop(){
- $('shopGold').textContent='金币：'+s.gold;$('shopCards').innerHTML='';
- s.shopStock.forEach((item,i)=>{
-  let d=CARD[item.id],r=d.rarity||'common',el=document.createElement('button');
-  el.className='panel shop-card rarity-'+r+(s.shopSelected===i?' selected':'');el.disabled=item.sold;
-  el.innerHTML=cardMarkup(item.id)+'<p class="price">'+(item.sold?'已售出':item.price+' 金币')+'</p>';
-  el.onclick=()=>{s.shopSelected=i;renderShop()};
-  $('shopCards').appendChild(el);
- });
- let buy=$('shopBuySelected'),chosen=s.shopStock[s.shopSelected];
- buy.disabled=!chosen||chosen.sold||s.gold<chosen.price;
- buy.textContent=chosen&&!chosen.sold?'购买 '+CARD[chosen.id].name+' · '+chosen.price+' 金币':'选择一张卡牌后购买';
- buy.onclick=()=>{let item=s.shopStock[s.shopSelected];if(!item||item.sold)return;if(s.gold<item.price){alert('金币不足。');return}if(!confirm('确认购买「'+CARD[item.id].name+'」？价格：'+item.price+' 金币。'))return;const result=rewardSystem.purchaseCard(s,s.shopSelected);if(!result.ok){alert(result.reason==='gold'?'金币不足。':'商品不可购买。');return}save();renderShop()};
- const services=[{id:'heal',name:'恢复 20 点生命',price:35},{id:'remove',name:'移除一张牌',price:60},{id:'vitality',name:'强化体魄（最大生命 +4）',price:75},{id:'potion',name:'购买随机药水',price:45}];
- $('shopServices').innerHTML='';
- services.forEach((item)=>{let b=document.createElement('button');b.className='panel choice';b.innerHTML='<b class="gold">'+item.name+'</b><p class="muted">'+item.price+' 金币</p>';b.onclick=()=>{if(item.id==='remove'){if(s.gold<item.price){alert('金币不足。');return}showRemoveCards();return}if(!confirm('确认购买 '+item.name+'？'))return;const result=rewardSystem.purchaseService(s,item.id);if(!result.ok){alert(result.reason==='potion-capacity'?'药水槽已满，最多携带两瓶。':'金币不足。');return}save();renderShop()};$('shopServices').appendChild(b)});
-}
-function showRemoveCards(){
- let box=$('shopServices');box.innerHTML='<h3 class="gold" style="grid-column:1/-1">选择一张要移除的卡牌（60 金币）</h3>';
- s.deck.forEach((id,i)=>{let d=CARD[id],b=document.createElement('button');b.className='panel choice';b.innerHTML='<b>'+d.name+'</b><p class="muted">'+d.desc+'</p>';b.onclick=()=>{if(s.gold<60){alert('金币不足。');return}if(!confirm('花费 60 金币移除 '+d.name+'？'))return;const result=rewardSystem.removeCard(s,i,60);if(!result.ok){alert('无法移除这张卡牌。');return}save();renderShop()};box.appendChild(b)});
-}
+function showForgeChoices(){nodeUI.showForgeChoices()}
+function toastGame(message){nodeUI.toast(message)}
+function showShop(){nodeUI.showShop()}
+function renderShop(){nodeUI.renderShop()}
+function showRemoveCards(){nodeUI.showRemoveCards()}
 function renderRouteMap(){return ui.renderRouteMap()}
 
 
 const EVENT_POOL=createEventPool({getState:()=>s,addRandomCard:(state,kind)=>rewardSystem.addRandomCard(state,kind),grantPotion:state=>rewardSystem.grantPotion(state),grantRelic:state=>rewardSystem.grantRelic(state)});
 function addRandomCard(kind){return rewardSystem.addRandomCard(s,kind)}
-function showRandomEvent(){let ev=EVENT_POOL[Math.floor(Math.random()*EVENT_POOL.length)];$('eventTitle').textContent=ev.title;$('eventDescription').textContent=ev.desc;$('eventChoices').innerHTML='';ev.choices.forEach(choice=>{let b=document.createElement('button');b.className='panel choice event-choice';b.disabled=!choice.can();b.innerHTML='<strong>'+choice.title+'</strong><small>'+choice.desc+'</small><span class="tag">'+(b.disabled?'当前条件不满足':'选择此项')+'</span>';b.onclick=()=>{choice.apply();save();finishRouteNode()};$('eventChoices').appendChild(b)});$('eventFootnote').textContent='生命 '+s.hp+'/'+s.maxHp+' · 金币 '+s.gold+' · 药水 '+s.potions.length+'/2';show('event')}
+function showRandomEvent(){nodeUI.showRandomEvent()}
 function selectRouteNode(node){
  if(!canSelectNode(s,node))return;
  activeNode=node;save();
@@ -194,6 +172,25 @@ const ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
  heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
  renderRelics,enemyArt,heroArt,cardMarkup,rarityLabel,svgArt,playCard,selectRouteNode,buildRoute,canSelectNode
+});
+const nodeUI = createNodeUI({
+ document, window, getById: id => document.getElementById(id), getState: () => s,
+ getSelectedHero: () => selectedHero, setSelectedHero: id => { selectedHero = id; },
+ heroes: HEROES, cards: CARD, heroArt, svgArt, cardMarkup,
+ isForgeable: forgeable,
+ getUpgradeId: id => ({ strike: 'strikePlus', guard: 'guardPlus', heavy: 'heavyPlus', flame: 'flamePlus' })[id],
+ getRandomEvent: () => EVENT_POOL[Math.floor(Math.random() * EVENT_POOL.length)],
+ showScreen: id => ui.show(id),
+ onOpenShop: () => rewardSystem.createShopStock(s),
+ onUpgradeCard: (index, upgradedName) => {
+  const upgraded = rewardSystem.upgradeCard(s, index);
+  if (!upgraded) return false;
+  save(); alert('锻造完成：' + upgradedName); finishRouteNode(); return true;
+ },
+ onPurchaseCard: index => { const result = rewardSystem.purchaseCard(s, index); if (result.ok) save(); return result; },
+ onPurchaseService: id => { const result = rewardSystem.purchaseService(s, id); if (result.ok) save(); return result; },
+ onRemoveCard: (index, price) => { const result = rewardSystem.removeCard(s, index, price); if (result.ok) save(); return result; },
+ onChooseEvent: choice => { choice.apply(); save(); finishRouteNode(); }
 });
 const debugApi = {};
 Object.defineProperties(debugApi, {
