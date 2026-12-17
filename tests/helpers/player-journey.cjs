@@ -67,7 +67,7 @@ async function chooseBestPlayableCard(page) {
         : healthRatio <= 0.55
           ? 5
           : healthRatio <= 0.8
-            ? 1.2
+            ? 2.5
             : 0.4;
     score += heal * healWeight;
     score += block * blockWeight;
