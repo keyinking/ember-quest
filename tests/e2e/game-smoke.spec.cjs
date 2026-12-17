@@ -44,6 +44,55 @@ test('the Witch can start a run, play a card, and complete an enemy turn', async
   expect(pageErrors).toEqual([]);
 });
 
+test('ending a turn applies enemy attack damage and restores the next player turn', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await startRun(page, '灰烬骑士');
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  // Make the enemy intent deterministic and remove block so damage must reach HP.
+  await page.evaluate(() => {
+    enemy.intentType = 'attack';
+    enemy.damage = 9;
+    s.combat.block = 0;
+    s.combat.enemy = { ...enemy };
+    save();
+  });
+  const startingHp = await page.evaluate(() => s.hp);
+  await expect(page.locator('#intent')).toContainText('攻击 9 点');
+  await page.locator('#endTurn').click();
+
+  await expect(page.locator('#turnNo')).toHaveText('2');
+  await expect(page.locator('#playerHp')).toContainText(`生命 ${startingHp - 9}/`);
+  let state = await page.evaluate(() => ({
+    hp: s.hp,
+    turn: s.combat.turn,
+    phase: s.combat.phase,
+    block: s.combat.block
+  }));
+  expect(state).toEqual({ hp: startingHp - 9, turn: 2, phase: 'player', block: 0 });
+
+  await expect(page.locator('#endTurn')).toBeEnabled({ timeout: 2000 });
+  await page.evaluate(() => {
+    enemy.intentType = 'attack';
+    enemy.damage = 9;
+    s.combat.block = 0;
+    s.combat.enemy = { ...enemy };
+    save();
+  });
+  await page.locator('#endTurn').click();
+  await expect(page.locator('#turnNo')).toHaveText('3');
+  await expect(page.locator('#playerHp')).toContainText(`生命 ${startingHp - 18}/`);
+  state = await page.evaluate(() => ({
+    hp: s.hp,
+    turn: s.combat.turn,
+    phase: s.combat.phase
+  }));
+  expect(state).toEqual({ hp: startingHp - 18, turn: 3, phase: 'player' });
+  expect(pageErrors).toEqual([]);
+});
+
 test('an in-progress battle can be reloaded and resumed', async ({ page }) => {
   await startRun(page, '灰烬骑士');
   await page.locator('#routeMap .route-node.available').first().click();
