@@ -24,17 +24,66 @@ async function startPlayerRun(page, heroIndex, seed) {
   await expect(page.locator('#map')).toHaveClass(/active/);
 }
 
+async function chooseBestPlayableCard(page) {
+  const playable = page.locator('#hand .card:not(.unplayable)');
+  const count = await playable.count();
+  if (!count) return false;
+
+  const context = await page.evaluate(() => {
+    const number = selector => {
+      const match = document.querySelector(selector)?.textContent?.match(/(\\d+)/);
+      return match ? Number(match[1]) : 0;
+    };
+    const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\\s*(\\d+)\\/(\\d+)/);
+    const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\\s*(\\d+)/);
+    const intent = document.querySelector('#intent')?.textContent || '';
+    const attack = intent.match(/攻击\\s*(\\d+)\\s*点/);
+    return {
+      playerHp: hp ? Number(hp[1]) : 0,
+      playerMaxHp: hp ? Number(hp[2]) : 0,
+      enemyHp: enemy ? Number(enemy[1]) : 0,
+      incoming: attack ? Number(attack[1]) : 0,
+      energy: number('#energy')
+    };
+  });
+
+  const scores = await playable.evaluateAll((elements, state) => elements.map(element => {
+    const text = element.innerText;
+    const amount = pattern => {
+      const match = text.match(pattern);
+      return match ? Number(match[1]) : 0;
+    };
+    const damage = amount(/造成\\s*(\\d+)\\s*点伤害/);
+    const block = amount(/获得\\s*(\\d+)\\s*点格挡/);
+    const heal = amount(/恢复\\s*(\\d+)\\s*点生命/);
+    const draw = amount(/抽\\s*(\\d+)\\s*张牌/);
+    const burn = amount(/施加\\s*(\\d+)\\s*点灼烧/);
+    const strength = amount(/获得\\s*(\\d+)\\s*点力量/);
+    const vulnerable = amount(/易伤\\s*(\\d+)/);
+    const cost = Number(element.querySelector('.card-cost')?.textContent || 0);
+    const missingHp = Math.max(0, state.playerMaxHp - state.playerHp);
+    let score = damage * 1.25 + burn * 1.5 + draw * 5 + strength * 7 + vulnerable * 6;
+    score += heal * (missingHp > 0 ? 2.8 : 0.15);
+    score += block * (state.incoming > 0 ? 2.7 : 0.25);
+    if (damage >= state.enemyHp) score += 1000;
+    if (state.playerHp <= state.playerMaxHp * 0.35 && heal) score += 30;
+    if (state.incoming > 0 && block >= state.incoming) score += 8;
+    if (cost === 0) score += 1;
+    return score;
+  }), context);
+
+  const bestIndex = scores.indexOf(Math.max(...scores));
+  await playable.nth(bestIndex).click();
+  await page.waitForTimeout(300);
+  return true;
+}
+
 async function winBattleWithVisibleControls(page, maxTurns = 18) {
   for (let turn = 0; turn < maxTurns; turn += 1) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
 
     for (let play = 0; play < 6; play += 1) {
-      const playable = page.locator('#hand .card:not(.unplayable)');
-      if (!(await playable.count())) break;
-
-      await playable.first().click();
-      await page.waitForTimeout(300);
-
+      if (!(await chooseBestPlayableCard(page))) break;
       if (await page.locator('#reward.active').count()) return;
       if (await page.locator('#dead.active').count()) {
         throw new Error('The player was defeated while using visible combat controls.');
