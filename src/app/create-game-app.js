@@ -140,6 +140,7 @@ const renderDevLibrary=()=>developerCardEditor.render();
 const saveDevCard=()=>developerCardEditor.save();
 const resetDevEditor=()=>developerCardEditor.reset();
 const openDeveloper=()=>{developerCardEditor.open();show('developer')};
+const deckView=()=>ui.deckView();
 
 ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
