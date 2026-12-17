@@ -81,6 +81,8 @@ async function chooseBestPlayableCard(page) {
 
 async function winBattleWithVisibleControls(page, maxTurns = 18) {
   for (let turn = 0; turn < maxTurns; turn += 1) {
+    const battleState = await page.evaluate(() => ({ player: document.querySelector('#playerHp')?.textContent, enemy: document.querySelector('#enemyHp')?.textContent, hand: document.querySelector('#hand')?.innerText, energy: document.querySelector('#energy')?.textContent, intent: document.querySelector('#intent')?.textContent }));
+    console.log('[journey] combat turn ' + (turn + 1) + ': ' + JSON.stringify(battleState));
     await expect(page.locator('#battle')).toHaveClass(/active/);
 
     for (let play = 0; play < 6; play += 1) {
@@ -133,11 +135,13 @@ async function completeVisibleRouteNode(page) {
   const node = page.locator('#routeMap .route-node.available').first();
   await expect(node).toBeVisible();
   const nodeClass = (await node.getAttribute('class')) || '';
+  console.log('[journey] selecting route node: ' + nodeClass);
   await node.click();
 
   if (nodeClass.includes('combat') || nodeClass.includes('elite') || nodeClass.includes('boss')) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
     await winBattleWithVisibleControls(page);
+    console.log('[journey] battle won, selecting reward');
     await expect(page.locator('#reward')).toHaveClass(/active/);
     await chooseVisibleReward(page);
   } else if (nodeClass.includes('rest')) {
@@ -160,7 +164,9 @@ async function completeVisibleRouteNode(page) {
 
 async function completeVisibleAct(page, actNumber) {
   for (let floor = 1; floor <= 15; floor += 1) {
+    console.log('[journey] act ' + actNumber + ' floor ' + floor + ' starting');
     await completeVisibleRouteNode(page);
+    console.log('[journey] act ' + actNumber + ' floor ' + floor + ' completed');
     if (floor < 15) await expect(page.locator('#map')).toHaveClass(/active/);
   }
 
