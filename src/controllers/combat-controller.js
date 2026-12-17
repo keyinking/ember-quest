@@ -1,0 +1,443 @@
+/* Combat orchestration controller.
+ * Owns battle lifecycle, turn sequencing, and combat presentation callbacks.
+ * Rules remain pure functions in systems/combat-rules.js.
+ */
+export function createCombatController({
+  getState,
+  getEnemy,
+  setEnemy,
+  getActiveNode,
+  cards,
+  heroes,
+  enemies,
+  acts,
+  relics,
+  rewardSystem,
+  combatRules,
+  getUI,
+  getById,
+  document: documentRef,
+  showScreen,
+  save,
+  finishRouteNode
+}) {
+  const $ = getById;
+  const document = documentRef;
+  const {
+    shuffleCards,
+    drawCards: drawCombatCards,
+    planEnemyIntent: planCombatIntent,
+    calculateCardDamage,
+    applyDamage,
+    resolveEnemyTurn
+  } = combatRules;
+
+  let logLines = [];
+  let cardActionBusy = false;
+
+  function state() {
+    return getState();
+  }
+
+  function ui() {
+    return getUI();
+  }
+
+  function resetLog() {
+    logLines = [];
+  }
+
+  function log(message) {
+    logLines.unshift(message);
+    ui().renderLog(logLines);
+  }
+
+  function planEnemyIntent() {
+    return planCombatIntent(getEnemy());
+  }
+
+  function chooseEnemy() {
+    const activeNode = getActiveNode();
+    const floor = activeNode?.floor || 1;
+    const act = acts[Math.min(3, Math.floor((floor - 1) / 15))];
+    const scale = 1 + Math.floor((floor - 1) / 15) * 0.34;
+    let enemy = activeNode?.type === 'boss'
+      ? {
+          name: act.boss,
+          hp: 150 + Math.floor(((floor - 1) / 15) * 48),
+          damage: 16 + Math.floor(((floor - 1) / 15) * 4),
+          kind: act.bossKind
+        }
+      : enemies[Math.floor(Math.random() * enemies.length)];
+
+    if (activeNode?.type !== 'boss') {
+      enemy = {
+        ...enemy,
+        hp: Math.round(enemy.hp * scale),
+        damage: Math.round(enemy.damage * scale)
+      };
+    }
+    if (activeNode?.type === 'elite') {
+      enemy = {
+        ...enemy,
+        name: '精英 · ' + enemy.name,
+        hp: Math.round(enemy.hp * 1.8),
+        damage: Math.round(enemy.damage * 1.45)
+      };
+    }
+
+    setEnemy({
+      ...enemy,
+      maxHp: enemy.hp,
+      block: 0,
+      baseDamage: enemy.damage,
+      nextAttackBonus: 0,
+      burn: 0,
+      vulnerable: 0
+    });
+    planEnemyIntent();
+  }
+
+  function drawCards(count) {
+    drawCombatCards(state().combat, count);
+  }
+
+  function effect(message, type = 'damage', target = 'enemyFighter') {
+    ui().showEffect(message, type, target);
+  }
+
+  function renderBattle() {
+    return ui().renderBattle();
+  }
+
+  function inspectPile(type) {
+    ui().inspectPile(type);
+  }
+
+  function damageEnemy(amount) {
+    const enemy = getEnemy();
+    const result = applyDamage(enemy, amount);
+    if (result.blocked) effect('格挡 ' + result.blocked, 'block', 'enemyFighter');
+    if (result.hit) {
+      effect('-' + result.hit, 'damage', 'enemyFighter');
+      const fighter = $('enemyFighter');
+      fighter.classList.remove('shake');
+      void fighter.offsetWidth;
+      fighter.classList.add('shake', 'impact');
+      setTimeout(() => fighter.classList.remove('impact'), 420);
+    }
+    log('对 ' + enemy.name + ' 造成 ' + result.hit + ' 点伤害。');
+    $('enemyHp').textContent = '生命 ' + enemy.hp + '/' + enemy.maxHp;
+    $('enemyBar').style.width = Math.max(0, enemy.hp / enemy.maxHp * 100) + '%';
+    return result;
+  }
+
+  function rollRewardCards(type) {
+    return rewardSystem.rollRewardCards(type);
+  }
+
+  function winBattle() {
+    const current = state();
+    const activeNode = getActiveNode();
+    const enemy = getEnemy();
+    const { earned, relicDrop, potionDrop } = rewardSystem.applyVictoryRewards(current, activeNode?.type);
+    save();
+    const ids = rollRewardCards(activeNode?.type);
+    ui().renderRewards({
+      enemyName: enemy.name,
+      earned,
+      relicDrop,
+      potionDrop,
+      cardIds: ids,
+      skipText: activeNode?.type === 'boss'
+        ? (activeNode.floor === 60 ? '完成远征' : '进入下一幕')
+        : '跳过奖励',
+      onChoose: id => {
+        current.deck.push(id);
+        finishRouteNode();
+      }
+    });
+    showScreen('reward');
+  }
+
+  function usePotion(index) {
+    const current = state();
+    const enemy = getEnemy();
+    if (!current?.combat || !current.potions?.[index]) return;
+    const id = current.potions[index];
+    if (id === 'fire') {
+      damageEnemy(15);
+      log('使用烈焰药水，造成 15 点伤害。');
+    } else if (id === 'guard') {
+      current.combat.block += 12;
+      log('使用磐石药水，获得 12 点格挡。');
+    } else if (id === 'heal') {
+      const amount = Math.min(12, current.maxHp - current.hp);
+      current.hp += amount;
+      log('使用生命药水，恢复 ' + amount + ' 点生命。');
+    }
+    current.potions.splice(index, 1);
+    if (enemy.hp <= 0) {
+      winBattle();
+      return;
+    }
+    renderBattle();
+    save();
+  }
+
+  function beginBattle() {
+    const current = state();
+    chooseEnemy();
+    const enemy = getEnemy();
+    current.combat = {
+      turn: 1,
+      energy: 3 + (current.relics.includes('firstLight') ? 1 : 0),
+      block: current.relics.includes('ironAnchor') ? 8 : 0,
+      draw: shuffleCards([...current.deck]),
+      discard: [],
+      hand: [],
+      passiveUsed: false,
+      spellUsed: false,
+      attackCount: 0,
+      strength: 0,
+      counter: 0
+    };
+    resetLog();
+    drawCards(5);
+    if (current.relics.includes('ashPendant')) drawCards(1);
+    showScreen('battle');
+    renderBattle();
+    log('遭遇 ' + enemy.name + '！' + (
+      getActiveNode()?.type === 'elite'
+        ? '精英敌人拥有更高生命与攻击力。'
+        : getActiveNode()?.type === 'boss'
+          ? '最终守关者现身！'
+          : '观察敌人的意图，规划你的出牌顺序。'
+    ));
+    save();
+  }
+
+  function resolveCardPlay(index) {
+    const current = state();
+    const enemy = getEnemy();
+    const combat = current.combat;
+    const id = combat.hand[index];
+    const card = cards[id];
+    if (!card || combat.energy < card.cost) return;
+
+    combat.energy -= card.cost;
+    combat.hand.splice(index, 1);
+    combat.discard.push(id);
+    const { damage, resonance } = calculateCardDamage({
+      card,
+      hero: current.hero,
+      combat
+    });
+    if (resonance) {
+      combat.spellUsed = true;
+      log('余烬共鸣：法术伤害 +2。');
+    }
+    if (damage) {
+      $('battleScene').classList.add('impact-player');
+      setTimeout(() => $('battleScene').classList.remove('impact-player'), 320);
+      damageEnemy(damage);
+    }
+    if (card.burn) {
+      enemy.burn = (enemy.burn || 0) + card.burn;
+      effect('灼烧 +' + card.burn, 'magic', 'enemyFighter');
+      log('施加 ' + card.burn + ' 点灼烧。');
+    }
+    if (card.vulnerable) {
+      enemy.vulnerable = Math.max(enemy.vulnerable || 0, card.vulnerable);
+      effect('易伤', 'magic', 'enemyFighter');
+      log('敌人陷入易伤状态。');
+    }
+    if (card.strength) {
+      combat.strength = (combat.strength || 0) + card.strength;
+      effect('力量 +' + card.strength, 'buff', 'playerArt');
+      log('力量提高 ' + card.strength + ' 点。');
+    }
+    if (card.counter) {
+      combat.counter = Math.max(combat.counter || 0, card.counter);
+      effect('反击架势', 'buff', 'playerArt');
+      log('进入反击架势。');
+    }
+    if (card.type === '攻击') {
+      combat.attackCount = (combat.attackCount || 0) + 1;
+      if (current.relics.includes('warDrum') && combat.attackCount % 3 === 0) {
+        combat.block += 4;
+        effect('格挡 +4', 'block', 'playerArt');
+        log('战鼓：获得 4 点格挡。');
+      }
+    }
+    if (card.block) {
+      let amount = card.block;
+      if (current.hero === 'knight' && !combat.passiveUsed) {
+        amount += 2;
+        combat.passiveUsed = true;
+        log('坚守：额外获得 2 点格挡。');
+      }
+      combat.block += amount;
+      effect('格挡 +' + amount, 'block', 'playerArt');
+      log('获得 ' + amount + ' 点格挡。');
+    }
+    if (card.heal) {
+      const amount = Math.min(card.heal, current.maxHp - current.hp);
+      current.hp += amount;
+      effect('+' + amount, 'heal', 'playerArt');
+      log('恢复 ' + amount + ' 点生命。');
+    }
+    if (card.draw) drawCards(card.draw);
+    if (enemy.hp <= 0) {
+      setTimeout(winBattle, 240);
+      return;
+    }
+    renderBattle();
+    save();
+  }
+
+  function playCard(index) {
+    const current = state();
+    if (cardActionBusy || !current?.combat) return;
+    const combat = current.combat;
+    const id = combat.hand[index];
+    const card = cards[id];
+    if (!card || combat.energy < card.cost) return;
+
+    cardActionBusy = true;
+    const element = $('hand').children[index];
+    if (element) {
+      element.classList.add('selected', 'playing');
+      element.style.setProperty('--play-lift', '-26px');
+    }
+    $('battleScene').classList.add(card.type === '攻击' ? 'player-casting' : 'player-channeling');
+    setTimeout(() => {
+      try {
+        resolveCardPlay(index);
+      } finally {
+        cardActionBusy = false;
+        $('battleScene').classList.remove('player-casting', 'player-channeling');
+      }
+    }, 210);
+  }
+
+  function resolveEndTurn(fromEndTurn = false) {
+    const current = state();
+    const enemy = getEnemy();
+    if ((cardActionBusy && !fromEndTurn) || !current?.combat || !enemy) return;
+
+    const combat = current.combat;
+    const outcome = resolveEnemyTurn({ enemy, combat, playerHp: current.hp });
+    current.hp = outcome.playerHp;
+
+    if (outcome.burnDamage) {
+      log('灼烧造成 ' + outcome.burnDamage + ' 点伤害。');
+      effect('-' + outcome.burnDamage, 'damage', 'enemyFighter');
+      $('enemyFighter').classList.add('impact');
+    }
+    if (outcome.defeatedByBurn) {
+      winBattle();
+      return;
+    }
+
+    if (outcome.intent === 'attack') {
+      const player = document.querySelector('.fighter.player');
+      player.classList.remove('player-hit', 'player-guard');
+      void player.offsetWidth;
+      player.classList.add(outcome.blocked ? 'player-guard' : 'player-hit');
+      log(enemy.name + ' 发动攻击，造成 ' + outcome.playerDamage + ' 点伤害。');
+      effect(
+        outcome.playerDamage > 0 ? '-' + outcome.playerDamage : '格挡 ' + outcome.blocked,
+        'playerArt',
+        outcome.playerDamage > 0 ? 'damage' : 'blocked'
+      );
+      if (outcome.blocked > 0 && outcome.playerDamage > 0) {
+        effect('格挡 ' + outcome.blocked, 'playerArt', 'blocked');
+      }
+      if (outcome.counter) {
+        log('反击造成 ' + outcome.counter.hit + ' 点伤害。');
+        if (outcome.counter.blocked) effect('格挡 ' + outcome.counter.blocked, 'block', 'enemyFighter');
+        if (outcome.counter.hit) effect('-' + outcome.counter.hit, 'damage', 'enemyFighter');
+      }
+    } else if (outcome.intent === 'defend') {
+      log(enemy.name + ' 采取防御，获得 9 点格挡。');
+      effect('格挡 +9', 'enemyFighter', 'blocked');
+    } else {
+      log(enemy.name + ' 正在蓄力，下一次攻击伤害提高 5 点。');
+      effect('蓄力', 'enemyFighter', 'buff');
+    }
+
+    if (outcome.defeated) {
+      winBattle();
+      return;
+    }
+    if (current.hp <= 0) {
+      save();
+      $('deathStats').textContent = '使用 ' + heroes[current.hero].name + ' 抵达第 ' + current.floor + ' 层 · 击败 ' + current.wins + ' 个敌人';
+      showScreen('dead');
+      return;
+    }
+
+    combat.discard.push(...combat.hand);
+    combat.hand = [];
+    combat.block = 0;
+    log('回合结束：未保留的格挡已清除。');
+    combat.turn++;
+    combat.energy = 3;
+    combat.passiveUsed = false;
+    combat.spellUsed = false;
+    combat.counter = 0;
+    drawCards(5);
+    planEnemyIntent();
+    renderBattle();
+    save();
+  }
+
+  function endTurn() {
+    const current = state();
+    const enemy = getEnemy();
+    if (cardActionBusy || !current?.combat || !enemy || enemy.hp <= 0) return;
+
+    cardActionBusy = true;
+    const fighter = $('enemyFighter');
+    const scene = $('battleScene');
+    fighter.classList.add('enemy-attacking');
+    scene.classList.add('enemy-phase');
+    setTimeout(() => {
+      try {
+        resolveEndTurn(true);
+      } finally {
+        fighter.classList.remove('enemy-attacking');
+        scene.classList.remove('enemy-phase');
+        cardActionBusy = false;
+      }
+    }, 360);
+  }
+
+  function rarityLabel(rarity) {
+    return ui().rarityLabel(rarity);
+  }
+
+  function cardMarkup(id) {
+    return ui().cardMarkup(id);
+  }
+
+  return Object.freeze({
+    beginBattle,
+    endTurn,
+    playCard,
+    usePotion,
+    renderBattle,
+    inspectPile,
+    resetLog,
+    log,
+    planEnemyIntent,
+    winBattle,
+    rarityLabel,
+    cardMarkup,
+    rollRewardCards,
+    get cardActionBusy() {
+      return cardActionBusy;
+    }
+  });
+}
