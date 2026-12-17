@@ -16,4 +16,3 @@ export function bindGameEvents({ document: documentRef, window: windowRef, click
   if (typeof pagehide === 'function') windowRef.addEventListener('pagehide', pagehide);
   if (typeof visibilitychange === 'function') documentRef.addEventListener('visibilitychange', visibilitychange);
 }
-export { bindGameEvents };
