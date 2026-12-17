@@ -120,3 +120,21 @@ test('browser storage write failures do not prevent starting or navigating the g
   await expect(page.locator('#continueRun')).toBeDisabled();
   expect(pageErrors).toEqual([]);
 });
+
+test('combat save without a valid enemy snapshot is rejected instead of resuming a broken battle', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
+    const payload = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
+    payload.game.combat.enemy = null;
+    localStorage.setItem('emberQuestSave_v2', JSON.stringify(payload));
+  });
+  await page.reload();
+
+  await expect(page.locator('#continueRun')).toBeDisabled();
+  expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
+});
