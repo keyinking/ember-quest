@@ -60,13 +60,8 @@ for (const file of files) {
         `${importerName} (controllers) must not depend on ${targetName} (${toLayer})`
       );
     }
-    if (
-      fromLayer === 'ui' &&
-      ['app', 'controllers', 'core', 'data', 'systems'].includes(toLayer)
-    ) {
-      violations.push(
-        `${importerName} (ui) must not depend on ${targetName} (${toLayer})`
-      );
+    if (fromLayer === 'ui' && ['app', 'controllers', 'core', 'data', 'systems'].includes(toLayer)) {
+      violations.push(`${importerName} (ui) must not depend on ${targetName} (${toLayer})`);
     }
   }
 
