@@ -86,7 +86,7 @@
       enemy.nextAttackBonus = (enemy.nextAttackBonus || 0) + chargeGain;
     }
 
-    const counter = combat.counter > 0 ? applyDamage(enemy, combat.counter) : null;
+    const counter = enemy.intentType === 'attack' && combat.counter > 0 ? applyDamage(enemy, combat.counter) : null;
     if (enemy.vulnerable > 0) enemy.vulnerable--;
     return {
       burnDamage, playerHp, playerDamage, blocked, defenseGain, chargeGain,
