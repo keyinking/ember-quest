@@ -88,6 +88,16 @@ async function winBattleWithVisibleControls(page, maxTurns = 18) {
     for (let play = 0; play < 6; play += 1) {
       if (!(await chooseBestPlayableCard(page))) break;
       if (await page.locator('#reward.active').count()) return;
+
+      // Lethal card damage updates enemy HP before the delayed victory screen
+      // appears. Do not attempt another hand click during that transition.
+      const enemyHpText = await page.locator('#enemyHp').textContent();
+      const enemyHp = Number(enemyHpText?.match(/生命\\s*(-?\\d+)/)?.[1] ?? 1);
+      if (enemyHp <= 0) {
+        await expect(page.locator('#reward')).toHaveClass(/active/);
+        return;
+      }
+
       if (await page.locator('#dead.active').count()) {
         throw new Error('The player was defeated while using visible combat controls.');
       }
