@@ -4,6 +4,7 @@
     const window = windowRef;
     const $ = getById;
     const HEROES = heroes;
+    const CARD = cards;
     const ACTS = acts;
     const NODE_INFO = nodeInfo;
     function show(id){const s=getState();document.querySelectorAll('main .screen').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-hidden','true')});const target=$(id);if(!target)throw new Error('Unknown screen: '+id);target.classList.add('active');target.setAttribute('aria-hidden','false');$('gameTop').style.display=id==='title'?'none':'flex';document.querySelector('.footer').style.display=id==='title'?'none':'flex';document.body.dataset.screen=id;updateTop();window.scrollTo({top:0,left:0,behavior:'instant'});if(id==='map'){renderRouteMap();$('mapHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('characterLabel').textContent=HEROES[s.hero].name+' · '+HEROES[s.hero].role}}
