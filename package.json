@@ -1,0 +1,12 @@
+{
+  "name": "ember-quest-build3",
+  "version": "3.0.1",
+  "private": true,
+  "description": "Browser regression tests for Ember Quest Build 3.0",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}
