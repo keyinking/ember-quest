@@ -127,14 +127,22 @@ test('combat save without a valid enemy snapshot is rejected instead of resuming
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
+  expect(await page.evaluate(() => Boolean(
+    JSON.parse(localStorage.getItem('emberQuestSave_v2')).game.combat.enemy
+  ))).toBe(true);
 
-  await page.evaluate(() => {
+  // Simulate a crash-recovery payload edit from a separate tab with no live run state.
+  const context = page.context();
+  await page.close();
+  const recoveryPage = await context.newPage();
+  await recoveryPage.goto('/');
+  await recoveryPage.evaluate(() => {
     const payload = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
     payload.game.combat.enemy = null;
     localStorage.setItem('emberQuestSave_v2', JSON.stringify(payload));
   });
-  await page.reload();
+  await recoveryPage.reload();
 
-  await expect(page.locator('#continueRun')).toBeDisabled();
-  expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
+  await expect(recoveryPage.locator('#continueRun')).toBeDisabled();
+  expect(await recoveryPage.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
