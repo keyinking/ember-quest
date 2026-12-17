@@ -25,7 +25,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "electron": "45.8.0",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.1"
   },
   "build": {
     "appId": "com.emberquest.game",
