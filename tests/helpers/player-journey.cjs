@@ -38,11 +38,12 @@ async function chooseBestPlayableCard(page) {
     const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)/);
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
+    const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
-      incoming: attack ? Number(attack[1]) : 0,
+      incoming: Math.max(0, (attack ? Number(attack[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0)),
       energy: number('#energy')
     };
   });
