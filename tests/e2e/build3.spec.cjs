@@ -550,6 +550,7 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   for (let floor = 2; floor <= 12 && !(visited.has('rest') && visited.has('treasure') && visited.has('shop') && visited.has('event')); floor += 1) {
     const node = page.locator('#routeMap .route-node.available').first();
     const classes = (await node.getAttribute('class')) || '';
+    console.log('Route journey floor', floor, classes);
     await node.click();
 
     if (classes.includes('rest')) {
