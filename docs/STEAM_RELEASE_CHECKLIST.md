@@ -7,7 +7,8 @@ This document separates implemented engineering work from work that requires Ste
 - [ ] Final game title, logo, capsule art, library assets, screenshots, trailer, and store description.
 - [ ] Complete first-act onboarding/tutorial and tooltips.
 - [ ] Complete and balance all acts, enemy pools, elites, bosses, cards, relics, potions, and events.
-- [ ] Add sound effects, music, volume controls, and audio-device testing.
+- [x] Add configurable procedural combat sound cues and an SFX volume control.
+- [ ] Produce a licensed soundtrack and production-quality sound-effect library; test audio devices and volume balance.
 - [ ] Add accessibility options: reduced motion, text scaling, contrast, remapping, and readable color states.
 - [ ] Finish Chinese localization QA and decide supported additional languages.
 - [ ] Add credits and verify all fonts, artwork, music, sound, and software licenses.
@@ -18,6 +19,8 @@ This document separates implemented engineering work from work that requires Ste
 - [x] Desktop shell separated from browser game runtime.
 - [x] Electron context isolation, sandboxed preload, disabled Node integration, navigation restrictions, and restricted IPC storage keys.
 - [x] Local desktop save files separated from browser localStorage.
+- [x] Atomic save replacement and previous-profile backup/recovery fallback.
+- [x] Dedicated settings persisted to browser or desktop storage.
 - [ ] Test fresh install, upgrade install, uninstall/reinstall, and save migration on clean machines.
 - [ ] Test Windows 10/11 x64.
 - [ ] Test macOS Apple Silicon and Intel; sign and notarize release builds.
