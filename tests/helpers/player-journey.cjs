@@ -30,12 +30,8 @@ async function chooseBestPlayableCard(page) {
   if (!count) return false;
 
   const context = await page.evaluate(() => {
-    const number = selector => {
-      const match = document.querySelector(selector)?.textContent?.match(/(\d+)/);
-      return match ? Number(match[1]) : 0;
-    };
     const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
-    const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)/);
+    const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
@@ -43,8 +39,7 @@ async function chooseBestPlayableCard(page) {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
-      incoming: Math.max(0, (attack ? Number(attack[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0)),
-      energy: number('#energy')
+      incoming: Math.max(0, (attack ? Number(attack[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
     };
   });
 
@@ -62,13 +57,20 @@ async function chooseBestPlayableCard(page) {
     const strength = amount(/获得\s*(\d+)\s*点力量/);
     const vulnerable = amount(/易伤\s*(\d+)/);
     const cost = Number(element.querySelector('.card-cost')?.textContent || 0);
-    const missingHp = Math.max(0, state.playerMaxHp - state.playerHp);
-    let score = damage * 1.25 + burn * 1.5 + draw * 5 + strength * 7 + vulnerable * 6;
-    score += heal * (missingHp > 0 ? 2.8 : 0.15);
-    score += block * (state.incoming > 0 ? 2.7 : 0.25);
+    const healthRatio = state.playerMaxHp ? state.playerHp / state.playerMaxHp : 1;
+    let score = damage * 1.35 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 7;
+    const healWeight = healthRatio <= 0.4 ? 8 : healthRatio <= 0.7 ? 5 : 2.2;
+    const blockWeight = state.incoming >= state.playerHp
+      ? 15
+      : healthRatio <= 0.55
+        ? 8
+        : state.incoming > 0
+          ? 4
+          : 0.25;
+    score += heal * healWeight;
+    score += block * blockWeight;
     if (damage >= state.enemyHp) score += 1000;
-    if (state.playerHp <= state.playerMaxHp * 0.35 && heal) score += 30;
-    if (state.incoming > 0 && block >= state.incoming) score += 8;
+    if (state.incoming >= state.playerHp && block >= state.incoming) score += 500;
     if (cost === 0) score += 1;
     return score;
   }), context);
@@ -79,11 +81,69 @@ async function chooseBestPlayableCard(page) {
   return true;
 }
 
+async function useVisiblePotions(page) {
+  for (let used = 0; used < 2; used += 1) {
+    const state = await page.evaluate(() => {
+      const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
+      const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
+      const intent = document.querySelector('#intent')?.textContent || '';
+      const attack = intent.match(/攻击\s*(\d+)\s*点/);
+      const block = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
+      return {
+        hp: hp ? Number(hp[1]) : 0,
+        maxHp: hp ? Number(hp[2]) : 0,
+        enemyHp: enemy ? Number(enemy[1]) : 0,
+        incoming: Math.max(0, (attack ? Number(attack[1]) : 0) - (block ? Number(block[1]) : 0)),
+        floor: Number(document.querySelector('#floorTop')?.textContent || 0),
+        potions: [...document.querySelectorAll('#potionInventory .potion-chip')].map(button => ({
+          text: button.textContent || '',
+          title: button.title || ''
+        }))
+      };
+    });
+
+    const healthRatio = state.maxHp ? state.hp / state.maxHp : 1;
+    const choices = state.potions.map((potion, index) => {
+      const text = potion.text + ' ' + potion.title;
+      if (/生命药水/.test(text) && state.maxHp - state.hp >= 8 && healthRatio <= 0.78) {
+        return { index, priority: 100 };
+      }
+      if (/磐石药水/.test(text) && state.incoming >= 10 &&
+          (healthRatio <= 0.9 || state.incoming >= state.hp)) {
+        return { index, priority: 90 };
+      }
+      if (/烈焰药水/.test(text) &&
+          (state.floor % 15 === 0 || state.enemyHp <= 18)) {
+        return { index, priority: 50 };
+      }
+      return { index, priority: 0 };
+    }).filter(choice => choice.priority > 0).sort((a, b) => b.priority - a.priority);
+
+    if (!choices.length) return;
+    await page.locator('#potionInventory .potion-chip').nth(choices[0].index).click();
+    if (await page.locator('#reward.active').count()) return;
+    if (await page.locator('#dead.active').count()) return;
+  }
+}
+
 async function winBattleWithVisibleControls(page, maxTurns = 18) {
   for (let turn = 0; turn < maxTurns; turn += 1) {
-    const battleState = await page.evaluate(() => ({ player: document.querySelector('#playerHp')?.textContent, enemy: document.querySelector('#enemyHp')?.textContent, hand: document.querySelector('#hand')?.innerText, energy: document.querySelector('#energy')?.textContent, intent: document.querySelector('#intent')?.textContent }));
-    console.log('[journey] combat turn ' + (turn + 1) + ': ' + JSON.stringify(battleState));
     await expect(page.locator('#battle')).toHaveClass(/active/);
+    await useVisiblePotions(page);
+    if (await page.locator('#reward.active').count()) return;
+    if (await page.locator('#dead.active').count()) {
+      throw new Error('The player was defeated while using visible combat controls.');
+    }
+
+    const battleState = await page.evaluate(() => ({
+      player: document.querySelector('#playerHp')?.textContent,
+      enemy: document.querySelector('#enemyHp')?.textContent,
+      hand: document.querySelector('#hand')?.innerText,
+      energy: document.querySelector('#energy')?.textContent,
+      intent: document.querySelector('#intent')?.textContent,
+      potions: [...document.querySelectorAll('#potionInventory .potion-chip')].map(button => button.textContent)
+    }));
+    console.log('[journey] combat turn ' + (turn + 1) + ': ' + JSON.stringify(battleState));
 
     for (let play = 0; play < 6; play += 1) {
       if (!(await chooseBestPlayableCard(page))) break;
