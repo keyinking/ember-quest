@@ -1,0 +1,73 @@
+'use strict';
+const { test, expect } = require('@playwright/test');
+
+async function startRun(page, hero = '灰烬骑士') {
+  await page.goto('/');
+  await expect(page.locator('#title')).toHaveClass(/active/);
+  await page.locator('#newRun').click();
+  if (hero !== '灰烬骑士') {
+    await page.locator('#characterChoices .choice').filter({ hasText: hero }).click();
+  }
+  await page.locator('#confirmCharacter').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+}
+
+test('the Witch can start a run, play a card, and complete an enemy turn', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await startRun(page, '焰语巫女');
+  await expect(page.locator('#characterLabel')).toContainText('焰语巫女');
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  await expect(page.locator('#turnNo')).toHaveText('1');
+
+  const energyBefore = Number(await page.locator('#energy').textContent());
+  await page.locator('#hand .card:not(.unplayable)').first().click();
+  await expect.poll(async () => Number(await page.locator('#energy').textContent())).toBeLessThan(energyBefore);
+
+  await page.locator('#endTurn').click();
+  await expect(page.locator('#turnNo')).toHaveText('2');
+  expect(pageErrors).toEqual([]);
+});
+
+test('an in-progress battle can be reloaded and resumed', async ({ page }) => {
+  await startRun(page, '灰烬骑士');
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  const enemyBefore = await page.locator('#enemyTitle').textContent();
+  await page.reload();
+  await expect(page.locator('#continueRun')).toBeEnabled();
+  await page.locator('#continueRun').click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  await expect(page.locator('#enemyTitle')).toContainText(enemyBefore.trim().split(' · ')[0]);
+});
+
+test('random events use a separate choice screen and advance after a choice', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => {
+    const key = 'emberQuestSave_v2';
+    const state = JSON.parse(localStorage.getItem(key));
+    state.game.route[0].nodes[0].type = 'event';
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.reload();
+  await page.locator('#continueRun').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#event')).toHaveClass(/active/);
+  await expect(page.locator('#eventChoices button')).toHaveCount(3);
+  await page.locator('#eventChoices button:not(:disabled)').last().click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+  await expect(page.locator('#routeProgress')).toContainText('1 / 15');
+});
+
+test('developer card names are rendered as text rather than executable markup', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#openDeveloper').click();
+  await page.locator('#devCardId').fill('security_probe');
+  await page.locator('#devCardName').fill('<img src=x onerror=window.__emberXss=1>');
+  await page.locator('#devCardDesc').fill('安全测试卡牌');
+  await page.locator('#devSaveCard').click();
+  await expect(page.locator('#devCardList')).toContainText('<img src=x onerror=window.__emberXss=1>');
+  expect(await page.locator('#devCardList img').count()).toBe(0);
+  expect(await page.evaluate(() => window.__emberXss || false)).toBe(false);
+});
