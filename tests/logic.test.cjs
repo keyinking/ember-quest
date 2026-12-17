@@ -80,7 +80,7 @@ test('every route node is reachable and every edge advances exactly one floor', 
       }
       if (act < 3) {
         const boss = route[base + 14].nodes[0];
-        assert.deepEqual([...boss.links].sort(), route[base + 15].nodes.map(node => node.id).sort(), 'Act boss must unlock every next-act start');
+        assert.deepEqual(Array.from(boss.links).sort(), Array.from(route[base + 15].nodes, node => node.id).sort(), 'Act boss must unlock every next-act start');
       }
     }
   }
