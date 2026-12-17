@@ -162,7 +162,7 @@ function chooseEnemy(){let act=ACTS[Math.min(3,Math.floor(((activeNode?.floor||1
 function beginBattle(){endTurnCooldown=false;chooseEnemy();s.combat={turn:1,phase:'player',enemy:{...enemy},energy:3+(s.relics.includes('firstLight')?1:0),block:s.relics.includes('ironAnchor')?8:0,draw:shuffle([...s.deck]),discard:[],hand:[],passiveUsed:false,spellUsed:false,attackCount:0,strength:0,counter:0};logLines=[];drawCards(5);if(s.relics.includes('ashPendant'))drawCards(1);show('battle');renderBattle();log('遭遇 '+enemy.name+'！'+(activeNode?.type==='elite'?'精英敌人拥有更高生命与攻击力。':activeNode?.type==='boss'?'最终守关者现身！':'观察敌人的意图，规划你的出牌顺序。'));save()}
 function drawCards(n){for(let i=0;i<n;i++){if(s.combat.hand.length>=10)break;if(!s.combat.draw.length){s.combat.draw=shuffle(s.combat.discard);s.combat.discard=[];if(!s.combat.draw.length)break}s.combat.hand.push(s.combat.draw.pop())}}
 function log(t){logLines.unshift(t);$('battleLog').innerHTML=logLines.slice(0,5).map(x=>'<div>› '+x+'</div>').join('')}
-function renderBattle(){if(!s||!s.combat||!enemy)return;let c=s.combat,h=HEROES[s.hero];$('enemyName').textContent=enemy.name;$('enemyTitle').textContent=enemy.name;$('enemyArt').innerHTML=enemyArt(enemy.kind);$('playerArt').innerHTML=heroArt(s.hero);$('playerName').textContent=h.name;$('turnNo').textContent=c.turn;$('energy').textContent=c.energy;$('playerHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('playerBar').style.width=(s.hp/s.maxHp*100)+'%';$('playerBlock').textContent=c.block?'格挡 '+c.block:'';$('enemyHp').textContent='生命 '+enemy.hp+'/'+enemy.maxHp;$('enemyBar').style.width=(enemy.hp/enemy.maxHp*100)+'%';$('enemyBlock').textContent=enemy.block?'格挡 '+enemy.block:'';$('enemyTitle').textContent=enemy.name+(enemy.burn?' · 灼烧 '+enemy.burn:'')+(enemy.vulnerable?' · 易伤':'');$('intent').textContent=enemy.intentType==='defend'?'意图：防御（获得 9 点格挡）':enemy.intentType==='charge'?'意图：蓄力（强化下一次攻击）':'意图：攻击 '+enemy.damage+' 点';$('intent').className='intent intent-'+enemy.intentType;renderRelics();$('drawCount').textContent=c.draw.length;$('discardCount').textContent=c.discard.length;$('hand').innerHTML='';c.hand.forEach((id,i)=>{let d=CARD[id],el=document.createElement('div');el.className='card rarity-'+(d.rarity||'common')+(c.energy<d.cost?' unplayable':'');el.dataset.cardId=id;el.dataset.cardCost=String(d.cost);el.innerHTML=cardMarkup(id)+'<div class="card-foil"></div>';el.onclick=()=>playCard(i);$('hand').appendChild(el)});$('endTurn').disabled=endTurnCooldown||c.phase!=='player'||!!c.ending}
+function renderBattle(){if(!s||!s.combat||!enemy)return;let c=s.combat,h=HEROES[s.hero];$('enemyName').textContent=enemy.name;$('enemyTitle').textContent=enemy.name;$('enemyArt').innerHTML=enemyArt(enemy.kind);$('playerArt').innerHTML=heroArt(s.hero);$('playerName').textContent=h.name;$('turnNo').textContent=c.turn;$('energy').textContent=c.energy;$('playerHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('playerBar').style.width=(s.hp/s.maxHp*100)+'%';$('playerBlock').textContent=c.block?'格挡 '+c.block:'';$('enemyHp').textContent='生命 '+enemy.hp+'/'+enemy.maxHp;$('enemyBar').style.width=(enemy.hp/enemy.maxHp*100)+'%';$('enemyBlock').textContent=enemy.block?'格挡 '+enemy.block:'';$('enemyTitle').textContent=enemy.name+(enemy.burn?' · 灼烧 '+enemy.burn:'')+(enemy.vulnerable?' · 易伤':'');$('intent').textContent=enemy.intentType==='defend'?'意图：防御（获得 9 点格挡）':enemy.intentType==='charge'?'意图：蓄力（强化下一次攻击）':'意图：攻击 '+enemy.damage+' 点';$('intent').className='intent intent-'+enemy.intentType;renderRelics();$('drawCount').textContent=c.draw.length;$('discardCount').textContent=c.discard.length;$('hand').innerHTML='';c.hand.forEach((id,i)=>{let d=CARD[id],el=document.createElement('div');el.className='card rarity-'+(d.rarity||'common')+(c.energy<d.cost?' unplayable':'');el.dataset.cardId=id;el.dataset.cardCost=String(d.cost);el.innerHTML=cardMarkup(id)+'<div class="card-foil"></div>';el.onclick=()=>playCard(i);$('hand').appendChild(el)});updateEndTurnButton()}
 function effect(text,type='damage',target='enemyFighter'){let h=$(target)||$('battleScene'),e=document.createElement('div');e.className='fx '+type;e.textContent=text;h.appendChild(e);setTimeout(()=>e.remove(),1050)}
 function damageEnemy(n){playSfx('hit');if(enemy.vulnerable>0)n=Math.ceil(n*1.5);let blocked=Math.min(enemy.block,n),hit=Math.max(0,n-blocked);enemy.block=Math.max(0,enemy.block-n);enemy.hp=Math.max(0,enemy.hp-hit);if(blocked)effect('格挡 '+blocked,'block','enemyFighter');if(hit){effect('-'+hit,'damage','enemyFighter');let e=$('enemyFighter');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake','impact');setTimeout(()=>e.classList.remove('impact'),420)}log('对 '+enemy.name+' 造成 '+hit+' 点伤害。');$('enemyHp').textContent='生命 '+enemy.hp+'/'+enemy.maxHp;$('enemyBar').style.width=Math.max(0,enemy.hp/enemy.maxHp*100)+'%'}
 function resolveCardPlay(i){
@@ -204,6 +204,11 @@ function playCard(i){
  return played;
 }
 
+function updateEndTurnButton(){
+ const button=$('endTurn');
+ if(button)button.disabled=endTurnCooldown||!s?.combat||s.combat.phase!=='player'||!!s.combat.ending;
+}
+
 function isEnemyTurnInProgress(combat=s&&s.combat){
  return !!combat&&(combat.phase==='enemy-turn-pending'||combat.phase==='resolving-enemy-turn');
 }
@@ -211,32 +216,42 @@ function isEnemyTurnInProgress(combat=s&&s.combat){
 function endTurn(){
  const combat=s&&s.combat;
  if(!combat||combat.phase!=='player'||combat.ending||endTurnCooldown)return false;
+
  endTurnCooldown=true;
- $('endTurn').disabled=true;
  combat.phase='enemy-turn-pending';
+ updateEndTurnButton();
  save();
  playSfx('enemy');
+
  const fighter=$('enemyFighter'),scene=$('battleScene');
  fighter.classList.add('enemy-attacking');
  scene.classList.add('enemy-phase');
- // Resolve once now; only the visual cleanup remains asynchronous.
- resolveEndTurn();
+
+ // Arm visual cleanup before resolving game state, so an exception cannot leave
+ // the end-turn control permanently locked.
  setTimeout(()=>{
   fighter.classList.remove('enemy-attacking');
   scene.classList.remove('enemy-phase');
   endTurnCooldown=false;
-  const button=$('endTurn');
-  if(button)button.disabled=!s?.combat||s.combat.phase!=='player'||!!s.combat.ending;
+  updateEndTurnButton();
  },360);
- return true;
+
+ return resolveEndTurn();
 }
 
-function resolveEndTurn(){
+function resolveEndTurn({resume=false}={}){
  const combat=s&&s.combat;
- if(!combat||!enemy||!isEnemyTurnInProgress(combat))return false;
- // Save a recovery checkpoint before mutating enemy-turn state.
- combat.phase='resolving-enemy-turn';
- save();
+ if(!combat||!enemy)return false;
+ const pending=combat.phase==='enemy-turn-pending';
+ const interrupted=resume&&combat.phase==='resolving-enemy-turn';
+ if(!pending&&!interrupted)return false;
+
+ // Only the normal path changes pending -> resolving. A resumed resolving
+ // checkpoint is replayed only by the explicit load-recovery path.
+ if(pending){
+  combat.phase='resolving-enemy-turn';
+  save();
+ }
  if(enemy.burn>0){
   const burn=enemy.burn;
   enemy.hp-=burn;
@@ -417,7 +432,7 @@ function deleteDevCard(id){
 function openDeveloper(){resetDevEditor();renderDevLibrary();show('developer')}function deckView(){let counts={};s.deck.forEach(id=>counts[id]=(counts[id]||0)+1);$('deckList').innerHTML='';Object.keys(counts).forEach(id=>{let d=CARD[id],el=document.createElement('div');el.className='panel deck-card';let art=document.createElement('div');art.innerHTML=svgArt(d.art);el.appendChild(art);let body=document.createElement('div'),title=document.createElement('h3');title.className='gold';title.textContent=d.name+' × '+counts[id];body.appendChild(title);let desc=document.createElement('p');desc.textContent=d.desc;body.appendChild(desc);let rarity=document.createElement('small');rarity.className='rarity rarity-'+(d.rarity||'common');rarity.textContent=rarityLabel(d.rarity);body.appendChild(rarity);body.appendChild(document.createElement('br'));let meta=document.createElement('small');meta.className='muted';meta.textContent=d.type+' · 能量 '+d.cost;body.appendChild(meta);el.appendChild(body);$('deckList').appendChild(el)});show('deck')}
 loadDeveloperCards();bindSettings();$('openDeveloper').onclick=openDeveloper;$('developerBack').onclick=()=>show('title');$('devSaveCard').onclick=saveDevCard;$('devNewCard').onclick=resetDevEditor;$('devSearch').oninput=renderDevLibrary;$('openCardDex').onclick=()=>{renderCardDex('all');show('cardDex')};$('cardDexBack').onclick=()=>show('title');document.querySelectorAll('[data-dex-filter]').forEach(b=>b.onclick=()=>renderCardDex(b.dataset.dexFilter));$('newRun').onclick=()=>{if(s&&!confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()};
 $('confirmCharacter').onclick=start;
-$('continueRun').onclick=()=>{if(!load()){refreshTitleMenu();return}endTurnCooldown=false;if(s.pendingReward&&activeNode){renderPendingReward()}else if(s.combat&&enemy){logLines=[];show('battle');renderBattle();log('已恢复上次战斗。');if(s.combat.ending&&enemy.hp<=0)winBattle();else if(isEnemyTurnInProgress(s.combat))resolveEndTurn()}else show('map')};
+$('continueRun').onclick=()=>{if(!load()){refreshTitleMenu();return}endTurnCooldown=false;if(s.pendingReward&&activeNode){renderPendingReward()}else if(s.combat&&enemy){logLines=[];show('battle');renderBattle();log('已恢复上次战斗。');if(s.combat.ending&&enemy.hp<=0)winBattle();else if(isEnemyTurnInProgress(s.combat))resolveEndTurn({resume:true})}else show('map')};
 $('saveBtn').onclick=()=>{if(s){save();alert('存档已保存到当前浏览器。')}else alert('当前没有进行中的远征。')};
 $('loadBtn').onclick=()=>{if(load()){show('map');alert('存档读取成功。')}else alert('没有找到有效存档。')};
 $('deckNode').onclick=deckView;$('endTurn').onclick=endTurn;$('campBack').onclick=()=>finishRouteNode();$('campRest').onclick=()=>{let n=Math.ceil(s.maxHp*.3);s.hp=Math.min(s.maxHp,s.hp+n);finishRouteNode()};$('campForge').onclick=showForgeChoices;$('shopBack').onclick=()=>finishRouteNode();$('fleeBtn').onclick=()=>{if(confirm('确定撤退？本次战斗不会获得奖励。')){s.combat=null;save();show('map')}};

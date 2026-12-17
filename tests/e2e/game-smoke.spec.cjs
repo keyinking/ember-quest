@@ -33,6 +33,14 @@ test('the Witch can start a run, play a card, and complete an enemy turn', async
   expect(combat.phase).toBe('player');
   expect(combat.turn).toBe(2);
   expect(combat.discard).toContain(playedCardId);
+
+  // The player must regain control and be able to finish another full turn.
+  await expect(page.locator('#endTurn')).toBeEnabled({ timeout: 2000 });
+  await page.locator('#endTurn').click();
+  await expect(page.locator('#turnNo')).toHaveText('3');
+  const thirdTurn = await page.evaluate(() => JSON.parse(localStorage.getItem('emberQuestSave_v2')).game.combat);
+  expect(thirdTurn.phase).toBe('player');
+  expect(thirdTurn.turn).toBe(3);
   expect(pageErrors).toEqual([]);
 });
 
