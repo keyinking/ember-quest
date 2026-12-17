@@ -189,7 +189,7 @@ function showForgeChoices(){
 function toastGame(t){let old=$('forgeToast');if(!old){old=document.createElement('p');old.id='forgeToast';old.className='gold';$('forgeChoices').appendChild(old)}old.textContent=t}
 function showShop(){
  let stock=rollRewardCards('shop').concat(rollRewardCards('shop')).slice(0,4);if(stock.length<4)stock=stock.concat(['meteor','riposte','ward','ashnova'].slice(0,4-stock.length));
- s.shopStock=stock.map((id,i)=>({id,price:({common:35,uncommon:65,rare:100,epic:100,legendary:100})[CARD[id].rarity||'common']+i*3,sold:false}));
+ s.shopStock=stock.map((id,i)=>({id,price:Math.ceil((({common:35,uncommon:65,rare:100,epic:100,legendary:100})[CARD[id].rarity||'common']+i*3)*(s.relics.includes('merchantSeal')?0.85:1)),sold:false}));
  renderShop();show('shop');
 }
 function renderShop(){
@@ -205,8 +205,8 @@ function renderShop(){
  buy.disabled=!chosen||chosen.sold||s.gold<chosen.price;
  buy.textContent=chosen&&!chosen.sold?'购买 '+CARD[chosen.id].name+' · '+chosen.price+' 金币':'选择一张卡牌后购买';
  buy.onclick=()=>{let item=s.shopStock[s.shopSelected];if(!item||item.sold)return;if(s.gold<item.price){alert('金币不足。');return}if(!confirm('确认购买「'+CARD[item.id].name+'」？价格：'+item.price+' 金币。'))return;s.gold-=item.price;s.deck.push(item.id);item.sold=true;s.shopSelected=null;save();renderShop()};
- let services=[{name:'恢复 20 点生命',price:35,fn:()=>{s.hp=Math.min(s.maxHp,s.hp+20)}},{name:'移除一张牌',price:60,fn:()=>showRemoveCards()},{name:'强化体魄（最大生命 +4）',price:75,fn:()=>{s.maxHp+=4;s.hp+=4}}];
- $('shopServices').innerHTML='';services.forEach((x,i)=>{let b=document.createElement('button');b.className='panel choice';b.innerHTML='<b class="gold">'+x.name+'</b><p class="muted">'+x.price+' 金币</p>';b.onclick=()=>{if(s.gold<x.price){alert('金币不足。');return}if(i===1){showRemoveCards();return}if(!confirm('确认购买 '+x.name+'？'))return;s.gold-=x.price;x.fn();save();renderShop()};$('shopServices').appendChild(b)});
+ let services=[{name:'恢复 20 点生命',price:35,fn:()=>{s.hp=Math.min(s.maxHp,s.hp+20)}},{name:'移除一张牌',price:60,fn:()=>showRemoveCards()},{name:'强化体魄（最大生命 +4）',price:75,fn:()=>{s.maxHp+=4;s.hp+=4}},{name:'购买随机药水',price:45,fn:()=>{if(s.potions.length>=2){alert('药水槽已满，最多携带两瓶。');return false}grantPotion()}}];
+ $('shopServices').innerHTML='';services.forEach((x,i)=>{let b=document.createElement('button');b.className='panel choice';b.innerHTML='<b class="gold">'+x.name+'</b><p class="muted">'+x.price+' 金币</p>';b.onclick=()=>{if(s.gold<x.price){alert('金币不足。');return}if(i===1){showRemoveCards();return}if(!confirm('确认购买 '+x.name+'？'))return;if(x.fn()===false)return;s.gold-=x.price;save();renderShop()};$('shopServices').appendChild(b)});
 }
 function showRemoveCards(){
  let box=$('shopServices');box.innerHTML='<h3 class="gold" style="grid-column:1/-1">选择一张要移除的卡牌（60 金币）</h3>';
