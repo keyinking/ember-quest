@@ -1,5 +1,4 @@
 /* Deterministic combat rules; DOM animation and presentation remain in the UI layer. */
-(() => {
   function shuffleCards(cards, random = Math.random) {
     const result = [...cards];
     for (let i = result.length - 1; i > 0; i--) {
@@ -94,12 +93,4 @@
     };
   }
 
-  window.EmberQuestCombatRules = Object.freeze({
-    shuffleCards,
-    drawCards,
-    planEnemyIntent,
-    calculateCardDamage,
-    applyDamage,
-    resolveEnemyTurn
-  });
-})();
+export { shuffleCards, drawCards, planEnemyIntent, calculateCardDamage, applyDamage, resolveEnemyTurn };
