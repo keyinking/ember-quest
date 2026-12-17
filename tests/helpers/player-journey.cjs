@@ -31,13 +31,13 @@ async function chooseBestPlayableCard(page) {
 
   const context = await page.evaluate(() => {
     const number = selector => {
-      const match = document.querySelector(selector)?.textContent?.match(/(\\d+)/);
+      const match = document.querySelector(selector)?.textContent?.match(/(\d+)/);
       return match ? Number(match[1]) : 0;
     };
-    const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\\s*(\\d+)\\/(\\d+)/);
-    const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\\s*(\\d+)/);
+    const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\\/(\d+)/);
+    const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)/);
     const intent = document.querySelector('#intent')?.textContent || '';
-    const attack = intent.match(/攻击\\s*(\\d+)\\s*点/);
+    const attack = intent.match(/攻击\s*(\d+)\s*点/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
@@ -53,13 +53,13 @@ async function chooseBestPlayableCard(page) {
       const match = text.match(pattern);
       return match ? Number(match[1]) : 0;
     };
-    const damage = amount(/造成\\s*(\\d+)\\s*点伤害/);
-    const block = amount(/获得\\s*(\\d+)\\s*点格挡/);
-    const heal = amount(/恢复\\s*(\\d+)\\s*点生命/);
-    const draw = amount(/抽\\s*(\\d+)\\s*张牌/);
-    const burn = amount(/施加\\s*(\\d+)\\s*点灼烧/);
-    const strength = amount(/获得\\s*(\\d+)\\s*点力量/);
-    const vulnerable = amount(/易伤\\s*(\\d+)/);
+    const damage = amount(/造成\s*(\d+)\s*点伤害/);
+    const block = amount(/获得\s*(\d+)\s*点格挡/);
+    const heal = amount(/恢复\s*(\d+)\s*点生命/);
+    const draw = amount(/抽\s*(\d+)\s*张牌/);
+    const burn = amount(/施加\s*(\d+)\s*点灼烧/);
+    const strength = amount(/获得\s*(\d+)\s*点力量/);
+    const vulnerable = amount(/易伤\s*(\d+)/);
     const cost = Number(element.querySelector('.card-cost')?.textContent || 0);
     const missingHp = Math.max(0, state.playerMaxHp - state.playerHp);
     let score = damage * 1.25 + burn * 1.5 + draw * 5 + strength * 7 + vulnerable * 6;
