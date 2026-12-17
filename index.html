@@ -178,8 +178,8 @@ function rollRewardCards(type){
  return pools.map(r=>{let ids=Object.keys(CARD).filter(id=>!CARD[id].upgraded&&(CARD[id].rarity||'common')===r);return ids[Math.floor(Math.random()*ids.length)]}).filter(Boolean);
 }
 function winBattle(){
- s.wins++;let earned=activeNode?.type==='elite'?35:activeNode?.type==='boss'?80:12+Math.floor(Math.random()*9);if(s.relics.includes('goldenCompass'))earned+=5;s.gold+=earned;let relicDrop=['elite','boss'].includes(activeNode?.type)?grantRelic():null;if(s.relics.includes('emberHeart'))s.hp=Math.min(s.maxHp,s.hp+4);if(s.relics.includes('bloodVial'))s.hp=Math.min(s.maxHp,s.hp+2);s.combat=null;save();
- $('rewardText').textContent='击败 '+enemy.name+'！获得金币 '+earned+'。'+(relicDrop?'获得遗物：'+relicDrop+'。':'')+'选择一张卡牌加入牌组。';
+ s.wins++;let earned=activeNode?.type==='elite'?35:activeNode?.type==='boss'?80:12+Math.floor(Math.random()*9);if(s.relics.includes('goldenCompass'))earned+=5;s.gold+=earned;let relicDrop=['elite','boss'].includes(activeNode?.type)?grantRelic():null;let potionDrop=activeNode?.type==='elite'&&Math.random()<.5&&grantPotion();if(s.relics.includes('emberHeart'))s.hp=Math.min(s.maxHp,s.hp+4);if(s.relics.includes('bloodVial'))s.hp=Math.min(s.maxHp,s.hp+2);s.combat=null;save();
+ $('rewardText').textContent='击败 '+enemy.name+'！获得金币 '+earned+'。'+(relicDrop?'获得遗物：'+relicDrop+'。':'')+(potionDrop?'额外获得一瓶随机药水。':'')+'选择一张卡牌加入牌组。';
  let ids=rollRewardCards(activeNode?.type);$('rewardCards').innerHTML='';
  ids.forEach(id=>{let d=CARD[id],r=d.rarity||'common',el=document.createElement('div');el.className='panel choice reward-card rarity-'+r;
  el.innerHTML='<div style="max-width:175px;margin:auto">'+svgArt(d.art)+'</div><h3 class="gold">'+d.name+'</h3><p>'+d.desc+'</p><span class="rarity rarity-'+r+'">'+rarityLabel(r)+'</span> <span class="tag">'+d.type+' · 能量 '+d.cost+'</span>';
