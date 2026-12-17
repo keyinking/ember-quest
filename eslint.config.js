@@ -21,12 +21,7 @@ module.exports = [
     }
   },
   {
-    files: [
-      'tests/**/*.cjs',
-      'playwright.config.cjs',
-      'scripts/**/*.cjs',
-      'eslint.config.js'
-    ],
+    files: ['tests/**/*.cjs', 'playwright.config.cjs', 'scripts/**/*.cjs', 'eslint.config.js'],
     ...js.configs.recommended,
     languageOptions: {
       ecmaVersion: 'latest',
