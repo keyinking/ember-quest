@@ -29,3 +29,4 @@ export function createEventPool({ getState, addRandomCard, grantPotion, grantRel
     ]}
   ];
 }
+export { createEventPool };
