@@ -134,10 +134,10 @@ function buildRoute(){
  let route=[];
  for(let floor=1;floor<=15;floor++){
   if(floor===15){route.push({floor,nodes:[{id:'15-0',floor,lane:1,type:'boss',done:false,links:[]}]});continue}
-  let count=floor===1?3:(Math.random()<.35?4:3),nodes=[];
+  let count=floor===1?3:(Math.random()<.35?4:3),nodes=[],eliteLane=floor===6?Math.min(1,count-1):floor===11?Math.floor(Math.random()*count):-1;
   for(let lane=0;lane<count;lane++){
    let type,roll=Math.random();
-   if(floor===6||floor===11){let eliteLane=floor===6?Math.min(1,count-1):Math.floor(Math.random()*count);type=lane===eliteLane?'elite':roll<.25?'rest':'combat'}
+   if(floor===6||floor===11){type=lane===eliteLane?'elite':roll<.25?'rest':'combat'}
    else if(floor===1)type=roll<.2?'event':'combat';
    else type=roll<.49?'combat':roll<.64?'event':roll<.77?'rest':roll<.9?'shop':'combat';
    nodes.push({id:floor+'-'+lane,floor,lane,type,done:false,links:[]});
@@ -201,7 +201,7 @@ function showCamp(){ $('forgeChoices').innerHTML='';show('camp')}
 function forgeable(id){let d=CARD[id];return d&&!d.upgraded&&!!({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'}[id])}
 function showForgeChoices(){
  let box=$('forgeChoices');box.innerHTML='<h3 class="gold" style="grid-column:1/-1">选择要锻造的卡牌</h3>';
- let found=0;s.deck.forEach((id,index)=>{if(!forgeable(id))return;found++;let d=CARD[id],upgrade=({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'})[id],u=CARD[upgrade],el=document.createElement('button');el.className='panel choice';el.innerHTML='<div style="max-width:145px;margin:auto">'+svgArt(d.art)+'</div><b>'+d.name+' → '+u.name+'</b><p class="muted">'+d.desc+'</p><p class="gold">强化后：'+u.desc+'</p>';el.onclick=()=>{s.deck[index]=upgrade;save();$('forgeChoices').innerHTML='<p class="gold">锻造完成：'+u.name+'</p>';toastGame('卡牌已强化');};box.appendChild(el)});
+ let found=0;s.deck.forEach((id,index)=>{if(!forgeable(id))return;found++;let d=CARD[id],upgrade=({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'})[id],u=CARD[upgrade],el=document.createElement('button');el.className='panel choice';el.innerHTML='<div style="max-width:145px;margin:auto">'+svgArt(d.art)+'</div><b>'+d.name+' → '+u.name+'</b><p class="muted">'+d.desc+'</p><p class="gold">强化后：'+u.desc+'</p>';el.onclick=()=>{s.deck[index]=upgrade;save();alert('锻造完成：'+u.name);finishRouteNode();};box.appendChild(el)});
  if(!found)box.innerHTML+='<p class="muted">当前牌组没有可锻造的卡牌。打击、防御、重击和火球术可以进行强化。</p>';
 }
 function toastGame(t){let old=$('forgeToast');if(!old){old=document.createElement('p');old.id='forgeToast';old.className='gold';$('forgeChoices').appendChild(old)}old.textContent=t}
