@@ -3,9 +3,13 @@ const { test, expect } = require('@playwright/test');
 
 test('hero selection and enemy types load painterly raster character portraits', async ({ page }) => {
   const pageErrors = [];
+  const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 
   await page.goto('/');
+  console.log('BOOT_DIAGNOSTIC', JSON.stringify(await page.evaluate(() => ({ debug: Boolean(window.EmberQuestDebug), moduleScripts: [...document.scripts].map(script => ({ src: script.src, type: script.type })) }))));
+  console.log('BOOT_ERRORS', JSON.stringify({ pageErrors, consoleErrors }));
   await page.locator('#newRun').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await expect(page.locator('#characterChoices .character-art .character-portrait')).toHaveCount(2);
