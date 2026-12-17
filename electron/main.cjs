@@ -13,7 +13,8 @@ const MAX_VALUE_BYTES = 2 * 1024 * 1024;
 const STORAGE_FILES = new Map([
   ['emberQuestSave_v2', 'profile.json'],
   ['emberQuestDevOverrides_v1', 'developer-overrides.json'],
-  ['emberQuestDevCustom_v1', 'developer-cards.json']
+  ['emberQuestDevCustom_v1', 'developer-cards.json'],
+  ['emberQuestSettings_v1', 'settings.json']
 ]);
 
 let mainWindow = null;
