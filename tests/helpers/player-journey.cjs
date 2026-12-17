@@ -59,14 +59,16 @@ async function chooseBestPlayableCard(page) {
     const cost = Number(element.querySelector('.card-cost')?.textContent || 0);
     const healthRatio = state.playerMaxHp ? state.playerHp / state.playerMaxHp : 1;
     let score = damage * 1.35 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 7;
-    const healWeight = healthRatio <= 0.4 ? 8 : healthRatio <= 0.7 ? 5 : 2.2;
+    const healWeight = healthRatio <= 0.3 ? 10 : healthRatio <= 0.5 ? 7 : healthRatio <= 0.75 ? 3.5 : 1.5;
     const blockWeight = state.incoming >= state.playerHp
-      ? 15
-      : healthRatio <= 0.55
-        ? 8
-        : state.incoming > 0
-          ? 4
-          : 0.25;
+      ? 18
+      : healthRatio <= 0.35
+        ? 10
+        : healthRatio <= 0.55
+          ? 5
+          : healthRatio <= 0.8
+            ? 1.2
+            : 0.4;
     score += heal * healWeight;
     score += block * blockWeight;
     if (damage >= state.enemyHp) score += 1000;
@@ -105,15 +107,17 @@ async function useVisiblePotions(page) {
     const healthRatio = state.maxHp ? state.hp / state.maxHp : 1;
     const choices = state.potions.map((potion, index) => {
       const text = potion.text + ' ' + potion.title;
-      if (/生命药水/.test(text) && state.maxHp - state.hp >= 8 && healthRatio <= 0.78) {
+      const bossFloor = state.floor % 15 === 0;
+      if (/生命药水/.test(text) && state.maxHp - state.hp >= 10 &&
+          (healthRatio <= (bossFloor ? 0.82 : 0.35) || state.incoming >= state.hp)) {
         return { index, priority: 100 };
       }
-      if (/磐石药水/.test(text) && state.incoming >= 10 &&
-          (healthRatio <= 0.9 || state.incoming >= state.hp)) {
+      if (/磐石药水/.test(text) && state.incoming >= 12 &&
+          (healthRatio <= (bossFloor ? 0.9 : 0.35) || state.incoming >= state.hp - 3)) {
         return { index, priority: 90 };
       }
       if (/烈焰药水/.test(text) &&
-          (state.floor % 15 === 0 || state.enemyHp <= 18)) {
+          (bossFloor || state.enemyHp <= 15)) {
         return { index, priority: 50 };
       }
       return { index, priority: 0 };
@@ -235,7 +239,11 @@ async function completeVisibleRouteNode(page) {
     const goldText = await page.locator('#shopGold').textContent();
     const gold = Number(goldText?.match(/(\d+)/)?.[1] || 0);
     const missingHp = hp ? Number(hp[2]) - Number(hp[1]) : 0;
-    if (gold >= 35 && missingHp >= 8) {
+    const potionCount = await page.locator('#potionInventory .potion-chip').count();
+    if (gold >= 45 && potionCount === 0) {
+      const potionService = page.locator('#shopServices button').filter({ hasText: '购买随机药水' });
+      if (await potionService.count() && await potionService.isEnabled()) await potionService.click();
+    } else if (gold >= 35 && missingHp >= 8) {
       const healService = page.locator('#shopServices button').filter({ hasText: '恢复 20 点生命' });
       if (await healService.count() && await healService.isEnabled()) await healService.click();
     }
