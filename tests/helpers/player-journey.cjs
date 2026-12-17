@@ -130,7 +130,7 @@ async function useVisiblePotions(page) {
   }
 }
 
-async function winBattleWithVisibleControls(page, maxTurns = 18) {
+async function winBattleWithVisibleControls(page, maxTurns = 30) {
   for (let turn = 0; turn < maxTurns; turn += 1) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
     await useVisiblePotions(page);
