@@ -467,3 +467,27 @@ test('random event choices render and apply an available outcome without page er
   expect(after).not.toBe(before);
   expect(pageErrors).toEqual([]);
 });
+
+
+test('route progression can complete all 60 floors and the final boss', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const { buildRoute, canSelectNode, completeNode } = window.EmberQuestDebug.route;
+    const route = buildRoute({ random: () => 0.5 });
+    const state = { route, routeStep: 0, floor: 1 };
+    let finalBoss = false;
+    for (let floor = 1; floor <= 60; floor += 1) {
+      const node = route[floor - 1].nodes[0];
+      if (!canSelectNode(state, node)) throw new Error('Floor ' + floor + ' is not reachable');
+      const progress = completeNode(state, node);
+      if (progress.finalBoss) finalBoss = true;
+    }
+    return {
+      routeStep: state.routeStep,
+      floor: state.floor,
+      finalBoss,
+      completedNodes: route.reduce((count, row) => count + row.nodes.filter(node => node.done).length, 0)
+    };
+  });
+  expect(result).toEqual({ routeStep: 60, floor: 61, finalBoss: true, completedNodes: 60 });
+});
