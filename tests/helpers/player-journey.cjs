@@ -24,6 +24,11 @@ async function startPlayerRun(page, heroIndex, seed) {
   await expect(page.locator('#map')).toHaveClass(/active/);
 }
 
+async function isVictoryScreen(page) {
+  if (!(await page.locator('#dead.active').count())) return false;
+  return (await page.locator('#dead h1').textContent())?.trim() === '远征胜利';
+}
+
 async function chooseBestPlayableCard(page) {
   const playable = page.locator('#hand .card:not(.unplayable)');
   const count = await playable.count();
@@ -194,6 +199,7 @@ async function winBattleWithVisibleControls(page, maxTurns = 30) {
     await useVisiblePotions(page);
     if (await page.locator('#reward.active').count()) return;
     if (await page.locator('#dead.active').count()) {
+      if (await isVictoryScreen(page)) return;
       throw new Error('The player was defeated while using visible combat controls.');
     }
 
@@ -221,6 +227,7 @@ async function winBattleWithVisibleControls(page, maxTurns = 30) {
       }
 
       if (await page.locator('#dead.active').count()) {
+        if (await isVictoryScreen(page)) return;
         throw new Error('The player was defeated while using visible combat controls.');
       }
     }
@@ -231,6 +238,7 @@ async function winBattleWithVisibleControls(page, maxTurns = 30) {
 
     if (await page.locator('#reward.active').count()) return;
     if (await page.locator('#dead.active').count()) {
+      if (await isVictoryScreen(page)) return;
       throw new Error('The player was defeated while using visible combat controls.');
     }
   }
@@ -264,10 +272,10 @@ async function chooseVisibleReward(page) {
     const strength = value(/获得\s*(\d+)\s*点力量/);
     const vulnerable = value(/易伤\s*(\d+)/);
     const ratio = state.maxHp ? state.hp / state.maxHp : 1;
-    return damage * 1.25 + burn * 1.8 + draw * 4 +
-      heal * (ratio <= 0.7 ? 6 : 2) +
-      block * (ratio <= 0.7 ? 3 : 1) +
-      strength * 6 + vulnerable * 6;
+    return damage * 2.4 + burn * 2.2 + draw * 4.5 +
+      heal * (ratio <= 0.3 ? 3.5 : ratio <= 0.6 ? 2 : 0.8) +
+      block * (ratio <= 0.3 ? 1.5 : ratio <= 0.6 ? 1 : 0.4) +
+      strength * 8 + vulnerable * 8;
   }), health);
   const bestIndex = scores.indexOf(Math.max(...scores));
   await cards.nth(bestIndex).click();
@@ -284,6 +292,7 @@ async function completeVisibleRouteNode(page) {
   if (nodeClass.includes('combat') || nodeClass.includes('elite') || nodeClass.includes('boss')) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
     await winBattleWithVisibleControls(page);
+    if (await isVictoryScreen(page)) return;
     console.log('[journey] battle won, selecting reward');
     await expect(page.locator('#reward')).toHaveClass(/active/);
     await chooseVisibleReward(page);
