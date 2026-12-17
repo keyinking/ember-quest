@@ -66,10 +66,19 @@ export function createSaveService({
     ));
   }
 
+  function canRestoreCombat(state) {
+    if (!state.combat || state.routeVersion !== 7 || !isValidRoute(state.route)) return true;
+    const activeNode = state.activeNodeId
+      ? state.route.flatMap(row => row.nodes).find(node => node.id === state.activeNodeId) || null
+      : null;
+    return Boolean(activeNode && activeNode.floor === state.routeStep + 1);
+  }
+
   function readPayload() {
     const targetStorage = storage || window.localStorage;
     const payload = JSON.parse(targetStorage.getItem(saveKey));
-    return payload && payload.version === 2 && isValidGameState(payload.game) ? payload : null;
+    return payload && payload.version === 2 &&
+      isValidGameState(payload.game) && canRestoreCombat(payload.game) ? payload : null;
   }
 
   function hasSave() {
@@ -133,6 +142,7 @@ export function createSaveService({
         ? state.route.flatMap(row => row.nodes).find(node => node.id === state.activeNodeId) || null
         : null;
       const restoredEnemy = state.combat?.enemy ? { ...state.combat.enemy } : null;
+      if (state.combat && (!activeNode || activeNode.floor !== state.routeStep + 1)) return false;
       setState(state);
       setActiveNode(activeNode);
       setEnemy(restoredEnemy);
