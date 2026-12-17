@@ -191,5 +191,5 @@ test('save service persists and restores the active run without changing the sav
   await page.evaluate(() => { s.hp = 1; save(); });
   await page.evaluate(() => { s.hp = 2; load(); });
   const after = await page.evaluate(() => ({ hp: s.hp, hasSave: hasSave() }));
-  expect(after).toEqual({ hp: before.hp, hasSave: true });
+  expect(after).toEqual({ hp: 1, hasSave: true });
 });
