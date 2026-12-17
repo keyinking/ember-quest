@@ -7,6 +7,7 @@ import { createEventPool } from './systems/event-system.js';
 import { createGameUI } from './ui/game-ui.js';
 import { createNodeUI } from './ui/node-ui.js';
 import { bindGameEvents } from './ui/event-bindings.js';
+import { createCombatController } from './controllers/combat-controller.js';
 
 const $=id=>document.getElementById(id),SAVE_KEY='emberQuestSave_v2';
 function svgArt(kind){
@@ -43,7 +44,7 @@ function enemyArt(kind){
  const item=portraits[kind]||portraits.knight;
  return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
 }
-let s=null,enemy=null,logLines=[],selectedHero='knight',activeNode=null;
+let s=null,enemy=null,selectedHero='knight',activeNode=null;
 const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜利获得金币与卡牌。'},elite:{icon:'✧',name:'精英战斗',desc:'高风险战斗，奖励更丰厚。'},rest:{icon:'♨',name:'营火',desc:'恢复生命或锻造卡牌。'},event:{icon:'✦',name:'随机事件',desc:'未知事件与抉择。'},shop:{icon:'⌘',name:'流浪商店',desc:'购买卡牌与补给。'},treasure:{icon:'◈',name:'宝箱',desc:'获得金币与珍贵奖励。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};
 const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',hue:'#d5b36c'}];
 
@@ -58,7 +59,7 @@ function load(){return saveService.load()}
 function show(id){return ui.show(id)}
 function updateTop(){return ui.updateTop()}
 function characterSelect(){nodeUI.characterSelect()}
-function start(){activeNode=null;enemy=null;logLines=[];s=fresh(selectedHero);s.currentLane=null;save();show('map')}
+function start(){activeNode=null;enemy=null;combatController.resetLog();s=fresh(selectedHero);s.currentLane=null;save();show('map')}
 function shuffle(cards){return shuffleCards(cards)}
 const RELICS={emberHeart:{name:'余烬之心',desc:'每场战斗胜利后恢复 4 点生命。',icon:'♥'},ironAnchor:{name:'铁锚',desc:'每场战斗开始时获得 8 点格挡。',icon:'⚓'},firstLight:{name:'初光灯盏',desc:'每场战斗第一回合获得 1 点额外能量。',icon:'☼'},warDrum:{name:'战鼓',desc:'每打出 3 张攻击牌，获得 4 点格挡。',icon:'♬'},goldenCompass:{name:'黄金罗盘',desc:'获得金币时额外获得 5 枚金币。',icon:'✦'},bloodVial:{name:'鲜血圣杯',desc:'每场战斗胜利后恢复 2 点生命。',icon:'♜'},ashPendant:{name:'灰烬吊坠',desc:'战斗开始时抽 1 张牌。',icon:'◇'},merchantSeal:{name:'商人徽记',desc:'商店卡牌价格降低 15%。',icon:'▣'}};
 const POTIONS={fire:{name:'烈焰药水',desc:'对敌人造成 15 点伤害。',icon:'🔥'},guard:{name:'磐石药水',desc:'获得 12 点格挡。',icon:'🛡'},heal:{name:'生命药水',desc:'恢复 12 点生命。',icon:'✚'}};
@@ -66,84 +67,36 @@ const rewardSystem=createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS}
 function grantRelic(){return rewardSystem.grantRelic(s)}
 function grantPotion(){return rewardSystem.grantPotion(s)}
 function renderRelics(){ui.renderRelics()}
-function usePotion(i){if(!s?.combat||!s.potions?.[i])return;let id=s.potions[i];if(id==='fire'){damageEnemy(15);log('使用烈焰药水，造成 15 点伤害。')}else if(id==='guard'){s.combat.block+=12;log('使用磐石药水，获得 12 点格挡。')}else if(id==='heal'){let n=Math.min(12,s.maxHp-s.hp);s.hp+=n;log('使用生命药水，恢复 '+n+' 点生命。')}s.potions.splice(i,1);if(enemy.hp<=0){winBattle();return}renderBattle();save()}
-function planEnemyIntent(){return planCombatIntent(enemy)}
-function chooseEnemy(){let act=ACTS[Math.min(3,Math.floor(((activeNode?.floor||1)-1)/15))],scale=1+Math.floor(((activeNode?.floor||1)-1)/15)*.34;let e=activeNode?.type==='boss'?{name:act.boss,hp:150+Math.floor(((activeNode.floor-1)/15)*48),damage:16+Math.floor(((activeNode.floor-1)/15)*4),kind:act.bossKind}:ENEMIES[Math.floor(Math.random()*ENEMIES.length)];if(activeNode?.type!=='boss')e={...e,hp:Math.round(e.hp*scale),damage:Math.round(e.damage*scale)};if(activeNode?.type==='elite'){e={...e,name:'精英 · '+e.name,hp:Math.round(e.hp*1.8),damage:Math.round(e.damage*1.45)}}enemy={...e,maxHp:e.hp,block:0,baseDamage:e.damage,nextAttackBonus:0,burn:0,vulnerable:0};planEnemyIntent()}
-function beginBattle(){chooseEnemy();s.combat={turn:1,energy:3+(s.relics.includes('firstLight')?1:0),block:s.relics.includes('ironAnchor')?8:0,draw:shuffle([...s.deck]),discard:[],hand:[],passiveUsed:false,spellUsed:false,attackCount:0,strength:0,counter:0};logLines=[];drawCards(5);if(s.relics.includes('ashPendant'))drawCards(1);show('battle');renderBattle();log('遭遇 '+enemy.name+'！'+(activeNode?.type==='elite'?'精英敌人拥有更高生命与攻击力。':activeNode?.type==='boss'?'最终守关者现身！':'观察敌人的意图，规划你的出牌顺序。'));save()}
-function drawCards(count){drawCombatCards(s.combat,count)}
-function log(message){logLines.unshift(message);ui.renderLog(logLines)}
-function renderBattle(){return ui.renderBattle()}
-function inspectPile(type){ui.inspectPile(type)}
-function effect(message,type='damage',target='enemyFighter'){ui.showEffect(message,type,target)}
-function damageEnemy(amount){
- const result=applyDamage(enemy,amount);
- if(result.blocked)effect('格挡 '+result.blocked,'block','enemyFighter');
- if(result.hit){effect('-'+result.hit,'damage','enemyFighter');let fighter=$('enemyFighter');fighter.classList.remove('shake');void fighter.offsetWidth;fighter.classList.add('shake','impact');setTimeout(()=>fighter.classList.remove('impact'),420)}
- log('对 '+enemy.name+' 造成 '+result.hit+' 点伤害。');
- $('enemyHp').textContent='生命 '+enemy.hp+'/'+enemy.maxHp;
- $('enemyBar').style.width=Math.max(0,enemy.hp/enemy.maxHp*100)+'%';
- return result;
-}
-function resolveCardPlay(i){let c=s.combat,id=c.hand[i],d=CARD[id];if(!d||c.energy<d.cost)return;c.energy-=d.cost;c.hand.splice(i,1);c.discard.push(id);let {damage:dmg,resonance}=calculateCardDamage({card:d,hero:s.hero,combat:c});if(resonance){c.spellUsed=true;log('余烬共鸣：法术伤害 +2。')}if(dmg){$('battleScene').classList.add('impact-player');setTimeout(()=>$('battleScene').classList.remove('impact-player'),320);damageEnemy(dmg)}if(d.burn){enemy.burn=(enemy.burn||0)+d.burn;effect('灼烧 +'+d.burn,'magic','enemyFighter');log('施加 '+d.burn+' 点灼烧。')}if(d.vulnerable){enemy.vulnerable=Math.max(enemy.vulnerable||0,d.vulnerable);effect('易伤','magic','enemyFighter');log('敌人陷入易伤状态。')}if(d.strength){c.strength=(c.strength||0)+d.strength;effect('力量 +'+d.strength,'buff','playerArt');log('力量提高 '+d.strength+' 点。')}if(d.counter){c.counter=Math.max(c.counter||0,d.counter);effect('反击架势','buff','playerArt');log('进入反击架势。')}if(d.type==='攻击'){c.attackCount=(c.attackCount||0)+1;if(s.relics.includes('warDrum')&&c.attackCount%3===0){c.block+=4;effect('格挡 +4','block','playerArt');log('战鼓：获得 4 点格挡。')}}if(d.block){let v=d.block;if(s.hero==='knight'&&!c.passiveUsed){v+=2;c.passiveUsed=true;log('坚守：额外获得 2 点格挡。')}c.block+=v;effect('格挡 +'+v,'block','playerArt');log('获得 '+v+' 点格挡。')}if(d.heal){let v=Math.min(d.heal,s.maxHp-s.hp);s.hp+=v;effect('+'+v,'heal','playerArt');log('恢复 '+v+' 点生命。')}if(d.draw)drawCards(d.draw);if(enemy.hp<=0){setTimeout(winBattle,240);return}renderBattle();save()}
-let cardActionBusy=false;function playCard(i){if(cardActionBusy||!s?.combat)return;let c=s.combat,id=c.hand[i],d=CARD[id];if(!d||c.energy<d.cost)return;cardActionBusy=true;let el=$('hand').children[i];if(el){el.classList.add('selected','playing');el.style.setProperty('--play-lift','-26px')}let target=d.type==='攻击'?'enemyFighter':'playerArt';$('battleScene').classList.add(d.type==='攻击'?'player-casting':'player-channeling');setTimeout(()=>{try{resolveCardPlay(i)}finally{cardActionBusy=false;$('battleScene').classList.remove('player-casting','player-channeling')}},210)}
-function endTurn(){
- if(cardActionBusy||!s?.combat||!enemy||enemy.hp<=0)return;
- cardActionBusy=true;
- const fighter=$('enemyFighter'),scene=$('battleScene');
- fighter.classList.add('enemy-attacking');
- scene.classList.add('enemy-phase');
- setTimeout(()=>{
-  try{resolveEndTurn(true)}
-  finally{
-   fighter.classList.remove('enemy-attacking');
-   scene.classList.remove('enemy-phase');
-   cardActionBusy=false;
-  }
- },360);
-}
-function resolveEndTurn(fromEndTurn=false){
- if((cardActionBusy&&!fromEndTurn)||!s?.combat||!enemy)return;
- const c=s.combat;
- const outcome=resolveEnemyTurn({enemy,combat:c,playerHp:s.hp});
- s.hp=outcome.playerHp;
- if(outcome.burnDamage){
-  log('灼烧造成 '+outcome.burnDamage+' 点伤害。');
-  effect('-'+outcome.burnDamage,'damage','enemyFighter');
-  $('enemyFighter').classList.add('impact');
- }
- if(outcome.defeatedByBurn){winBattle();return}
- if(outcome.intent==='attack'){
-  const player=document.querySelector('.fighter.player');
-  player.classList.remove('player-hit','player-guard');void player.offsetWidth;
-  player.classList.add(outcome.blocked?'player-guard':'player-hit');
-  log(enemy.name+' 发动攻击，造成 '+outcome.playerDamage+' 点伤害。');
-  effect(outcome.playerDamage>0?'-'+outcome.playerDamage:'格挡 '+outcome.blocked,'playerArt',outcome.playerDamage>0?'damage':'blocked');
-  if(outcome.blocked>0&&outcome.playerDamage>0)effect('格挡 '+outcome.blocked,'playerArt','blocked');
-  if(outcome.counter){log('反击造成 '+outcome.counter.hit+' 点伤害。');if(outcome.counter.blocked)effect('格挡 '+outcome.counter.blocked,'block','enemyFighter');if(outcome.counter.hit)effect('-'+outcome.counter.hit,'damage','enemyFighter')}
- }else if(outcome.intent==='defend'){
-  log(enemy.name+' 采取防御，获得 9 点格挡。');effect('格挡 +9','enemyFighter','blocked');
- }else{
-  log(enemy.name+' 正在蓄力，下一次攻击伤害提高 5 点。');effect('蓄力','enemyFighter','buff');
- }
- if(outcome.defeated){winBattle();return}
- if(s.hp<=0){save();$('deathStats').textContent='使用 '+HEROES[s.hero].name+' 抵达第 '+s.floor+' 层 · 击败 '+s.wins+' 个敌人';show('dead');return}
- c.discard.push(...c.hand);c.hand=[];c.block=0;log('回合结束：未保留的格挡已清除。');
- c.turn++;c.energy=3;c.passiveUsed=false;c.spellUsed=false;c.counter=0;
- drawCards(5);planEnemyIntent();renderBattle();save();
-}
-function rarityLabel(r){return ui.rarityLabel(r)}
-function cardMarkup(id,extra=''){return ui.cardMarkup(id,extra)}
-function rollRewardCards(type){return rewardSystem.rollRewardCards(type)}
-function winBattle(){
- const {earned,relicDrop,potionDrop}=rewardSystem.applyVictoryRewards(s,activeNode?.type);save();
- const ids=rollRewardCards(activeNode?.type);
- ui.renderRewards({
-  enemyName:enemy.name,earned,relicDrop,potionDrop,cardIds:ids,
-  skipText:activeNode?.type==='boss'?(activeNode.floor===60?'完成远征':'进入下一幕'):'跳过奖励',
-  onChoose:id=>{s.deck.push(id);finishRouteNode()}
- });
- show('reward');
-}
+let ui;
+const combatController = createCombatController({
+ getState:()=>s,
+ getEnemy:()=>enemy,
+ setEnemy:value=>{enemy=value},
+ getActiveNode:()=>activeNode,
+ cards:CARD,
+ heroes:HEROES,
+ enemies:ENEMIES,
+ acts:ACTS,
+ relics:RELICS,
+ rewardSystem,
+ combatRules:{shuffleCards,drawCards:drawCombatCards,planEnemyIntent:planCombatIntent,calculateCardDamage,applyDamage,resolveEnemyTurn},
+ getUI:()=>ui,
+ getById:id=>document.getElementById(id),
+ document,
+ showScreen:id=>show(id),
+ save,
+ finishRouteNode
+});
+const usePotion=index=>combatController.usePotion(index);
+const playCard=index=>combatController.playCard(index);
+const renderBattle=()=>combatController.renderBattle();
+const inspectPile=type=>combatController.inspectPile(type);
+const endTurn=()=>combatController.endTurn();
+const rarityLabel=rarity=>combatController.rarityLabel(rarity);
+const cardMarkup=id=>combatController.cardMarkup(id);
+const rollRewardCards=type=>combatController.rollRewardCards(type);
+const winBattle=()=>combatController.winBattle();
+const log=message=>combatController.log(message);
 function showCamp(){nodeUI.showCamp()}
 function forgeable(id){return rewardSystem.forgeable(id)}
 function showForgeChoices(){nodeUI.showForgeChoices()}
@@ -169,7 +122,7 @@ function selectRouteNode(node){
 function finishRouteNode(){if(!activeNode)return;const progress=completeNode(s,activeNode);let boss=progress.boss,ai=progress.actIndex;if(boss&&ai<3){let heal=Math.ceil(s.maxHp*.22);s.hp=Math.min(s.maxHp,s.hp+heal);s.gold+=50;$('routeNotice').textContent='幕间休整：获得 50 金币，恢复 '+heal+' 点生命。新的区域已经开启。'}else if(boss){save();$('deathStats').textContent='征服四幕 · 击败 '+s.wins+' 个敌人 · 剩余生命 '+s.hp+'/'+s.maxHp;$('dead').querySelector('h1').textContent='远征胜利';$('dead').querySelector('.hero p').textContent='四枚灰烬印记已集齐，世界的火种重归你手。';show('dead');return}save();activeNode=null;show('map')}
 
 const DEX_ARCHETYPE={strike:'力量/进攻',heavy:'力量/进攻',strikePlus:'力量/进攻',heavyPlus:'力量/进攻',riposte:'防御反击',guard:'防御/格挡',guardPlus:'防御/格挡',ward:'防御/格挡',sweep:'攻防一体',iron:'防御/过牌',focus:'过牌/循环',flame:'法术爆发',flamePlus:'法术爆发',spark:'法术/低费',meteor:'法术爆发',ashnova:'法术/过牌',soulstorm:'法术/过牌',worldfire:'法术终结',drain:'法术/续航',phoenix:'法术/续航',battleFervor:'力量成长',emberBrand:'灼烧持续伤害',cinderTrap:'灼烧持续伤害',infernalBrand:'灼烧爆发',exposeWeakness:'易伤/过牌',riposteGuard:'格挡反击',battleRhythm:'力量/过牌',soulHarvest:'法术续航',flameCyclone:'抽牌循环',ashenBulwark:'高额格挡',overwhelmingForce:'力量终结',phoenixSpark:'灼烧低费',quickInsight:'抽牌循环'};function renderCardDex(filter='all'){return ui.renderCardDex(filter)}const DEV_OVERRIDES_KEY='emberQuestDevOverrides_v1',DEV_CUSTOM_KEY='emberQuestDevCustom_v1';let devOverrides={},devCustom={},devEditingId=null;function loadDeveloperCards(){try{devOverrides=JSON.parse(localStorage.getItem(DEV_OVERRIDES_KEY)||'{}');devCustom=JSON.parse(localStorage.getItem(DEV_CUSTOM_KEY)||'{}');Object.entries(devCustom).forEach(([id,d])=>CARD[id]=d);Object.entries(devOverrides).forEach(([id,d])=>{if(CARD[id])CARD[id]=d})}catch(e){devOverrides={};devCustom={}}}function persistDeveloperCards(){localStorage.setItem(DEV_OVERRIDES_KEY,JSON.stringify(devOverrides));localStorage.setItem(DEV_CUSTOM_KEY,JSON.stringify(devCustom))}function resetDevEditor(){devEditingId=null;let del=$('devDeleteCard');if(del)del.remove();$('devCardId').disabled=false;['devCardId','devCardName','devCardDesc'].forEach(id=>$(id).value='');$('devCost').value=1;$('devType').value='攻击';$('devRarity').value='common';['devDamage','devBlock','devDraw','devHeal'].forEach(id=>$(id).value=0);$('devArt').value='sword';$('devStatus').textContent='填写信息后保存新卡牌。'}function editDevCard(id){let d=CARD[id];if(!d)return;devEditingId=id;$('devCardId').value=id;$('devCardId').disabled=true;$('devCardName').value=d.name;$('devCardDesc').value=d.desc;$('devCost').value=d.cost;$('devType').value=d.type;$('devRarity').value=d.rarity||'common';$('devDamage').value=d.damage||0;$('devBlock').value=d.block||0;$('devDraw').value=d.draw||0;$('devHeal').value=d.heal||0;$('devArt').value=d.art||'spark';$('devStatus').textContent='正在编辑：'+d.name;let del=$('devDeleteCard');if(!del){del=document.createElement('button');del.id='devDeleteCard';del.textContent='删除自定义卡 / 恢复默认';$('devSaveCard').parentNode.appendChild(del)}del.onclick=()=>deleteDevCard(id)}function renderDevLibrary(){let q=($('devSearch').value||'').trim().toLowerCase(),ids=Object.keys(CARD).filter(id=>(id+' '+CARD[id].name).toLowerCase().includes(q)).sort((a,b)=>CARD[a].name.localeCompare(CARD[b].name));$('devCardCount').textContent='（'+ids.length+' 张）';$('devCardList').innerHTML='';ids.forEach(id=>{let d=CARD[id],el=document.createElement('button');el.className='panel dev-card-item';el.innerHTML='<b>'+d.name+'</b><small>'+id+' · '+rarityLabel(d.rarity)+' · '+d.cost+' 能量</small><small>'+d.desc+'</small>';el.onclick=()=>editDevCard(id);$('devCardList').appendChild(el)})}function saveDevCard(){let id=devEditingId||$('devCardId').value.trim()||('custom_'+Date.now().toString(36)),name=$('devCardName').value.trim(),desc=$('devCardDesc').value.trim();if(!name||!desc){$('devStatus').textContent='卡牌名称和描述不能为空。';return}let d={name,cost:Math.max(0,Math.min(5,Number($('devCost').value)||0)),type:$('devType').value,desc,rarity:$('devRarity').value,damage:Math.max(0,Number($('devDamage').value)||0),block:Math.max(0,Number($('devBlock').value)||0),draw:Math.max(0,Math.min(10,Number($('devDraw').value)||0)),heal:Math.max(0,Number($('devHeal').value)||0),art:$('devArt').value};if(devEditingId||BASE_CARD_DATA[id])devOverrides[id]=d;else devCustom[id]=d;CARD[id]=d;persistDeveloperCards();$('devCardId').disabled=false;$('devStatus').textContent='已保存：'+name+'。图鉴、奖励和商店已同步。';renderDevLibrary()}function deleteDevCard(id){if(BASE_CARD_DATA[id]){if(!confirm('恢复「'+CARD[id].name+'」的默认数值？'))return;delete devOverrides[id];CARD[id]=BASE_CARD_DATA[id]}else{if(!confirm('删除自定义卡牌「'+CARD[id].name+'」？'))return;delete devCustom[id];delete CARD[id]}persistDeveloperCards();resetDevEditor();renderDevLibrary()}function openDeveloper(){resetDevEditor();renderDevLibrary();show('developer')}function deckView(){return ui.deckView()}
-const ui=createGameUI({
+ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
  heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
  relics:RELICS,potions:POTIONS,enemyArt,heroArt,svgArt,usePotion,playCard,selectRouteNode,buildRoute,canSelectNode
@@ -197,7 +150,7 @@ const debugApi = {};
 Object.defineProperties(debugApi, {
  state: { get: () => s, set: value => { s = value; } },
  enemy: { get: () => enemy, set: value => { enemy = value; } },
- cardActionBusy: { get: () => cardActionBusy }
+ cardActionBusy: { get: () => combatController.cardActionBusy }
 });
 Object.assign(debugApi, {
  data: Object.freeze({ CARD, BASE_CARD_DATA, HEROES, ENEMIES }),
@@ -221,7 +174,7 @@ bindGameEvents({
   cardDexBack:()=>show('title'),
   newRun:()=>{if(s&&!confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()},
   confirmCharacter:start,
-  continueRun:()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){logLines=[];show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')},
+  continueRun:()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')},
   saveBtn:()=>{if(s){save();alert('存档已保存到当前浏览器。')}else alert('当前没有进行中的远征。')},
   loadBtn:()=>{if(load()){show('map');alert('存档读取成功。')}else alert('没有找到有效存档。')},
   deckNode:deckView,
