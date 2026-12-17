@@ -204,7 +204,8 @@ Object.assign(debugApi, {
  combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn }),
  rewards: Object.freeze({ createRewardSystem }),
  events: Object.freeze({ createEventPool }),
- save, load, hasSave, renderBattle, renderRouteMap, playCard, endTurn, enemyArt
+ save, load, hasSave, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
+ nodeScreens: Object.freeze({ openShop: nodeUI.showShop, openCamp: nodeUI.showCamp, showForgeChoices: nodeUI.showForgeChoices, showRandomEvent: nodeUI.showRandomEvent })
 });
 window.EmberQuestDebug = Object.freeze(debugApi);
 loadDeveloperCards();
