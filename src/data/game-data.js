@@ -1,5 +1,4 @@
 /* Game content data. Kept separate from runtime systems so balance/content edits do not touch game flow. */
-(() => {
 const CARD={
 strike:{name:'灼热斩击',cost:1,type:'攻击',desc:'造成 8 点伤害。',damage:8,art:'sword'},
 heavy:{name:'破城重击',cost:2,type:'攻击',desc:'造成 17 点伤害。',damage:17,art:'hammer'},
@@ -50,5 +49,4 @@ const ENEMIES=[
 {name:'墓穴骑士',hp:48,damage:9,kind:'knight',desc:'沉睡王朝的铠甲中只剩执念。'},
 {name:'深渊术士',hp:42,damage:6,kind:'warlock',desc:'以禁忌咒文操纵黑焰。'}
 ];
-window.EmberQuestData = Object.freeze({ CARD, BASE_CARD_DATA, HEROES, ENEMIES });
-})();
+export { CARD, BASE_CARD_DATA, HEROES, ENEMIES };

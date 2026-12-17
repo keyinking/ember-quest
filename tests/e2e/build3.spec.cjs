@@ -29,7 +29,7 @@ test('hero selection and enemy types load painterly raster character portraits',
     return kinds.map(kind => {
       const host = document.createElement('div');
       host.className = 'character-art';
-      host.innerHTML = enemyArt(kind);
+      host.innerHTML = window.EmberQuestDebug.enemyArt(kind);
       const node = host.firstElementChild;
       document.body.appendChild(host);
       const result = {
@@ -91,14 +91,14 @@ test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', 
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
 
-  const startingHp = await page.evaluate(() => s.hp);
+  const startingHp = await page.evaluate(() => window.EmberQuestDebug.state.hp);
   const forceAttack = async () => {
     await page.evaluate(() => {
-      enemy.intentType = 'attack';
-      enemy.damage = 9;
-      s.combat.block = 0;
-      renderBattle();
-      save();
+      window.EmberQuestDebug.enemy.intentType = 'attack';
+      window.EmberQuestDebug.enemy.damage = 9;
+      window.EmberQuestDebug.state.combat.block = 0;
+      window.EmberQuestDebug.renderBattle();
+      window.EmberQuestDebug.save();
     });
     await expect(page.locator('#intent')).toContainText('攻击 9 点');
   };
@@ -109,22 +109,22 @@ test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', 
   await expect(page.locator('#playerHp')).toContainText(`生命 ${startingHp - 9}/`);
 
   let state = await page.evaluate(() => ({
-    hp: s.hp,
-    turn: s.combat.turn,
-    block: s.combat.block
+    hp: window.EmberQuestDebug.state.hp,
+    turn: window.EmberQuestDebug.state.combat.turn,
+    block: window.EmberQuestDebug.state.combat.block
   }));
   expect(state).toEqual({ hp: startingHp - 9, turn: 2, block: 0 });
 
-  await page.waitForFunction(() => !cardActionBusy);
+  await page.waitForFunction(() => !window.EmberQuestDebug.cardActionBusy);
   await forceAttack();
   await page.locator('#endTurn').click();
   await expect(page.locator('#turnNo')).toHaveText('3');
   await expect(page.locator('#playerHp')).toContainText(`生命 ${startingHp - 18}/`);
 
   state = await page.evaluate(() => ({
-    hp: s.hp,
-    turn: s.combat.turn,
-    block: s.combat.block
+    hp: window.EmberQuestDebug.state.hp,
+    turn: window.EmberQuestDebug.state.combat.turn,
+    block: window.EmberQuestDebug.state.combat.block
   }));
   expect(state).toEqual({ hp: startingHp - 18, turn: 3, block: 0 });
   expect(pageErrors).toEqual([]);
@@ -147,18 +147,18 @@ test('combat exposes tactical energy and inspectable draw/discard piles; block e
   await expect(page.locator('#pileModal')).toBeHidden();
 
   await page.evaluate(() => {
-    s.combat.block = 20;
-    enemy.intentType = 'defend';
-    renderBattle();
-    save();
+    window.EmberQuestDebug.state.combat.block = 20;
+    window.EmberQuestDebug.enemy.intentType = 'defend';
+    window.EmberQuestDebug.renderBattle();
+    window.EmberQuestDebug.save();
   });
   await page.locator('#endTurn').click();
   await expect(page.locator('#turnNo')).toHaveText('2');
   const state = await page.evaluate(() => ({
-    block: s.combat.block,
-    turn: s.combat.turn,
-    energy: s.combat.energy,
-    hand: s.combat.hand.length
+    block: window.EmberQuestDebug.state.combat.block,
+    turn: window.EmberQuestDebug.state.combat.turn,
+    energy: window.EmberQuestDebug.state.combat.energy,
+    hand: window.EmberQuestDebug.state.combat.hand.length
   }));
   expect(state).toEqual({ block: 0, turn: 2, energy: 3, hand: 5 });
 });
@@ -167,13 +167,327 @@ test('combat exposes tactical energy and inspectable draw/discard piles; block e
 test('game content data loads from the dedicated data module', async ({ page }) => {
   await page.goto('/');
   const data = await page.evaluate(() => ({
-    cardCount: Object.keys(window.EmberQuestData.CARD).length,
-    heroIds: Object.keys(window.EmberQuestData.HEROES).sort(),
-    enemyCount: window.EmberQuestData.ENEMIES.length,
-    baseCardCount: Object.keys(window.EmberQuestData.BASE_CARD_DATA).length
+    cardCount: Object.keys(window.EmberQuestDebug.data.CARD).length,
+    heroIds: Object.keys(window.EmberQuestDebug.data.HEROES).sort(),
+    enemyCount: window.EmberQuestDebug.data.ENEMIES.length,
+    baseCardCount: Object.keys(window.EmberQuestDebug.data.BASE_CARD_DATA).length
   }));
   expect(data.cardCount).toBeGreaterThan(20);
   expect(data.baseCardCount).toBeGreaterThan(20);
   expect(data.heroIds).toEqual(['knight', 'witch']);
   expect(data.enemyCount).toBeGreaterThanOrEqual(4);
+});
+
+
+test('save service persists and restores the active run without changing the save key', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  const before = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
+    return { hasSave: window.EmberQuestDebug.hasSave(), hp: saved.game.hp, hero: saved.game.hero };
+  });
+  expect(before.hasSave).toBe(true);
+  await page.evaluate(() => { window.EmberQuestDebug.state.hp = 1; window.EmberQuestDebug.save(); });
+  await page.evaluate(() => { window.EmberQuestDebug.state.hp = 2; window.EmberQuestDebug.load(); });
+  const after = await page.evaluate(() => ({ hp: window.EmberQuestDebug.state.hp, hasSave: window.EmberQuestDebug.hasSave() }));
+  expect(after).toEqual({ hp: 1, hasSave: true });
+});
+
+
+test('route system generates connected four-act progress and enforces node completion', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const { buildRoute, canSelectNode, completeNode } = window.EmberQuestDebug.route;
+    const route = buildRoute({ random: () => 0.5 });
+    const bossFloors = route.filter(row => row.nodes.some(node => node.type === 'boss')).map(row => row.floor);
+    const linksStayOnNextFloor = route.slice(0, -1).every(row =>
+      row.nodes.every(node => node.links.every(id =>
+        route[row.floor].nodes.some(next => next.id === id)
+      ))
+    );
+    const state = { route, routeStep: 0, floor: 1 };
+    const first = route[0].nodes[0];
+    const allowedBefore = canSelectNode(state, first);
+    const progress = completeNode(state, first);
+    return {
+      floors: route.length,
+      bossFloors,
+      linksStayOnNextFloor,
+      allowedBefore,
+      completed: first.done,
+      routeStep: state.routeStep,
+      floor: state.floor,
+      finalBossAtActFour: progress.finalBoss
+    };
+  });
+  expect(result).toEqual({
+    floors: 60,
+    bossFloors: [15, 30, 45, 60],
+    linksStayOnNextFloor: true,
+    allowedBefore: true,
+    completed: true,
+    routeStep: 1,
+    floor: 2,
+    finalBossAtActFour: false
+  });
+});
+
+
+test('combat rules resolve cards, draw recycling, enemy intent, block and counter damage', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const rules = window.EmberQuestDebug.combatRules;
+    const combat = { draw: [], discard: ['a', 'b', 'c'], hand: [], strength: 2, spellUsed: false, block: 4, counter: 3 };
+    rules.drawCards(combat, 2, () => 0);
+    const spell = rules.calculateCardDamage({ card: { damage: 5, type: '法术' }, hero: 'witch', combat });
+    const target = { hp: 50, block: 4, vulnerable: 1 };
+    const dealt = rules.applyDamage(target, 10);
+    const enemy = { hp: 50, block: 0, vulnerable: 1, burn: 0, intentType: 'attack', damage: 9, nextAttackBonus: 0 };
+    const turnCombat = { block: 4, counter: 3 };
+    const turn = rules.resolveEnemyTurn({ enemy, combat: turnCombat, playerHp: 20 });
+    const defender = { hp: 20, block: 0, vulnerable: 0, burn: 0, intentType: 'defend', damage: 0 };
+    const defend = rules.resolveEnemyTurn({ enemy: defender, combat: { block: 0, counter: 5 }, playerHp: 20 });
+    return {
+      recycled: combat.draw.length,
+      hand: combat.hand.length,
+      discard: combat.discard.length,
+      spell,
+      damage: { blocked: dealt.blocked, hit: dealt.hit, hp: target.hp },
+      enemyTurn: { playerHp: turn.playerHp, blocked: turn.blocked, damage: turn.playerDamage, counterHit: turn.counter.hit, enemyHp: enemy.hp, vulnerable: enemy.vulnerable },
+      defendCounter: defend.counter,
+      defendBlock: defender.block
+    };
+  });
+  expect(result).toEqual({
+    recycled: 1,
+    hand: 2,
+    discard: 0,
+    spell: { damage: 7, resonance: true },
+    damage: { blocked: 4, hit: 11, hp: 39 },
+    enemyTurn: { playerHp: 15, blocked: 4, damage: 5, counterHit: 5, enemyHp: 45, vulnerable: 0 },
+    defendCounter: null,
+    defendBlock: 9
+  });
+});
+
+
+test('reward, shop, camp and event systems apply state changes through explicit rules', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const cards = {
+      strike: { name: 'Strike', type: '攻击', rarity: 'common' },
+      guard: { name: 'Guard', type: '技能', rarity: 'common' },
+      spark: { name: 'Spark', type: '法术', rarity: 'uncommon' },
+      rare: { name: 'Rare', type: '法术', rarity: 'rare' },
+      strikePlus: { name: 'Strike+', type: '攻击', rarity: 'common', upgraded: true }
+    };
+    const relics = { compass: { name: 'Compass' }, heart: { name: 'Heart' } };
+    const potions = { heal: { name: 'Heal' } };
+    const rewards = window.EmberQuestDebug.rewards.createRewardSystem({ cards, relics, potions, random: () => 0 });
+    const state = { gold: 200, hp: 10, maxHp: 30, deck: ['strike', 'guard'], relics: [], potions: [], wins: 0, combat: {} };
+    const stock = rewards.createShopStock(state);
+    const shopPrice = stock[0].price;
+    const bought = rewards.purchaseCard(state, 0);
+    const healedAtCamp = rewards.rest(state);
+    const service = rewards.purchaseService(state, 'heal');
+    const removed = rewards.removeCard(state, 1, 60);
+    const upgraded = rewards.upgradeCard(state, 0);
+    const eventPool = window.EmberQuestDebug.events.createEventPool({
+      getState: () => state,
+      addRandomCard: (current, kind) => rewards.addRandomCard(current, kind),
+      grantPotion: current => rewards.grantPotion(current),
+      grantRelic: current => rewards.grantRelic(current)
+    });
+    state.gold = 25;
+    const firstChoice = eventPool[0].choices[0];
+    const eventCanApply = firstChoice.can();
+    firstChoice.apply();
+    state.gold = 25;
+    const secondEventCardChoice = eventPool[1].choices[0];
+    const secondChoiceCanApply = secondEventCardChoice.can();
+    secondEventCardChoice.apply();
+    return {
+      shopItems: stock.length,
+      shopPrice,
+      bought: bought.ok,
+      service: service.ok,
+      removed: removed.ok,
+      healedAtCamp,
+      upgraded,
+      eventCount: eventPool.length,
+      choicesPerEvent: eventPool.every(event => event.choices.length === 3),
+      eventCanApply,
+      secondChoiceCanApply,
+      finalGold: state.gold,
+      hp: state.hp,
+      deckLength: state.deck.length
+    };
+  });
+  expect(result).toEqual({
+    shopItems: 4,
+    shopPrice: 35,
+    bought: true,
+    service: true,
+    removed: true,
+    healedAtCamp: 9,
+    upgraded: 'strikePlus',
+    eventCount: 5,
+    choicesPerEvent: true,
+    eventCanApply: true,
+    secondChoiceCanApply: true,
+    finalGold: 0,
+    hp: 30,
+    deckLength: 3
+  });
+});
+
+
+test('application runs as ES modules without leaking runtime globals', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => ({
+    moduleEntry: document.querySelector('script[type="module"][src="./src/main.js"]') !== null,
+    debugApi: Boolean(window.EmberQuestDebug),
+    leakedGlobals: ['s', 'enemy', 'save', 'load', 'hasSave', 'EmberQuestData', 'EmberQuestRoute', 'EmberQuestCombatRules', 'EmberQuestRewards', 'EmberQuestEvents'].filter(key => key in window)
+  }));
+  expect(result).toEqual({ moduleEntry: true, debugApi: true, leakedGlobals: [] });
+});
+
+
+test('full combat victory, reward selection and route progression complete in the browser', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.enemy.hp = 1;
+    debug.enemy.maxHp = 1;
+    debug.enemy.block = 0;
+    debug.state.combat.hand[0] = 'strike';
+    debug.renderBattle();
+  });
+  await page.locator('#hand .card').first().click();
+  await expect(page.locator('#reward')).toHaveClass(/active/, { timeout: 5000 });
+  await expect(page.locator('#rewardCards .reward-card')).toHaveCount(3);
+  await page.locator('#skipReward').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+  const result = await page.evaluate(() => ({
+    wins: window.EmberQuestDebug.state.wins,
+    routeStep: window.EmberQuestDebug.state.routeStep,
+    combatCleared: window.EmberQuestDebug.state.combat === null,
+    saveAvailable: window.EmberQuestDebug.hasSave()
+  }));
+  expect(result).toEqual({ wins: 1, routeStep: 1, combatCleared: true, saveAvailable: true });
+  expect(pageErrors).toEqual([]);
+});
+
+test('shop UI purchases cards, services and removes a card through injected domain actions', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept());
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => {
+    const state = window.EmberQuestDebug.state;
+    state.gold = 500;
+    state.hp = 1;
+    window.EmberQuestDebug.nodeScreens.openShop();
+  });
+  await expect(page.locator('#shop')).toHaveClass(/active/);
+  await expect(page.locator('#shopCards .shop-card')).toHaveCount(4);
+  const before = await page.evaluate(() => ({
+    gold: window.EmberQuestDebug.state.gold,
+    deck: window.EmberQuestDebug.state.deck.length
+  }));
+  await page.locator('#shopCards .shop-card').first().click();
+  await page.locator('#shopBuySelected').click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.deck.length)).toBe(before.deck + 1);
+  await page.locator('#shopServices button').filter({ hasText: '恢复 20 点生命' }).click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.hp)).toBeGreaterThan(1);
+  const afterPurchase = await page.evaluate(() => ({
+    gold: window.EmberQuestDebug.state.gold,
+    deck: window.EmberQuestDebug.state.deck.length
+  }));
+  expect(afterPurchase.gold).toBeLessThan(before.gold);
+  await page.locator('#shopServices button').filter({ hasText: '移除一张牌' }).click();
+  await page.locator('#shopServices button').first().click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.deck.length)).toBe(afterPurchase.deck - 1);
+});
+
+test('camp rest and forge screens update the run state through the UI controller', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.state.hp = 1;
+    debug.nodeScreens.openCamp();
+  });
+  await expect(page.locator('#camp')).toHaveClass(/active/);
+  await page.locator('#campRest').click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.hp)).toBeGreaterThan(1);
+
+  await page.evaluate(() => window.EmberQuestDebug.nodeScreens.showForgeChoices());
+  await expect(page.locator('#forgeChoices .choice')).toHaveCount(8);
+  await page.locator('#forgeChoices .choice').first().click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.deck.includes('strikePlus'))).toBe(true);
+});
+
+test('random event choices render and apply an available outcome without page errors', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => {
+    const state = window.EmberQuestDebug.state;
+    state.gold = 200;
+    state.hp = state.maxHp;
+    window.EmberQuestDebug.nodeScreens.showRandomEvent();
+  });
+  await expect(page.locator('#event')).toHaveClass(/active/);
+  await expect(page.locator('#eventChoices .event-choice')).toHaveCount(3);
+  const before = await page.evaluate(() => JSON.stringify({
+    gold: window.EmberQuestDebug.state.gold,
+    hp: window.EmberQuestDebug.state.hp,
+    deck: window.EmberQuestDebug.state.deck,
+    potions: window.EmberQuestDebug.state.potions
+  }));
+  await page.locator('#eventChoices .event-choice').last().click();
+  const after = await page.evaluate(() => JSON.stringify({
+    gold: window.EmberQuestDebug.state.gold,
+    hp: window.EmberQuestDebug.state.hp,
+    deck: window.EmberQuestDebug.state.deck,
+    potions: window.EmberQuestDebug.state.potions
+  }));
+  expect(after).not.toBe(before);
+  expect(pageErrors).toEqual([]);
+});
+
+
+test('route progression can complete all 60 floors and the final boss', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const { buildRoute, canSelectNode, completeNode } = window.EmberQuestDebug.route;
+    const route = buildRoute({ random: () => 0.5 });
+    const state = { route, routeStep: 0, floor: 1 };
+    let finalBoss = false;
+    for (let floor = 1; floor <= 60; floor += 1) {
+      const node = route[floor - 1].nodes[0];
+      if (!canSelectNode(state, node)) throw new Error('Floor ' + floor + ' is not reachable');
+      const progress = completeNode(state, node);
+      if (progress.finalBoss) finalBoss = true;
+    }
+    return {
+      routeStep: state.routeStep,
+      floor: state.floor,
+      finalBoss,
+      completedNodes: route.reduce((count, row) => count + row.nodes.filter(node => node.done).length, 0)
+    };
+  });
+  expect(result).toEqual({ routeStep: 60, floor: 61, finalBoss: true, completedNodes: 60 });
 });

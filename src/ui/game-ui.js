@@ -1,0 +1,76 @@
+/* DOM rendering facade. Game state and gameplay actions are injected by the application. */
+  function createGameUI({ document: documentRef, window: windowRef, getById, getState, getEnemy, heroes, cards, relics, potions, acts, nodeInfo, dexArchetype, enemyArt, heroArt, svgArt, usePotion, playCard, selectRouteNode, buildRoute, canSelectNode }) {
+    const document = documentRef;
+    const window = windowRef;
+    const $ = getById;
+    const HEROES = heroes;
+    const CARD = cards;
+    const ACTS = acts;
+    const NODE_INFO = nodeInfo;
+
+    function rarityLabel(r) { return ({ common: '普通', uncommon: '罕见', rare: '稀有', epic: '稀有', legendary: '稀有' })[r || 'common']; }
+    function cardMarkup(id) {
+      const card = cards[id], rarity = card.rarity || 'common';
+      return '<div class="card-art">' + svgArt(card.art) + '</div><div class="card-cost">' + card.cost + '</div><div class="card-title">' + card.name + '</div><p class="card-desc">' + card.desc + '</p><div class="card-type">' + card.type + ' · <span class="rarity rarity-' + rarity + '">' + rarityLabel(rarity) + '</span></div>';
+    }
+    function renderRelics() {
+      const state = getState(), relicHost = $('relicInventory'), potionHost = $('potionInventory');
+      if (!relicHost || !potionHost) return;
+      relicHost.innerHTML = (state.relics || []).map(id => '<span class="relic-chip" title="' + (relics[id]?.desc || '') + '">' + (relics[id]?.icon || '◇') + ' ' + (relics[id]?.name || id) + '</span>').join('') || '<span class="muted">尚无遗物</span>';
+      potionHost.innerHTML = '';
+      (state.potions || []).forEach((id, index) => {
+        const potion = potions[id], button = document.createElement('button');
+        button.className = 'potion-chip'; button.textContent = (potion?.icon || '✦') + ' ' + (potion?.name || id);
+        button.title = potion?.desc || ''; button.onclick = () => usePotion(index); potionHost.appendChild(button);
+      });
+      if (!state.potions.length) potionHost.innerHTML = '<span class="muted">空药水槽（最多 2 瓶）</span>';
+    }
+    function renderLog(lines) { $('battleLog').innerHTML = lines.slice(0, 5).map(line => '<div>› ' + line + '</div>').join(''); }
+    function inspectPile(type) {
+      const state = getState();
+      if (!state?.combat) return;
+      const pile = type === 'draw' ? state.combat.draw : state.combat.discard;
+      $('pileTitle').textContent = (type === 'draw' ? '抽牌堆' : '弃牌堆') + ' · ' + pile.length + ' 张';
+      $('pileCards').innerHTML = '';
+      if (!pile.length) $('pileCards').innerHTML = '<p class="muted">这里暂时没有卡牌。</p>';
+      else pile.forEach((id, index) => {
+        const card = cards[id], element = document.createElement('div');
+        element.className = 'pile-card';
+        element.innerHTML = '<b>' + card.name + '</b><small>' + card.desc + '</small><small>' + card.type + ' · ' + card.cost + ' 能量 · ' + (index + 1) + '</small>';
+        $('pileCards').appendChild(element);
+      });
+      $('pileModal').hidden = false;
+    }
+    function showEffect(message, type = 'damage', target = 'enemyFighter') {
+      const host = $(target) || $('battleScene'), element = document.createElement('div');
+      element.className = 'fx ' + type; element.textContent = message; host.appendChild(element);
+      setTimeout(() => element.remove(), 1050);
+    }
+    function renderRewards({ enemyName, earned, relicDrop, potionDrop, cardIds, skipText, onChoose }) {
+      $('rewardText').textContent = '击败 ' + enemyName + '！获得金币 ' + earned + '。' + (relicDrop ? '获得遗物：' + relicDrop + '。' : '') + (potionDrop ? '额外获得一瓶随机药水。' : '') + '选择一张卡牌加入牌组。';
+      $('rewardCards').innerHTML = '';
+      cardIds.forEach(id => {
+        const card = cards[id], rarity = card.rarity || 'common', element = document.createElement('div');
+        element.className = 'panel choice reward-card rarity-' + rarity;
+        element.innerHTML = '<div style="max-width:175px;margin:auto">' + svgArt(card.art) + '</div><h3 class="gold">' + card.name + '</h3><p>' + card.desc + '</p><span class="rarity rarity-' + rarity + '">' + rarityLabel(rarity) + '</span> <span class="tag">' + card.type + ' · 能量 ' + card.cost + '</span>';
+        element.onclick = () => onChoose(id);
+        $('rewardCards').appendChild(element);
+      });
+      $('skipReward').textContent = skipText;
+    }
+    function refreshTitleMenu(hasSave) {
+      const button = $('continueRun');
+      if (!button) return;
+      button.disabled = !hasSave;
+      $('saveHint').textContent = hasSave ? '已检测到本地冒险存档 · 进度自动保存' : '暂无冒险存档 · 开始游戏后自动保存';
+    }
+    function setSaveHint(message) { $('saveHint').textContent = message; }
+    function show(id){const s=getState();document.querySelectorAll('main .screen').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-hidden','true')});const target=$(id);if(!target)throw new Error('Unknown screen: '+id);target.classList.add('active');target.setAttribute('aria-hidden','false');$('gameTop').style.display=id==='title'?'none':'flex';document.querySelector('.footer').style.display=id==='title'?'none':'flex';document.body.dataset.screen=id;updateTop();window.scrollTo({top:0,left:0,behavior:'instant'});if(id==='map'){renderRouteMap();$('mapHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('characterLabel').textContent=HEROES[s.hero].name+' · '+HEROES[s.hero].role}}
+    function updateTop(){const s=getState();if(!s)return;$('floorTop').textContent=Math.min(60,(s.routeStep||0)+1);$('goldTop').textContent=s.gold;$('hpTop').textContent=s.hp+'/'+s.maxHp}
+    function renderBattle(){const s=getState(),enemy=getEnemy();if(!s||!s.combat||!enemy)return;let c=s.combat,h=HEROES[s.hero];$('enemyName').textContent=enemy.name;$('enemyTitle').textContent=enemy.name;$('enemyArt').innerHTML=enemyArt(enemy.kind);$('playerArt').innerHTML=heroArt(s.hero);$('playerName').textContent=h.name;$('turnNo').textContent=c.turn;$('energy').textContent=c.energy;$('energyLeft').textContent='剩余能量：'+c.energy;let orbs=$('energyOrbs');orbs.innerHTML='';for(let n=0;n<3;n++){let orb=document.createElement('span');orb.className='energy-orb'+(n>=c.energy?' empty':'');orbs.appendChild(orb)}$('turnHint').textContent=c.energy>0?'仍有 '+c.energy+' 点能量可用':'能量耗尽 · 可结束回合';$('playerHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('playerBar').style.width=(s.hp/s.maxHp*100)+'%';$('playerBlock').textContent=c.block?'格挡 '+c.block:'';$('enemyHp').textContent='生命 '+enemy.hp+'/'+enemy.maxHp;$('enemyBar').style.width=(enemy.hp/enemy.maxHp*100)+'%';$('enemyBlock').textContent=enemy.block?'格挡 '+enemy.block:'';$('enemyTitle').textContent=enemy.name+(enemy.burn?' · 灼烧 '+enemy.burn:'')+(enemy.vulnerable?' · 易伤':'');$('intent').textContent=enemy.intentType==='defend'?'意图：防御（获得 9 点格挡）':enemy.intentType==='charge'?'意图：蓄力（强化下一次攻击）':'意图：攻击 '+enemy.damage+' 点';$('intent').className='intent intent-'+enemy.intentType;renderRelics();$('drawCount').textContent=c.draw.length;$('discardCount').textContent=c.discard.length;$('drawPileBtn').title='查看抽牌堆（'+c.draw.length+' 张）';$('discardPileBtn').title='查看弃牌堆（'+c.discard.length+' 张）';$('hand').innerHTML='';c.hand.forEach((id,i)=>{let d=CARD[id],el=document.createElement('div');el.className='card rarity-'+(d.rarity||'common')+(c.energy<d.cost?' unplayable':'');el.innerHTML=cardMarkup(id)+'<div class="card-foil"></div>';el.onclick=()=>playCard(i);$('hand').appendChild(el)});$('endTurn').disabled=false}
+    function renderRouteMap(){const s=getState();if(!s.route||s.route.length!==60)s.route=buildRoute();let step=s.routeStep||0,ai=Math.min(3,Math.floor(step/15)),act=ACTS[ai],start=ai*15,end=start+15,done=step-start,next=step+1;$('routeTitle').textContent=act.name+' · 第 '+['一','二','三','四'][ai]+'幕';$('routeSubtitle').textContent=act.subtitle+' · '+act.boss+' 镇守本幕终点';$('routeProgress').textContent='本幕进度 '+Math.min(15,done)+' / 15 层';$('bossDistance').textContent=done>=15?'本幕 Boss 已击败':'Boss：第 15 层 · 还需 '+(15-done)+' 层';let es=s.route.filter(r=>r.floor>step&&r.floor<=end&&r.nodes.some(n=>n.type==='elite')).map(r=>r.floor-start);$('eliteDistance').textContent=es.length?'下个精英：第 '+es[0]+' 层':'本幕精英战已通过';$('actBadge').textContent='ACT '+(ai+1)+' / 4';$('actProgressFill').style.width=(done/15*100)+'%';let map=$('routeMap');map.style.setProperty('--act-hue',act.hue);map.innerHTML='';let rows=s.route.slice(start,end),NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('class','route-connector');svg.setAttribute('viewBox','0 0 700 1140');svg.setAttribute('preserveAspectRatio','none');for(let i=0;i<14;i++)rows[i].nodes.forEach(n=>(n.links||[]).forEach(id=>{let t=rows[i+1].nodes.find(x=>x.id===id);if(!t)return;let x=70+n.lane*140,z=70+t.lane*140,y=(14-i)*76+38,yy=(13-i)*76+38,m=(y+yy)/2,p=document.createElementNS(NS,'path');p.setAttribute('d','M '+x+' '+y+' C '+x+' '+m+', '+z+' '+m+', '+z+' '+yy);p.setAttribute('class','route-path'+(n.floor<=step?' passed':''));svg.appendChild(p)}));map.appendChild(svg);for(let local=15;local>=1;local--){let floor=start+local,row=s.route[floor-1],stage=document.createElement('div');stage.className='route-stage';stage.dataset.floor='第 '+local+' 层';stage.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';row.nodes.forEach(n=>{let info=NODE_INFO[n.type],ok=canSelectNode(s,n),el=document.createElement('button');el.className='route-node '+n.type+(n.done?' done':'')+(ok?' available':'');el.style.gridColumnStart=String(n.lane+1);el.disabled=!ok;el.innerHTML='<span class="node-icon">'+info.icon+'</span><b>'+info.name+'</b><small>'+(n.type==='boss'?'幕末守关者':n.type==='elite'?'精英 · 稀有奖励':n.type==='rest'?'休息 / 锻造':n.type==='shop'?'卡牌与补给':n.type==='treasure'?'遗迹宝藏':n.type==='event'?'未知抉择':'第 '+local+' 层')+'</small>';if(n.done)el.innerHTML='<span class="node-icon">✧</span><b>'+info.name+'</b><small>已探索</small>';el.title=ok?'进入 '+info.name:info.desc;el.onclick=()=>selectRouteNode(n);stage.appendChild(el)});map.appendChild(stage)}let focus=[...map.querySelectorAll('.route-stage')].find(x=>x.dataset.floor==='第 '+(done+1)+' 层');map.scrollTop=focus?Math.max(0,focus.offsetTop-map.offsetTop-map.clientHeight/2+38):map.scrollHeight;$('routePrompt').textContent=done>=15?'本幕已完成':'选择与当前路线相连的第 '+(done+1)+' 层节点';$('routeDescription').textContent=done===0?'从底部的起点出发。每个节点只连接下一层的少数节点，路线会分支、汇合，但不会跨层乱连。':'沿已点亮的路径前进。每幕第 15 层固定为 Boss，击败后进入下一幕。';$('routeChoices').innerHTML=''}
+    function renderCardDex(filter='all'){const CARD=cards,DEX_ARCHETYPE=dexArchetype;let ids=Object.keys(CARD).filter(id=>filter==='all'||(CARD[id].rarity||'common')===filter);$('dexCount').textContent='已收录 '+Object.keys(CARD).length+' 张卡牌 · 当前显示 '+ids.length+' 张';$('dexCards').innerHTML='';ids.forEach(id=>{let d=CARD[id],r=d.rarity||'common',el=document.createElement('article');el.className='panel dex-card rarity-'+r;el.innerHTML='<div class="card-art">'+svgArt(d.art)+'</div><h3>'+d.name+'</h3><p>'+d.desc+'</p><div class="dex-meta"><span class="rarity rarity-'+r+'">'+rarityLabel(r)+'</span><span>'+d.type+'</span><span>能量 '+d.cost+'</span><span>'+(DEX_ARCHETYPE[id]||'基础能力')+'</span></div>';$('dexCards').appendChild(el)});document.querySelectorAll('[data-dex-filter]').forEach(b=>b.classList.toggle('active',b.dataset.dexFilter===filter))}
+    function deckView(){const s=getState(),CARD=cards;let counts={};s.deck.forEach(x=>counts[x]=(counts[x]||0)+1);$('deckList').innerHTML='';Object.keys(counts).forEach(id=>{let d=CARD[id],el=document.createElement('div');el.className='panel deck-card';el.innerHTML='<div>'+svgArt(d.art)+'</div><div><h3 class="gold">'+d.name+' × '+counts[id]+'</h3><p>'+d.desc+'</p><small class="rarity rarity-'+(d.rarity||'common')+'">'+rarityLabel(d.rarity)+'</small><br><small class="muted">'+d.type+' · 能量 '+d.cost+'</small></div>';$('deckList').appendChild(el)});show('deck')}
+    return Object.freeze({ show, updateTop, renderBattle, renderRouteMap, renderCardDex, deckView, rarityLabel, cardMarkup, renderRelics, renderLog, inspectPile, showEffect, renderRewards, refreshTitleMenu, setSaveHint });
+  }
+export { createGameUI };
