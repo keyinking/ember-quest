@@ -59,3 +59,4 @@ export function createSaveService({
   }
   return Object.freeze({ save, hasSave, load });
 }
+export { createSaveService };
