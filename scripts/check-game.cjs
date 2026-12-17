@@ -22,7 +22,12 @@ assert.match(js, /SETTINGS_KEY='emberQuestSettings_v1'/, 'Settings must have an 
 
 assert.match(css, /prefers-reduced-motion/, 'Motion preferences must be respected');
 assert.match(css, /\.card\.playing/, 'Card launch feedback must exist');
-assert.match(js, /function resolveEndTurn\(\)\{let c=s\.combat;if\(!c\|\|!enemy\)/, 'Enemy turn resolver must not reject its own animation lock');
+assert.match(js, /function resolveEndTurn\\(\\)\\{let c=s&&s\\.combat;/, 'Enemy turn resolver must exist independently of the animation lock');
+const resolverStart = js.indexOf('function resolveEndTurn()');
+const resolverEnd = js.indexOf('function rarityLabel', resolverStart);
+assert.ok(resolverStart >= 0 && resolverEnd > resolverStart, 'Enemy turn resolver must be a complete function');
+assert.doesNotMatch(js.slice(resolverStart, resolverEnd), /cardActionBusy/, 'Enemy turn resolution must not reject its own animation lock');
+assert.match(js, /if\\(s\\.combat&&s\\.combat\\.phase==='resolving-enemy-turn'\\)s\\.combat\\.phase='enemy-turn-pending'/, 'Interrupted enemy turn resolution must be resumable after loading');
 assert.match(js, /function renderPendingReward\(/, 'Pending reward recovery must exist');
 assert.match(js, /activeNode=s\.activeNodeId\?s\.route\.flatMap/, 'Active battle node must be restored from a save');
 assert.match(js, /gameStorage=window\.emberQuestDesktop\?\.storage\|\|localStorage/, 'Browser and desktop storage must share one interface');
