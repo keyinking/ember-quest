@@ -1,6 +1,56 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
+test('hero selection and all enemy types render detailed full-body character art', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await expect(page.locator('#characters')).toHaveClass(/active/);
+  await expect(page.locator('#characterChoices .character-art svg')).toHaveCount(2);
+
+  const heroArt = await page.locator('#characterChoices .character-art svg').evaluateAll(nodes =>
+    nodes.map(svg => ({
+      viewBox: svg.getAttribute('viewBox'),
+      paths: svg.querySelectorAll('path').length,
+      ariaLabel: svg.getAttribute('aria-label')
+    }))
+  );
+  expect(heroArt.every(item => item.viewBox === '0 0 300 330' && item.paths >= 15 && item.ariaLabel)).toBe(true);
+
+  const enemyArt = await page.evaluate(() => ['tree', 'wolf', 'knight', 'warlock'].map(kind => {
+    const host = document.createElement('div');
+    host.innerHTML = enemyArt(kind);
+    const svg = host.querySelector('svg');
+    return {
+      kind,
+      viewBox: svg?.getAttribute('viewBox'),
+      paths: svg?.querySelectorAll('path').length || 0,
+      label: svg?.getAttribute('aria-label') || ''
+    };
+  }));
+  expect(enemyArt).toHaveLength(4);
+  expect(enemyArt.every(item => item.viewBox === '0 0 300 330' && item.paths >= 8 && item.label)).toBe(true);
+
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  await expect(page.locator('#playerArt svg')).toHaveCount(1);
+  await expect(page.locator('#enemyArt svg')).toHaveCount(1);
+  const battlefieldArt = await page.evaluate(() => ({
+    playerPaths: document.querySelectorAll('#playerArt svg path').length,
+    enemyPaths: document.querySelectorAll('#enemyArt svg path').length,
+    playerHeight: document.querySelector('#playerArt svg').getBoundingClientRect().height,
+    enemyHeight: document.querySelector('#enemyArt svg').getBoundingClientRect().height
+  }));
+  expect(battlefieldArt.playerPaths).toBeGreaterThanOrEqual(15);
+  expect(battlefieldArt.enemyPaths).toBeGreaterThanOrEqual(8);
+  expect(battlefieldArt.playerHeight).toBeGreaterThan(180);
+  expect(battlefieldArt.enemyHeight).toBeGreaterThan(180);
+  expect(pageErrors).toEqual([]);
+});
+
 test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
