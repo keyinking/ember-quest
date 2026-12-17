@@ -22,12 +22,13 @@ assert.match(js, /SETTINGS_KEY='emberQuestSettings_v1'/, 'Settings must have an 
 
 assert.match(css, /prefers-reduced-motion/, 'Motion preferences must be respected');
 assert.match(css, /\.card\.playing/, 'Card launch feedback must exist');
-assert.ok(js.includes('function resolveEndTurn(){let c=s&&s.combat;'), 'Enemy turn resolver must exist independently of the animation lock');
+assert.match(js, /function resolveEndTurn\(\)\\s*\\{/, 'Enemy turn resolver must exist independently of presentation timing');
 const resolverStart = js.indexOf('function resolveEndTurn()');
 const resolverEnd = js.indexOf('function rarityLabel', resolverStart);
 assert.ok(resolverStart >= 0 && resolverEnd > resolverStart, 'Enemy turn resolver must be a complete function');
-assert.doesNotMatch(js.slice(resolverStart, resolverEnd), /cardActionBusy/, 'Enemy turn resolution must not reject its own animation lock');
-assert.ok(js.includes("if(s.combat&&s.combat.phase==='resolving-enemy-turn')s.combat.phase='enemy-turn-pending';"), 'Interrupted enemy turn resolution must be resumable after loading');
+assert.doesNotMatch(js.slice(resolverStart, resolverEnd), /cardActionBusy|endTurnQueued/, 'Enemy turn resolution must not depend on a shared animation lock or queued callback');
+assert.match(js, /function isEnemyTurnInProgress\(/, 'Enemy turn phases must be checked through one state predicate');
+assert.ok(js.includes("if(s.combat&&s.combat.phase==='enemy-turn-pending')s.combat.phase='resolving-enemy-turn';"), 'A saved pending enemy turn must resume through the resolving phase');
 assert.match(js, /function renderPendingReward\(/, 'Pending reward recovery must exist');
 assert.match(js, /activeNode=s\.activeNodeId\?s\.route\.flatMap/, 'Active battle node must be restored from a save');
 assert.match(js, /gameStorage=window\.emberQuestDesktop\?\.storage\|\|localStorage/, 'Browser and desktop storage must share one interface');
