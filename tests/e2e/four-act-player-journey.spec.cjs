@@ -7,8 +7,8 @@ test.describe('Full four-act player journeys @full-run', () => {
   test.setTimeout(20 * 60 * 1000);
 
   const heroes = [
-    { index: 0, name: '灰烬骑士', seed: 73129 },
-    { index: 1, name: '焰语巫女', seed: 94117 }
+    { index: 0, name: '灰烬骑士', seed: 20261217 },
+    { index: 1, name: '焰语巫女', seed: 20261218 }
   ];
 
   for (const hero of heroes) {
