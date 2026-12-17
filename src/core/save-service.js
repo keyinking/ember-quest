@@ -3,36 +3,122 @@ export function createSaveService({
   saveKey, heroes, buildRoute, getState, setState, getEnemy, setEnemy,
   getActiveNode, setActiveNode, refreshTitleMenu, onSaveError, storage
 }) {
+  function isValidEnemy(enemy) {
+    return Boolean(
+      enemy && typeof enemy === 'object' && !Array.isArray(enemy) &&
+      typeof enemy.name === 'string' && enemy.name.length > 0 &&
+      Number.isFinite(enemy.hp) && enemy.hp >= 0 &&
+      Number.isFinite(enemy.maxHp) && enemy.maxHp > 0 &&
+      enemy.hp <= enemy.maxHp &&
+      Number.isFinite(enemy.damage) && enemy.damage >= 0 &&
+      ['attack', 'defend', 'charge'].includes(enemy.intentType)
+    );
+  }
+
+  function isValidCombat(combat) {
+    if (combat === null || combat === undefined) return true;
+    if (typeof combat !== 'object' || Array.isArray(combat)) return false;
+    if (!['draw', 'discard', 'hand'].every(key =>
+      Array.isArray(combat[key]) && combat[key].every(id => typeof id === 'string' && id.length > 0)
+    )) return false;
+    if (!Number.isInteger(combat.turn) || combat.turn < 1) return false;
+    if (!Number.isFinite(combat.energy) || combat.energy < 0) return false;
+    if (!Number.isFinite(combat.block) || combat.block < 0) return false;
+    return isValidEnemy(combat.enemy);
+  }
+
+  function isValidGameState(state) {
+    if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
+    if (!heroes[state.hero] || !Array.isArray(state.deck)) return false;
+    if (!state.deck.every(id => typeof id === 'string' && id.length > 0)) return false;
+
+    const requiredNumbers = ['hp', 'maxHp', 'gold', 'floor', 'routeStep', 'wins'];
+    if (!requiredNumbers.every(key => Number.isFinite(state[key]))) return false;
+    if (state.maxHp <= 0 || state.hp < 0 || state.hp > state.maxHp) return false;
+    if (state.gold < 0 || state.floor < 1 || state.floor > 61 ||
+        state.routeStep < 0 || state.routeStep > 60 || state.wins < 0) return false;
+    if (state.relics !== undefined &&
+        (!Array.isArray(state.relics) || !state.relics.every(id => typeof id === 'string'))) return false;
+    if (state.potions !== undefined &&
+        (!Array.isArray(state.potions) || !state.potions.every(id => typeof id === 'string'))) return false;
+    if (!isValidCombat(state.combat)) return false;
+    if (state.activeNodeId !== undefined && state.activeNodeId !== null &&
+        typeof state.activeNodeId !== 'string') return false;
+    return true;
+  }
+
+  function isValidRoute(route) {
+    if (!Array.isArray(route) || route.length !== 60) return false;
+    const idsByFloor = route.map((row, index) => {
+      if (!row || row.floor !== index + 1 || !Array.isArray(row.nodes) || row.nodes.length === 0) return null;
+      const ids = row.nodes.map(node => {
+        if (!node || typeof node.id !== 'string' || node.floor !== row.floor ||
+            typeof node.type !== 'string' || !Array.isArray(node.links) ||
+            !node.links.every(id => typeof id === 'string')) return null;
+        return node.id;
+      });
+      return ids.some(id => id === null) || new Set(ids).size !== ids.length ? null : ids;
+    });
+    if (idsByFloor.some(ids => ids === null)) return false;
+
+    return route.every((row, index) => row.nodes.every(node =>
+      node.links.every(id => index < route.length - 1 && idsByFloor[index + 1].includes(id))
+    ));
+  }
+
+  function canRestoreCombat(state) {
+    if (!state.combat || state.routeVersion !== 7 || !isValidRoute(state.route)) return true;
+    const activeNode = state.activeNodeId
+      ? state.route.flatMap(row => row.nodes).find(node => node.id === state.activeNodeId) || null
+      : null;
+    return Boolean(activeNode && activeNode.floor === state.routeStep + 1);
+  }
+
+  function readPayload() {
+    const targetStorage = storage || window.localStorage;
+    const payload = JSON.parse(targetStorage.getItem(saveKey));
+    return payload && payload.version === 2 &&
+      isValidGameState(payload.game) && canRestoreCombat(payload.game) ? payload : null;
+  }
+
   function hasSave() {
     try {
-      const targetStorage = storage || window.localStorage;
-      const payload = JSON.parse(targetStorage.getItem(saveKey));
-      return Boolean(payload && payload.game && heroes[payload.game.hero] && Array.isArray(payload.game.deck));
+      return Boolean(readPayload());
     } catch { return false; }
   }
 
   function save() {
     const state = getState();
-    if (!state) return;
+    if (!state) return false;
+
     state.activeNodeId = getActiveNode()?.id || state.activeNodeId || null;
     const enemy = getEnemy();
     if (state.combat && enemy) state.combat.enemy = { ...enemy };
+    if (!isValidGameState(state)) {
+      onSaveError?.('invalid-state');
+      return false;
+    }
+
     try {
       const targetStorage = storage || window.localStorage;
       targetStorage.setItem(saveKey, JSON.stringify({ version: 2, game: state }));
       refreshTitleMenu();
-    } catch { onSaveError?.(); }
+      return true;
+    } catch {
+      onSaveError?.('storage-error');
+      return false;
+    }
   }
 
   function load() {
     try {
-      const targetStorage = storage || window.localStorage;
-      const payload = JSON.parse(targetStorage.getItem(saveKey));
-      if (!payload || !payload.game || !heroes[payload.game.hero]) return false;
+      const payload = readPayload();
+      if (!payload) return false;
+
       const state = payload.game;
       state.relics = Array.isArray(state.relics) ? state.relics : [];
       state.potions = Array.isArray(state.potions) ? state.potions : [];
-      if (state.routeVersion !== 7 || !Array.isArray(state.route) || state.route.length !== 60) {
+      if (state.routeVersion !== 7 || !isValidRoute(state.route)) {
         let progress = Math.max(0, Math.min(60, Number(state.routeStep) || 0));
         if (state.routeVersion === 5 && progress >= 20) progress = 15;
         state.route = buildRoute();
@@ -51,11 +137,18 @@ export function createSaveService({
         state.floor = progress + 1;
         state.routeVersion = 7;
       }
+
+      const activeNode = state.activeNodeId
+        ? state.route.flatMap(row => row.nodes).find(node => node.id === state.activeNodeId) || null
+        : null;
+      const restoredEnemy = state.combat?.enemy ? { ...state.combat.enemy } : null;
+      if (state.combat && (!activeNode || activeNode.floor !== state.routeStep + 1)) return false;
       setState(state);
-      setActiveNode(null);
-      setEnemy(null);
+      setActiveNode(activeNode);
+      setEnemy(restoredEnemy);
       return true;
     } catch { return false; }
   }
-  return Object.freeze({ save, hasSave, load });
+
+  return Object.freeze({ save, hasSave, load, isValidGameState });
 }
