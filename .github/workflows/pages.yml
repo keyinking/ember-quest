@@ -9,10 +9,8 @@ permissions:
   contents: read
 jobs:
   test:
-    # New commits supersede obsolete test runs on the same ref.
-    concurrency:
-      group: game-ci-${{ github.ref }}
-      cancel-in-progress: true
+    # Keep test runs independent: pushes and PR updates must not cancel
+    # another run, so separate tasks can execute concurrently.
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
