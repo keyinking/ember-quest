@@ -2,6 +2,8 @@ name: Deploy Ember Quest to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +30,7 @@ jobs:
       - name: Run Build 3.0 browser regression
         run: npm test
   deploy:
+    if: github.event_name != 'pull_request'
     needs: test
     # Never interrupt an in-progress Pages deployment. A newer successful
     # run may replace an older pending deployment, but cannot cancel the active one.
