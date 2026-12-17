@@ -92,7 +92,7 @@ async function winBattleWithVisibleControls(page, maxTurns = 18) {
       // Lethal card damage updates enemy HP before the delayed victory screen
       // appears. Do not attempt another hand click during that transition.
       const enemyHpText = await page.locator('#enemyHp').textContent();
-      const enemyHp = Number(enemyHpText?.match(/生命\\s*(-?\\d+)/)?.[1] ?? 1);
+      const enemyHp = Number(enemyHpText?.match(/生命\s*(-?\d+)/)?.[1] ?? 1);
       if (enemyHp <= 0) {
         await expect(page.locator('#reward')).toHaveClass(/active/);
         return;
