@@ -6,6 +6,8 @@ test('hero selection and enemy types load painterly raster character portraits',
   page.on('pageerror', error => pageErrors.push(error.message));
 
   await page.goto('/');
+  expect(await page.evaluate(() => Boolean(window.EmberQuestDebug))).toBe(true);
+  expect(pageErrors).toEqual([]);
   await page.locator('#newRun').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await expect(page.locator('#characterChoices .character-art .character-portrait')).toHaveCount(2);
