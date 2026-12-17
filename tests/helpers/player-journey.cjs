@@ -250,15 +250,14 @@ async function completeVisibleRouteNode(page) {
       const text = element.innerText;
       let score = 0;
       if (/恢复\s*\d+\s*点生命|吸收星火/.test(text)) score += 120;
-      if (/获得\s*\d+\s*(枚)?金币/.test(text)) score += 18;
-      if (/获得.*遗物/.test(text)) score += 30;
-      if (/获得.*卡牌|秘传卡牌|稀有卡牌/.test(text)) score += 22;
       if (/获得.*药水|交换补给/.test(text)) score += potions < 2 ? 45 : 0;
       if (/获得.*遗物/.test(text)) score += 30;
       if (/获得.*卡牌|秘传卡牌|稀有卡牌/.test(text)) score += 22;
+      if (/获得\s*\d+\s*(枚)?金币/.test(text)) score += 18;
       if (/失去\s*\d+\s*点生命|以血换取|接受力量/.test(text)) score -= 80;
       if (/支付\s*\d+\s*金币/.test(text)) score -= 12;
       return score;
+    }), potionCount);
     }), potionCount);
     const bestIndex = scores.indexOf(Math.max(...scores));
     await choices.nth(bestIndex).click();
