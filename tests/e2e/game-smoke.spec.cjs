@@ -97,6 +97,7 @@ test('an interrupted enemy-turn resolution resumes exactly once after reload', a
     const state = JSON.parse(localStorage.getItem(key));
     state.game.combat.phase = 'resolving-enemy-turn';
     localStorage.setItem(key, JSON.stringify(state));
+    s.combat.phase = 'resolving-enemy-turn';
   });
   await page.reload();
   await page.locator('#continueRun').click();
