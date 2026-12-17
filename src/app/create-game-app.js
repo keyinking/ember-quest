@@ -1,0 +1,232 @@
+import { CARD, BASE_CARD_DATA, HEROES, ENEMIES } from './data/game-data.js';
+import { createSaveService } from './core/save-service.js';
+import { buildRoute, canSelectNode, completeNode } from './systems/route-system.js';
+import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from './systems/combat-rules.js';
+import { createRewardSystem } from './systems/reward-system.js';
+import { createEventPool } from './systems/event-system.js';
+import { createGameUI } from './ui/game-ui.js';
+import { createNodeUI } from './ui/node-ui.js';
+import { bindGameEvents } from './ui/event-bindings.js';
+import { createCombatController } from './controllers/combat-controller.js';
+import { createRouteController } from './controllers/route-controller.js';
+import { createDeveloperCardEditor } from './controllers/developer-card-editor.js';
+
+export function createGameApp({ document: documentRef = globalThis.document, window: windowRef = globalThis.window } = {}) {
+  const document = documentRef;
+  const window = windowRef;
+const $=id=>document.getElementById(id),SAVE_KEY='emberQuestSave_v2';
+function svgArt(kind){
+const start='<svg viewBox="0 0 220 190" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#a75d55"/><stop offset="1" stop-color="#211827"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffcf85" stop-opacity=".9"/><stop offset="1" stop-color="#e45c43" stop-opacity="0"/></radialGradient></defs>';
+const end='</svg>';
+const art={
+sword:'<rect width="220" height="190" fill="#392a37"/><circle cx="116" cy="85" r="82" fill="url(#glow)" opacity=".7"/><path d="M142 18 163 36 85 132 69 119Z" fill="#d8e2df" stroke="#fff0ce" stroke-width="3"/><path d="m69 119 16 13-26 28-13-12Z" fill="#986345"/><path d="m53 146 6 9-17 13 1-18Z" fill="#e2b36d"/><path d="M20 172q48-40 90-18" fill="none" stroke="#e88b55" stroke-width="6" opacity=".8"/>',
+hammer:'<rect width="220" height="190" fill="#382c38"/><circle cx="112" cy="83" r="88" fill="url(#glow)" opacity=".55"/><path d="m90 33 24 4-16 112-24-4Z" fill="#a87956"/><path d="m42 27 105 12-7 44L35 71Z" fill="#87949a" stroke="#d5c8b4" stroke-width="4"/><path d="m42 27 18-13 99 10-12 15Z" fill="#c3c9c1"/><path d="M35 78q55 20 117-2" fill="none" stroke="#ef8c58" stroke-width="7"/>',
+shield:'<rect width="220" height="190" fill="#28333c"/><circle cx="110" cy="88" r="90" fill="url(#glow)" opacity=".4"/><path d="M110 17 177 43 165 117Q145 158 110 177 75 158 55 117L43 43Z" fill="#557b85" stroke="#d4c49c" stroke-width="6"/><path d="M110 32 160 51 151 112Q136 140 110 155 84 140 69 112L60 51Z" fill="#283e50" stroke="#9dc3c0" stroke-width="3"/><path d="m110 50 10 37 34 2-27 21 10 34-27-21-27 21 10-34-27-21 34-2Z" fill="#f3c77b"/>',
+eye:'<rect width="220" height="190" fill="#28243b"/><circle cx="110" cy="90" r="90" fill="url(#glow)" opacity=".38"/><path d="M18 94Q110 8 202 94 110 180 18 94Z" fill="#766b91" stroke="#d4c2c0" stroke-width="4"/><circle cx="110" cy="94" r="43" fill="#c5a66f"/><circle cx="110" cy="94" r="23" fill="#253d53"/><circle cx="110" cy="94" r="10" fill="#e8e5d5"/><path d="M110 34v-18m0 156v-18M44 94H25m170 0h-19" stroke="#e4bd80" stroke-width="4"/>',
+fireball:'<rect width="220" height="190" fill="#3c202c"/><circle cx="110" cy="95" r="94" fill="url(#glow)"/><path d="M112 170Q40 139 82 78q7-16 8-48 41 38 42 70 17-14 20-34 40 75-40 104Z" fill="#f5a34f"/><path d="M111 151Q76 125 105 82q2 25 24 30 21 20-18 39Z" fill="#fff0b1"/><g fill="#ffc47a"><circle cx="45" cy="52" r="4"/><circle cx="177" cy="58" r="3"/><circle cx="55" cy="143" r="3"/></g>',
+soul:'<rect width="220" height="190" fill="#29243a"/><circle cx="110" cy="90" r="92" fill="url(#glow)" opacity=".5"/><path d="M110 27Q166 64 148 113q-9 25-38 48-29-23-38-48-18-49 38-86Z" fill="#8e6c9d" stroke="#d5a9c7" stroke-width="4"/><path d="M109 48q-35 35-9 70 15 20 34 9-14 36-48 17-37-25-12-70Z" fill="#d8b3df"/><path d="M35 153q75-48 150 0" fill="none" stroke="#92b9a9" stroke-width="5" opacity=".8"/>',
+slash:'<rect width="220" height="190" fill="#3b2430"/><circle cx="110" cy="95" r="88" fill="url(#glow)" opacity=".6"/><path d="M17 139Q92 14 204 45 125 57 55 167Z" fill="#f6b46a" opacity=".9"/><path d="M15 157Q104 45 199 73" fill="none" stroke="#fff0b8" stroke-width="8"/><path d="M27 174Q110 86 184 91" fill="none" stroke="#e65f48" stroke-width="6"/>',
+rune:'<rect width="220" height="190" fill="#28313c"/><circle cx="110" cy="92" r="88" fill="url(#glow)" opacity=".35"/><circle cx="110" cy="92" r="57" fill="none" stroke="#a7c8bd" stroke-width="5"/><circle cx="110" cy="92" r="39" fill="none" stroke="#d7b87b" stroke-width="3"/><path d="m110 43 13 35 36 14-36 14-13 36-13-36-36-14 36-14Z" fill="#d7b87b"/><path d="M110 18v20m0 108v25M36 92h22m104 0h22" stroke="#c9ded0" stroke-width="4"/>',
+spark:'<rect width="220" height="190" fill="#26303d"/><circle cx="110" cy="90" r="90" fill="url(#glow)" opacity=".45"/><path d="m114 19 15 54 43-20-30 47 39 22-55-3-16 53-12-54-52 7 42-31-31-42 48 24Z" fill="#f2d78d" stroke="#fff0c5" stroke-width="3"/><g fill="#f3d38a"><circle cx="38" cy="42" r="4"/><circle cx="183" cy="155" r="5"/><circle cx="50" cy="151" r="3"/></g>'
+};
+return start+(art[kind]||art.spark)+end;
+}
+function heroArt(kind){
+ const portraits={
+  knight:['portrait-hero-knight','灰烬骑士'],
+  witch:['portrait-hero-witch','焰语巫女']
+ };
+ const item=portraits[kind]||portraits.knight;
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
+}
+function enemyArt(kind){
+ const portraits={
+  tree:['portrait-tree','腐化树妖'],
+  wolf:['portrait-wolf','灰烬狼'],
+  knight:['portrait-enemy-knight','墓穴骑士'],
+  warlock:['portrait-warlock','深渊术士']
+ };
+ const item=portraits[kind]||portraits.knight;
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
+}
+let s=null,enemy=null,selectedHero='knight',activeNode=null;
+const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜利获得金币与卡牌。'},elite:{icon:'✧',name:'精英战斗',desc:'高风险战斗，奖励更丰厚。'},rest:{icon:'♨',name:'营火',desc:'恢复生命或锻造卡牌。'},event:{icon:'✦',name:'随机事件',desc:'未知事件与抉择。'},shop:{icon:'⌘',name:'流浪商店',desc:'购买卡牌与补给。'},treasure:{icon:'◈',name:'宝箱',desc:'获得金币与珍贵奖励。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};
+const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',hue:'#d5b36c'}];
+
+function fresh(hero){let h=HEROES[hero];return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:h.hp,maxHp:h.hp,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
+function refreshTitleMenu(){ui.refreshTitleMenu(hasSave())}
+const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
+function save(){saveService.save()}
+function hasSave(){return saveService.hasSave()}
+function load(){return saveService.load()}
+
+
+function show(id){return ui.show(id)}
+function updateTop(){return ui.updateTop()}
+function characterSelect(){nodeUI.characterSelect()}
+function start(){activeNode=null;enemy=null;combatController.resetLog();s=fresh(selectedHero);s.currentLane=null;save();show('map')}
+
+const RELICS={emberHeart:{name:'余烬之心',desc:'每场战斗胜利后恢复 4 点生命。',icon:'♥'},ironAnchor:{name:'铁锚',desc:'每场战斗开始时获得 8 点格挡。',icon:'⚓'},firstLight:{name:'初光灯盏',desc:'每场战斗第一回合获得 1 点额外能量。',icon:'☼'},warDrum:{name:'战鼓',desc:'每打出 3 张攻击牌，获得 4 点格挡。',icon:'♬'},goldenCompass:{name:'黄金罗盘',desc:'获得金币时额外获得 5 枚金币。',icon:'✦'},bloodVial:{name:'鲜血圣杯',desc:'每场战斗胜利后恢复 2 点生命。',icon:'♜'},ashPendant:{name:'灰烬吊坠',desc:'战斗开始时抽 1 张牌。',icon:'◇'},merchantSeal:{name:'商人徽记',desc:'商店卡牌价格降低 15%。',icon:'▣'}};
+const POTIONS={fire:{name:'烈焰药水',desc:'对敌人造成 15 点伤害。',icon:'🔥'},guard:{name:'磐石药水',desc:'获得 12 点格挡。',icon:'🛡'},heal:{name:'生命药水',desc:'恢复 12 点生命。',icon:'✚'}};
+const rewardSystem=createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS});
+function grantRelic(){return rewardSystem.grantRelic(s)}
+function grantPotion(){return rewardSystem.grantPotion(s)}
+function renderRelics(){ui.renderRelics()}
+let ui,nodeUI,combatController;
+const routeController = createRouteController({
+ getState:()=>s,
+ getActiveNode:()=>activeNode,
+ setActiveNode:value=>{activeNode=value},
+ routeRules:{canSelectNode,completeNode},
+ rewardSystem,
+ getNodeUI:()=>nodeUI,
+ getCombatController:()=>combatController,
+ getUI:()=>ui,
+ getById:$,
+ save,
+ showScreen:id=>show(id),
+ notify:message=>window.alert(message)
+});
+const selectRouteNode=node=>routeController.selectRouteNode(node);
+const finishRouteNode=()=>routeController.finishRouteNode();
+combatController = createCombatController({
+ getState:()=>s,
+ getEnemy:()=>enemy,
+ setEnemy:value=>{enemy=value},
+ getActiveNode:()=>activeNode,
+ cards:CARD,
+ heroes:HEROES,
+ enemies:ENEMIES,
+ acts:ACTS,
+ relics:RELICS,
+ rewardSystem,
+ combatRules:{shuffleCards,drawCards:drawCombatCards,planEnemyIntent:planCombatIntent,calculateCardDamage,applyDamage,resolveEnemyTurn},
+ getUI:()=>ui,
+ getById:id=>document.getElementById(id),
+ document,
+ showScreen:id=>show(id),
+ save,
+ finishRouteNode
+});
+const beginBattle=()=>combatController.beginBattle();
+const usePotion=index=>combatController.usePotion(index);
+const playCard=index=>combatController.playCard(index);
+const renderBattle=()=>combatController.renderBattle();
+const inspectPile=type=>combatController.inspectPile(type);
+const endTurn=()=>combatController.endTurn();
+const rarityLabel=rarity=>combatController.rarityLabel(rarity);
+const cardMarkup=id=>combatController.cardMarkup(id);
+const rollRewardCards=type=>combatController.rollRewardCards(type);
+
+const log=message=>combatController.log(message);
+function forgeable(id){return rewardSystem.forgeable(id)}
+function renderRouteMap(){return ui.renderRouteMap()}
+
+
+
+const EVENT_POOL=createEventPool({getState:()=>s,addRandomCard:(state,kind)=>rewardSystem.addRandomCard(state,kind),grantPotion:state=>rewardSystem.grantPotion(state),grantRelic:state=>rewardSystem.grantRelic(state)});
+function addRandomCard(kind){return rewardSystem.addRandomCard(s,kind)}
+function showRandomEvent(){nodeUI.showRandomEvent()}
+function selectRouteNode(node){
+ if(!canSelectNode(s,node))return;
+ activeNode=node;save();
+ if(['combat','elite','boss'].includes(node.type)){beginBattle();return}
+ if(node.type==='rest'){showCamp();return}
+ if(node.type==='event'){showRandomEvent();return}
+ if(node.type==='shop'){showShop();return}
+ if(node.type==='treasure'){s.gold+=45;alert('打开宝箱，获得 45 枚金币。');finishRouteNode();return}
+}
+function finishRouteNode(){if(!activeNode)return;const progress=completeNode(s,activeNode);let boss=progress.boss,ai=progress.actIndex;if(boss&&ai<3){let heal=Math.ceil(s.maxHp*.22);s.hp=Math.min(s.maxHp,s.hp+heal);s.gold+=50;$('routeNotice').textContent='幕间休整：获得 50 金币，恢复 '+heal+' 点生命。新的区域已经开启。'}else if(boss){save();$('deathStats').textContent='征服四幕 · 击败 '+s.wins+' 个敌人 · 剩余生命 '+s.hp+'/'+s.maxHp;$('dead').querySelector('h1').textContent='远征胜利';$('dead').querySelector('.hero p').textContent='四枚灰烬印记已集齐，世界的火种重归你手。';show('dead');return}save();activeNode=null;show('map')}
+
+const DEX_ARCHETYPE={strike:'力量/进攻',heavy:'力量/进攻',strikePlus:'力量/进攻',heavyPlus:'力量/进攻',riposte:'防御反击',guard:'防御/格挡',guardPlus:'防御/格挡',ward:'防御/格挡',sweep:'攻防一体',iron:'防御/过牌',focus:'过牌/循环',flame:'法术爆发',flamePlus:'法术爆发',spark:'法术/低费',meteor:'法术爆发',ashnova:'法术/过牌',soulstorm:'法术/过牌',worldfire:'法术终结',drain:'法术/续航',phoenix:'法术/续航',battleFervor:'力量成长',emberBrand:'灼烧持续伤害',cinderTrap:'灼烧持续伤害',infernalBrand:'灼烧爆发',exposeWeakness:'易伤/过牌',riposteGuard:'格挡反击',battleRhythm:'力量/过牌',soulHarvest:'法术续航',flameCyclone:'抽牌循环',ashenBulwark:'高额格挡',overwhelmingForce:'力量终结',phoenixSpark:'灼烧低费',quickInsight:'抽牌循环'};function renderCardDex(filter='all'){return ui.renderCardDex(filter)}
+function renderCardDex(filter='all'){return ui.renderCardDex(filter)}
+const developerCardEditor = createDeveloperCardEditor({
+ cards:CARD,
+ baseCards:BASE_CARD_DATA,
+ document,
+ getById:$,
+ getStorage:()=>window.localStorage,
+ rarityLabel,
+ confirmAction:message=>window.confirm(message)
+});
+const renderDevLibrary=()=>developerCardEditor.render();
+const saveDevCard=()=>developerCardEditor.save();
+const resetDevEditor=()=>developerCardEditor.reset();
+const openDeveloper=()=>{developerCardEditor.open();show('developer')};
+
+ui=createGameUI({
+ document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
+ heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
+ relics:RELICS,potions:POTIONS,enemyArt,heroArt,svgArt,usePotion,playCard,selectRouteNode,buildRoute,canSelectNode
+});
+nodeUI = createNodeUI({
+ document, window, getById: id => document.getElementById(id), getState: () => s,
+ getSelectedHero: () => selectedHero, setSelectedHero: id => { selectedHero = id; },
+ heroes: HEROES, cards: CARD, heroArt, svgArt, cardMarkup,
+ isForgeable: forgeable,
+ getUpgradeId: id => ({ strike: 'strikePlus', guard: 'guardPlus', heavy: 'heavyPlus', flame: 'flamePlus' })[id],
+ getRandomEvent: () => EVENT_POOL[Math.floor(Math.random() * EVENT_POOL.length)],
+ showScreen: id => ui.show(id),
+ onOpenShop: routeController.openShopStock,
+ onUpgradeCard: routeController.upgradeCard,,
+ onPurchaseCard: routeController.purchaseCard,
+ onPurchaseService: routeController.purchaseService,
+ onRemoveCard: routeController.removeCard,
+ onChooseEvent: routeController.chooseEvent
+});
+const debugApi = {};
+Object.defineProperties(debugApi, {
+ state: { get: () => s, set: value => { s = value; } },
+ enemy: { get: () => enemy, set: value => { enemy = value; } },
+ cardActionBusy: { get: () => combatController.cardActionBusy }
+});
+Object.assign(debugApi, {
+ data: Object.freeze({ CARD, BASE_CARD_DATA, HEROES, ENEMIES }),
+ route: Object.freeze({ buildRoute, canSelectNode, completeNode }),
+ combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn }),
+ rewards: Object.freeze({ createRewardSystem }),
+ events: Object.freeze({ createEventPool }),
+ save, load, hasSave, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
+ nodeScreens: Object.freeze({ openShop: nodeUI.showShop, openCamp: nodeUI.showCamp, showForgeChoices: nodeUI.showForgeChoices, showRandomEvent: nodeUI.showRandomEvent })
+});
+window.EmberQuestDebug = Object.freeze(debugApi);
+developerCardEditor.load();
+bindGameEvents({
+ document,window,
+ clicks:{
+  openDeveloper:openDeveloper,
+  developerBack:()=>show('title'),
+  devSaveCard:saveDevCard,
+  devNewCard:resetDevEditor,
+  openCardDex:()=>{renderCardDex('all');show('cardDex')},
+  cardDexBack:()=>show('title'),
+  newRun:()=>{if(s&&!confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()},
+  confirmCharacter:start,
+  continueRun:()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')},
+  saveBtn:()=>{if(s){save();alert('存档已保存到当前浏览器。')}else alert('当前没有进行中的远征。')},
+  loadBtn:()=>{if(load()){show('map');alert('存档读取成功。')}else alert('没有找到有效存档。')},
+  deckNode:deckView,
+  endTurn:endTurn,
+  drawPileBtn:()=>inspectPile('draw'),
+  discardPileBtn:()=>inspectPile('discard'),
+  closePileModal:()=>{$('pileModal').hidden=true},
+  campBack:routeController.leaveNode,
+  campRest:routeController.restAtCamp,
+  campForge:showForgeChoices,
+  shopBack:routeController.leaveNode,
+  fleeBtn:()=>{if(window.confirm('确定撤退？本次战斗不会获得奖励。'))routeController.fleeCombat()},
+  skipReward:()=>finishRouteNode(),
+  backMap:()=>show('map'),
+  restart:()=>characterSelect(),
+  toTitle:()=>show('title')
+ },
+ inputs:{devSearch:renderDevLibrary},
+ dexFilter:filter=>renderCardDex(filter),
+ pileModalClick:event=>{if(event.target===$('pileModal'))$('pileModal').hidden=true},
+ pagehide:()=>save(),
+ visibilitychange:()=>{if(document.visibilityState==='hidden')save()}
+});
+refreshTitleMenu();
+return Object.freeze({ start, show, save, load, hasSave });
+
+}
