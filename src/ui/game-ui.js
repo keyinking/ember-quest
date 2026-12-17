@@ -1,5 +1,4 @@
 /* DOM rendering facade. Game state and gameplay actions are injected by the application. */
-(() => {
   function createGameUI({ document: documentRef, window: windowRef, getById, getState, getEnemy, heroes, cards, acts, nodeInfo, dexArchetype, renderRelics, enemyArt, heroArt, cardMarkup, rarityLabel, svgArt, playCard, selectRouteNode, buildRoute, canSelectNode }) {
     const document = documentRef;
     const window = windowRef;
@@ -15,5 +14,4 @@
     function deckView(){const s=getState(),CARD=cards;let counts={};s.deck.forEach(x=>counts[x]=(counts[x]||0)+1);$('deckList').innerHTML='';Object.keys(counts).forEach(id=>{let d=CARD[id],el=document.createElement('div');el.className='panel deck-card';el.innerHTML='<div>'+svgArt(d.art)+'</div><div><h3 class="gold">'+d.name+' × '+counts[id]+'</h3><p>'+d.desc+'</p><small class="rarity rarity-'+(d.rarity||'common')+'">'+rarityLabel(d.rarity)+'</small><br><small class="muted">'+d.type+' · 能量 '+d.cost+'</small></div>';$('deckList').appendChild(el)});show('deck')}
     return Object.freeze({ show, updateTop, renderBattle, renderRouteMap, renderCardDex, deckView });
   }
-  window.EmberQuestUI = Object.freeze({ createGameUI });
-})();
+export { createGameUI };
