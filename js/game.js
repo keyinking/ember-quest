@@ -95,7 +95,48 @@ return '<svg viewBox="0 0 220 210">'+heads[kind]+'</svg>';
 let s=null,enemy=null,logLines=[],selectedHero='knight',activeNode=null;
 const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜利获得金币与卡牌。'},elite:{icon:'✧',name:'精英战斗',desc:'高风险战斗，奖励更丰厚。'},rest:{icon:'♨',name:'营火',desc:'恢复生命或锻造卡牌。'},event:{icon:'✦',name:'随机事件',desc:'未知事件与抉择。'},shop:{icon:'⌘',name:'流浪商店',desc:'购买卡牌与补给。'},treasure:{icon:'◈',name:'宝箱',desc:'获得金币与珍贵奖励。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};
 const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',hue:'#d5b36c'}];
-function buildRoute(){const route=Array.from({length:60},(_,i)=>({floor:i+1,act:Math.floor(i/15),nodes:[]}));for(let act=0;act<4;act++){let base=act*15,lanes=[0,2,4];for(let local=1;local<=14;local++){if(local>1){let next=[];lanes.forEach((old,i)=>{let lo=i?next[i-1]+1:0,hi=4-(2-i),opts=[old-1,old,old+1].filter(v=>v>=lo&&v<=hi);next.push(opts[Math.floor(Math.random()*opts.length)])});lanes=next}let row=route[base+local-1];lanes.forEach(lane=>{let r=Math.random(),type=local===1?'combat':local===14?(r<.52?'rest':r<.78?'elite':'combat'):[5,10].includes(local)?(r<.28?'elite':r<.62?'rest':r<.82?'event':'combat'):(r<.13?'rest':r<.25?'shop':r<.44?'event':r<.49?'treasure':r<.57?'elite':'combat');row.nodes.push({id:(base+local)+'-'+lane,floor:base+local,act,lane,type,done:false,links:[]})});if(local>1){let prev=route[base+local-2];prev.nodes.forEach((n,i)=>{n.links=[row.nodes[i].id];if(i<row.nodes.length-1&&Math.abs(row.nodes[i+1].lane-n.lane)<=1&&Math.random()<.55)n.links.push(row.nodes[i+1].id)})}}route[base+14].nodes=[{id:(base+15)+'-2',floor:base+15,act,lane:2,type:'boss',done:false,links:[]}];route[base+13].nodes.forEach(n=>n.links=[route[base+14].nodes[0].id])}for(let act=0;act<3;act++){let boss=route[(act+1)*15-1].nodes[0];boss.links=route[(act+1)*15].nodes.map(n=>n.id)}return route}
+function buildRoute(){
+ const route=Array.from({length:60},(_,i)=>({floor:i+1,act:Math.floor(i/15),nodes:[]}));
+ const combinations=[];
+ for(let a=0;a<=4;a++)for(let b=a+1;b<=4;b++)for(let d=b+1;d<=4;d++)combinations.push([a,b,d]);
+ for(let act=0;act<4;act++){
+  const base=act*15;
+  let lanes=[0,2,4];
+  for(let local=1;local<=14;local++){
+   if(local>1){
+    const valid=combinations.filter(next=>next.every((lane,index)=>Math.abs(lane-lanes[index])<=1));
+    const candidates=valid.filter(next=>next.some((lane,index)=>lane!==lanes[index]));
+    lanes=(candidates.length&&Math.random()<.78?candidates:valid)[Math.floor(Math.random()*(candidates.length&&Math.random()<.78?candidates:valid).length)]||lanes;
+   }
+   const row=route[base+local-1];
+   lanes.forEach((lane,index)=>{
+    const roll=Math.random();
+    let type='combat';
+    if(local===1)type='combat';
+    else if(local===14)type=roll<.52?'rest':roll<.78?'elite':'combat';
+    else if(local===5||local===10)type=roll<.28?'elite':roll<.62?'rest':roll<.82?'event':'combat';
+    else type=roll<.13?'rest':roll<.25?'shop':roll<.44?'event':roll<.49?'treasure':roll<.57?'elite':'combat';
+    row.nodes.push({id:(base+local)+'-'+lane,floor:base+local,act,lane,type,done:false,links:[]});
+   });
+   if(local>1){
+    const previous=route[base+local-2];
+    previous.nodes.forEach((node,index)=>{
+     const targets=[row.nodes[index].id];
+     if(index<2&&Math.random()<.55)targets.push(row.nodes[index+1].id);
+     node.links=targets;
+    });
+   }
+  }
+  const boss={id:(base+15)+'-2',floor:base+15,act,lane:2,type:'boss',done:false,links:[]};
+  route[base+14].nodes=[boss];
+  route[base+13].nodes.forEach(node=>node.links=[boss.id]);
+ }
+ for(let act=0;act<3;act++){
+  const boss=route[(act+1)*15-1].nodes[0];
+  boss.links=route[(act+1)*15].nodes.map(node=>node.id);
+ }
+ return route;
+}
 
 function fresh(hero){let h=HEROES[hero];return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:h.hp,maxHp:h.hp,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
 function save(){if(!s)return;s.activeNodeId=activeNode?.id||s.activeNodeId||null;if(s.combat&&enemy)s.combat.enemy={...enemy};try{gameStorage.setItem(SAVE_KEY,JSON.stringify({version:2,game:s}));refreshTitleMenu()}catch(e){$('saveHint').textContent='存档失败：浏览器本地存储空间不足。'}}
