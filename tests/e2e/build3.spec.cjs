@@ -529,7 +529,7 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   await page.addInitScript(() => {
     const sequence = [0.2, 0.2, 0.2, 0.2, 0.05, 0.2, 0.2, 0.2, 0.47, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.5, 0.2, 0.2, 0.2, 0.3];
     let index = 0;
-    Math.random = () => sequence[index++] ?? 0.2;
+    Math.random = () => { const call = index++; const value = sequence[call] ?? 0.2; if (call < 80) console.log('Route RNG', call, value); return value; };
   });
 
   await page.goto('/');
