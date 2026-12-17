@@ -22,8 +22,8 @@ assert.match(js, /SETTINGS_KEY='emberQuestSettings_v1'/, 'Settings must have an 
 
 assert.match(css, /prefers-reduced-motion/, 'Motion preferences must be respected');
 assert.match(css, /\.card\.playing/, 'Card launch feedback must exist');
-assert.match(js, /function resolveEndTurn\(\)\s*\{/, 'Enemy turn resolver must exist independently of presentation timing');
-const resolverStart = js.indexOf('function resolveEndTurn()');
+assert.match(js, /function resolveEndTurn\s*\(/, 'Enemy turn resolver must exist independently of presentation timing');
+const resolverStart = js.indexOf('function resolveEndTurn(');
 const resolverEnd = js.indexOf('function rarityLabel', resolverStart);
 assert.ok(resolverStart >= 0 && resolverEnd > resolverStart, 'Enemy turn resolver must be a complete function');
 assert.doesNotMatch(js.slice(resolverStart, resolverEnd), /cardActionBusy|endTurnQueued/, 'Enemy turn resolution must not depend on a shared animation lock or queued callback');
