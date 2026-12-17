@@ -51,10 +51,8 @@ test('an in-progress battle can be reloaded and resumed', async ({ page }) => {
 test('random events use a separate choice screen and advance after a choice', async ({ page }) => {
   await startRun(page);
   await page.evaluate(() => {
-    const key = 'emberQuestSave_v2';
-    const state = JSON.parse(localStorage.getItem(key));
-    state.game.route[0].nodes.forEach(node => { node.type = 'event'; });
-    localStorage.setItem(key, JSON.stringify(state));
+    s.route[0].nodes.forEach(node => { node.type = 'event'; });
+    save();
   });
   await page.reload();
   await page.locator('#continueRun').click();
