@@ -71,3 +71,19 @@ test('developer card names are rendered as text rather than executable markup', 
   expect(await page.locator('#devCardList img').count()).toBe(0);
   expect(await page.evaluate(() => window.__emberXss || false)).toBe(false);
 });
+
+test('accessibility and sound settings persist across reloads', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#openSettingsHome').click();
+  await expect(page.locator('#settings')).toHaveClass(/active/);
+  await page.locator('#settingSoundEnabled').uncheck();
+  await page.locator('#settingSfxVolume').fill('35');
+  await page.locator('#settingUiScale').selectOption('110');
+  await page.locator('#settingReducedMotion').check();
+  await page.reload();
+  await page.locator('#openSettingsHome').click();
+  await expect(page.locator('#settingSoundEnabled')).not.toBeChecked();
+  await expect(page.locator('#settingSfxVolume')).toHaveValue('35');
+  await expect(page.locator('#settingUiScale')).toHaveValue('110');
+  await expect(page.locator('#settingReducedMotion')).toBeChecked();
+});
