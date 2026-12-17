@@ -1,0 +1,51 @@
+name: Desktop Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x64
+            os: windows-latest
+            command: npm run dist:win
+          - target: macos-universal-archs
+            os: macos-latest
+            command: npm run dist:mac
+          - target: linux-x64
+            os: ubuntu-latest
+            command: npm run dist:linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate source
+        run: |
+          npm run check:game
+          npm run test:logic
+      - name: Build desktop package
+        run: ${{ matrix.command }}
+      - name: Upload desktop packages
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ember-quest-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
