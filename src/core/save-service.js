@@ -12,11 +12,12 @@
     setActiveNode,
     refreshTitleMenu,
     onSaveError,
-    storage = window.localStorage
+    storage
   }) {
     function hasSave() {
       try {
-        const payload = JSON.parse(storage.getItem(saveKey));
+        const targetStorage = storage || window.localStorage;
+        const payload = JSON.parse(targetStorage.getItem(saveKey));
         return Boolean(payload && payload.game && heroes[payload.game.hero] && Array.isArray(payload.game.deck));
       } catch {
         return false;
@@ -30,7 +31,8 @@
       const enemy = getEnemy();
       if (state.combat && enemy) state.combat.enemy = { ...enemy };
       try {
-        storage.setItem(saveKey, JSON.stringify({ version: 2, game: state }));
+        const targetStorage = storage || window.localStorage;
+        targetStorage.setItem(saveKey, JSON.stringify({ version: 2, game: state }));
         refreshTitleMenu();
       } catch {
         onSaveError?.();
@@ -39,7 +41,8 @@
 
     function load() {
       try {
-        const payload = JSON.parse(storage.getItem(saveKey));
+        const targetStorage = storage || window.localStorage;
+        const payload = JSON.parse(targetStorage.getItem(saveKey));
         if (!payload || !payload.game || !heroes[payload.game.hero]) return false;
 
         const state = payload.game;
