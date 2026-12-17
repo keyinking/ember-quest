@@ -11,6 +11,28 @@
 #characters.active{min-height:calc(100vh - 110px);display:flex;align-items:center}#characters.active>.panel{width:100%}#characters .grid{margin-top:18px}#characters .choice{min-height:390px}
 .route-map{position:relative;display:flex;flex-direction:column;gap:0;max-height:650px;min-height:560px;padding:12px 8px 18px;overflow-y:auto;scroll-behavior:smooth}.route-connector{position:absolute;inset:12px 8px 18px;width:calc(100% - 16px);height:calc(100% - 30px);pointer-events:none;z-index:0}.route-stage{height:76px;min-height:76px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:center;position:relative;z-index:1;border-bottom:1px solid #ffffff08;padding:4px 0}.route-stage:before{content:attr(data-floor);position:absolute;left:2px;top:1px;color:#887b8c;font-size:9px;pointer-events:none}.route-stage .route-node{width:min(100%,138px);min-height:47px;justify-self:center;padding:5px 3px;background:linear-gradient(145deg,#302536f2,#1c1823f2);backdrop-filter:blur(2px)}.route-stage .route-node.available{border:1px solid #f0c77e;box-shadow:0 0 18px #e6bd7950;animation:nodePulse 2s infinite}.route-stage .route-node.available:focus-visible{outline:2px solid #fff0bc;outline-offset:3px}.route-stage .route-node.done{opacity:.85;border-color:#71826b}.route-stage .route-node.locked{opacity:.42}.route-stage .route-node small{font-size:9px}.route-current{align-items:flex-start}.route-choices{display:none!important}
 @media(max-width:650px){#characters.active{align-items:flex-start}.route-map{min-height:500px;max-height:62vh;padding-left:4px;padding-right:4px}.route-stage{height:70px;min-height:70px;gap:3px}.route-stage .route-node{width:100%;min-height:44px;font-size:10px}.route-stage .route-node small{font-size:8px}.route-connector{inset:12px 4px 18px;width:calc(100% - 8px)}}
+
+/* v3: hard-isolated game screens; never stack menu, map and combat in one document flow */
+html,body{width:100%;min-height:100%;margin:0}
+body{min-height:100svh;overflow-x:hidden}
+#app{width:100%;max-width:none;min-height:100svh;margin:0;padding:0 clamp(12px,2.8vw,38px);display:flex;flex-direction:column}
+#gameTop{flex:none;min-height:58px;padding:8px 0 10px}
+main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:column;padding:0}
+.screen{display:none!important;width:100%;min-height:calc(100svh - 72px);margin:0;animation:none!important}
+.screen:not(.active){display:none!important}
+.screen.active{display:block!important}
+.title-screen.active{display:flex!important;align-items:center;justify-content:center}
+#characters.active{display:flex!important}
+#map.active,#battle.active,#reward.active,#deck.active,#dead.active{display:block!important;padding-top:18px;padding-bottom:22px}
+.title-screen .hero{margin:auto}
+#battle .battle-scene{min-height:clamp(270px,42vh,440px)}
+#battle .combatants{min-height:clamp(270px,42vh,440px)}
+#battle .fighter-art{height:clamp(150px,25vh,230px)}
+#battle .hand{min-height:245px}
+#map .route-map{max-height:min(64vh,650px);min-height:min(55vh,560px)}
+.footer{width:min(1240px,100%);margin:0 auto;flex:none}
+@media(max-width:650px){#app{padding:0 10px}.screen{min-height:calc(100svh - 64px)}#battle .hand{min-height:215px}.footer{font-size:10px}}
+
 </style></head><body><div id="app">
 <header class="top" id="gameTop"><div class="brand">EMBER QUEST <small style="font-size:11px;color:#b6a4b0;letter-spacing:1px">余烬远征</small></div><div class="stats"><div class="stat">层数 <b id="floorTop">1</b></div><div class="stat">金币 <b id="goldTop">0</b></div><div class="stat">生命 <b id="hpTop">60/60</b></div></div><div><button id="saveBtn">保存</button> <button id="loadBtn">读取</button></div></header>
 <main>
@@ -90,7 +112,7 @@ function save(){if(!s)return;s.activeNodeId=activeNode?.id||s.activeNodeId||null
 function hasSave(){try{let x=JSON.parse(localStorage.getItem(SAVE_KEY));return !!(x&&x.game&&HEROES[x.game.hero]&&Array.isArray(x.game.deck))}catch(e){return false}}
 function refreshTitleMenu(){let b=$('continueRun');if(!b)return;let ready=hasSave();b.disabled=!ready;$('saveHint').textContent=ready?'已检测到本地冒险存档 · 进度自动保存':'暂无冒险存档 · 开始游戏后自动保存'}
 function load(){try{let x=JSON.parse(localStorage.getItem(SAVE_KEY));if(!x||!x.game||!HEROES[x.game.hero])return false;s=x.game;if(!Array.isArray(s.route)){s.route=buildRoute();s.routeStep=Math.max(0,(s.floor||1)-1)}s.route.forEach(row=>row.nodes.forEach((n,i)=>{n.floor=row.floor;n.lane=Number.isInteger(n.lane)?n.lane:i}));if(!Number.isInteger(s.currentLane)&&s.routeStep>0){let prev=s.route[s.routeStep-1];s.currentLane=prev?.nodes.find(n=>n.done)?.lane??1}activeNode=s.combat&&s.activeNodeId?s.route.flatMap(r=>r.nodes).find(n=>n.id===s.activeNodeId)||null:null;enemy=s.combat&&s.combat.enemy?{...s.combat.enemy}:null;if(s.combat)delete s.combat.enemy;return true}catch(e){return false}}
-function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');$('gameTop').style.display=id==='title'?'none':'flex';document.querySelector('.footer').style.display=id==='title'?'none':'flex';updateTop();window.scrollTo(0,0);if(id==='map'){renderRouteMap();$('mapHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('characterLabel').textContent=HEROES[s.hero].name+' · '+HEROES[s.hero].role}}
+function show(id){document.querySelectorAll('main .screen').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-hidden','true')});const target=$(id);if(!target)throw new Error('Unknown screen: '+id);target.classList.add('active');target.setAttribute('aria-hidden','false');$('gameTop').style.display=id==='title'?'none':'flex';document.querySelector('.footer').style.display=id==='title'?'none':'flex';document.body.dataset.screen=id;updateTop();window.scrollTo({top:0,left:0,behavior:'instant'});if(id==='map'){renderRouteMap();$('mapHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('characterLabel').textContent=HEROES[s.hero].name+' · '+HEROES[s.hero].role}}
 function updateTop(){if(!s)return;$('floorTop').textContent=Math.min(15,(s.routeStep||0)+1);$('goldTop').textContent=s.gold;$('hpTop').textContent=s.hp+'/'+s.maxHp}
 function characterSelect(){selectedHero='knight';$('characterChoices').innerHTML='';Object.keys(HEROES).forEach(id=>{let h=HEROES[id],el=document.createElement('div');el.className='panel choice'+(id===selectedHero?' selected':'');el.innerHTML='<div class="character-art">'+heroArt(id)+'</div><div class="character-name">'+h.name+'</div><div class="muted">'+h.title+'</div><span class="tag">'+h.role+'</span><p>'+h.desc+'</p><p class="muted" style="font-size:12px">'+h.passive+'</p><b class="gold">初始生命 '+h.hp+'</b>';el.onclick=()=>{selectedHero=id;characterSelect()};$('characterChoices').appendChild(el)});$('confirmCharacter').disabled=false;show('characters')}
 function start(){activeNode=null;enemy=null;logLines=[];s=fresh(selectedHero);s.currentLane=null;save();show('map')}
