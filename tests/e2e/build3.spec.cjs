@@ -6,6 +6,7 @@ test('hero selection and enemy types load painterly raster character portraits',
   page.on('pageerror', error => pageErrors.push(error.message));
 
   await page.goto('/');
+  expect(pageErrors).toEqual([]);
   await page.locator('#newRun').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await expect(page.locator('#characterChoices .character-art .character-portrait')).toHaveCount(2);
@@ -490,4 +491,136 @@ test('route progression can complete all 60 floors and the final boss', async ({
     };
   });
   expect(result).toEqual({ routeStep: 60, floor: 61, finalBoss: true, completedNodes: 60 });
+});
+
+
+async function winBattleWithVisibleControls(page) {
+  for (let turn = 0; turn < 14; turn += 1) {
+    await expect(page.locator('#battle')).toHaveClass(/active/);
+    for (let card = 0; card < 6; card += 1) {
+      const playable = page.locator('#hand .card:not(.unplayable)');
+      if (await playable.count() === 0) break;
+      await playable.first().click();
+      await page.waitForTimeout(480);
+      if (await page.locator('#reward.active').count()) return;
+      if (await page.locator('#dead.active').count()) {
+        throw new Error('The player was defeated while using only visible combat controls.');
+      }
+    }
+    if (await page.locator('#reward.active').count()) return;
+    await page.locator('#endTurn').click();
+    await page.waitForTimeout(430);
+    if (await page.locator('#reward.active').count()) return;
+    if (await page.locator('#dead.active').count()) {
+      throw new Error('The player was defeated while using only visible combat controls.');
+    }
+  }
+  throw new Error('Combat did not reach the reward screen within 14 turns.');
+}
+
+test('player completes a real UI journey through combat, camp, treasure, shop, event and reload', async ({ page }) => {
+  test.setTimeout(60000);
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('dialog', dialog => dialog.accept());
+
+  // Keep route generation reproducible while all gameplay actions remain normal UI interactions.
+  await page.addInitScript(() => {
+    const typeRolls = new Map([[4, 0.05], [10, 0.47], [16, 0.2], [22, 0.5], [28, 0.3]]);
+    let index = 0;
+    Math.random = () => typeRolls.get(index++) ?? 0.2;
+  });
+
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await expect(page.locator('#characters')).toHaveClass(/active/);
+  await page.locator('#confirmCharacter').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  await winBattleWithVisibleControls(page);
+  await expect(page.locator('#reward')).toHaveClass(/active/);
+  await page.locator('#skipReward').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+
+  const visited = new Set();
+  let purchasedCard = false;
+  for (let floor = 2; floor <= 12 && !(visited.has('rest') && visited.has('treasure') && visited.has('shop') && visited.has('event')); floor += 1) {
+    const node = page.locator('#routeMap .route-node.available').first();
+    const classes = (await node.getAttribute('class')) || '';
+    await node.click();
+
+    if (classes.includes('rest')) {
+      visited.add('rest');
+      await expect(page.locator('#camp')).toHaveClass(/active/);
+      await page.locator('#campRest').click();
+    } else if (classes.includes('treasure')) {
+      visited.add('treasure');
+      await expect(page.locator('#map')).toHaveClass(/active/);
+    } else if (classes.includes('shop')) {
+      visited.add('shop');
+      await expect(page.locator('#shop')).toHaveClass(/active/);
+      await expect(page.locator('#shopCards .shop-card')).toHaveCount(4);
+      await page.locator('#shopCards .shop-card').first().click();
+      if (visited.has('treasure') && await page.locator('#shopBuySelected').isEnabled()) {
+        await page.locator('#shopBuySelected').click();
+        await expect(page.locator('#shopCards .shop-card').first()).toBeDisabled();
+        purchasedCard = true;
+      }
+      await page.locator('#shopBack').click();
+    } else if (classes.includes('event')) {
+      visited.add('event');
+      await expect(page.locator('#event')).toHaveClass(/active/);
+      await expect(page.locator('#eventChoices .event-choice')).toHaveCount(3);
+      await page.locator('#eventChoices .event-choice:not([disabled])').first().click();
+    } else if (classes.includes('combat') || classes.includes('elite') || classes.includes('boss')) {
+      await expect(page.locator('#battle')).toHaveClass(/active/);
+      await winBattleWithVisibleControls(page);
+      await expect(page.locator('#reward')).toHaveClass(/active/);
+      await page.locator('#skipReward').click();
+    } else {
+      throw new Error('Unexpected route node class: ' + classes);
+    }
+    await expect(page.locator('#map')).toHaveClass(/active/);
+  }
+
+  expect([...visited]).toEqual(expect.arrayContaining(['rest', 'treasure', 'shop', 'event']));
+  expect(purchasedCard).toBe(true);
+
+  await page.reload();
+  await expect(page.locator('#title')).toHaveClass(/active/);
+  await page.locator('#continueRun').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+  expect(pageErrors).toEqual([]);
+});
+
+test('developer card editor creates, edits, persists and deletes a custom card through its UI', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept());
+  await page.goto('/');
+  await page.locator('#openDeveloper').click();
+  await expect(page.locator('#developer')).toHaveClass(/active/);
+
+  await page.locator('#devCardId').fill('qa_custom_card');
+  await page.locator('#devCardName').fill('自动化测试卡');
+  await page.locator('#devCardDesc').fill('通过开发者界面创建的测试卡牌。');
+  await page.locator('#devCost').fill('1');
+  await page.locator('#devDamage').fill('7');
+  await page.locator('#devSaveCard').click();
+  await expect(page.locator('#devStatus')).toContainText('已保存：自动化测试卡');
+  await expect(page.locator('#devCardList button').filter({ hasText: '自动化测试卡' })).toHaveCount(1);
+
+  await page.reload();
+  await page.locator('#openDeveloper').click();
+  await page.locator('#devSearch').fill('qa_custom_card');
+  const customCard = page.locator('#devCardList button').filter({ hasText: '自动化测试卡' });
+  await expect(customCard).toHaveCount(1);
+  await customCard.click();
+  await page.locator('#devCardDesc').fill('已从持久化数据重新载入并完成编辑。');
+  await page.locator('#devSaveCard').click();
+  await expect(page.locator('#devStatus')).toContainText('已保存：自动化测试卡');
+
+  await page.locator('#devDeleteCard').click();
+  await expect(page.locator('#devCardList button').filter({ hasText: '自动化测试卡' })).toHaveCount(0);
+  await expect(page.locator('#devStatus')).toContainText('填写信息后保存新卡牌。');
 });
