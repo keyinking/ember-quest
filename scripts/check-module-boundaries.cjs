@@ -32,9 +32,9 @@ function resolveImport(importer, specifier) {
 const files = walk(sourceRoot);
 for (const file of files) {
   const source = fs.readFileSync(file, 'utf8');
-  const imports = [...source.matchAll(
-    /\b(?:import|export)\s+(?:[\s\S]*?\s+from\s*)?['"]([^'"]+)['"]/g
-  )];
+  const imports = [
+    ...source.matchAll(/\b(?:import|export)\s+(?:[\s\S]*?\s+from\s*)?['"]([^'"]+)['"]/g)
+  ];
   const dependencies = [];
 
   for (const match of imports) {
@@ -79,8 +79,7 @@ const visited = new Set();
 function visit(file, chain = []) {
   if (visiting.has(file)) {
     const cycleStart = chain.indexOf(file);
-    const cycle = [...chain.slice(cycleStart), file]
-      .map(item => path.relative(root, item));
+    const cycle = [...chain.slice(cycleStart), file].map(item => path.relative(root, item));
     violations.push(`Circular dependency: ${cycle.join(' -> ')}`);
     return;
   }
@@ -103,7 +102,5 @@ if (violations.length) {
   }
   process.exitCode = 1;
 } else {
-  console.log(
-    `Module dependency boundaries passed (${files.length} source modules checked).`
-  );
+  console.log(`Module dependency boundaries passed (${files.length} source modules checked).`);
 }
