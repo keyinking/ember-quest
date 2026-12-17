@@ -88,6 +88,7 @@ test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', 
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
+  console.log('Route RNG sample', await page.evaluate(() => window.__routeRngValues.slice(0, 70)));
 
   // Floor one is guaranteed to be a combat node.
   await page.locator('#routeMap .route-node.available').first().click();
@@ -529,7 +530,8 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   await page.addInitScript(() => {
     const sequence = [0.2, 0.2, 0.2, 0.2, 0.05, 0.2, 0.2, 0.2, 0.47, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.5, 0.2, 0.2, 0.2, 0.3];
     let index = 0;
-    Math.random = () => { const call = index++; const value = sequence[call] ?? 0.2; if (call < 80) console.log('Route RNG', call, value); return value; };
+    window.__routeRngValues = [];
+    Math.random = () => { const call = index++; const value = sequence[call] ?? 0.2; window.__routeRngValues.push(value); return value; };
   });
 
   await page.goto('/');
