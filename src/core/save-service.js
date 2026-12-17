@@ -80,6 +80,11 @@ export function createSaveService({
 
   function save() {
     const state = getState();
+    if (!state) return false;
+
+    state.activeNodeId = getActiveNode()?.id || state.activeNodeId || null;
+    const enemy = getEnemy();
+    if (state.combat && enemy) state.combat.enemy = { ...enemy };
     if (!isValidGameState(state)) {
       onSaveError?.('invalid-state');
       return false;
@@ -87,9 +92,6 @@ export function createSaveService({
 
     try {
       const targetStorage = storage || window.localStorage;
-      state.activeNodeId = getActiveNode()?.id || state.activeNodeId || null;
-      const enemy = getEnemy();
-      if (state.combat && enemy) state.combat.enemy = { ...enemy };
       targetStorage.setItem(saveKey, JSON.stringify({ version: 2, game: state }));
       refreshTitleMenu();
       return true;
