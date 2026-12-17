@@ -294,7 +294,7 @@ $('confirmCharacter').onclick=start;
 $('continueRun').onclick=()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){logLines=[];show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')};
 $('saveBtn').onclick=()=>{if(s){save();alert('存档已保存到当前浏览器。')}else alert('当前没有进行中的远征。')};
 $('loadBtn').onclick=()=>{if(load()){show('map');alert('存档读取成功。')}else alert('没有找到有效存档。')};
-$('deckNode').onclick=deckView;$('endTurn').onclick=endTurn;$('campBack').onclick=()=>show('map');$('campRest').onclick=()=>{let n=Math.ceil(s.maxHp*.3);s.hp=Math.min(s.maxHp,s.hp+n);finishRouteNode()};$('campForge').onclick=showForgeChoices;$('shopBack').onclick=()=>finishRouteNode();$('fleeBtn').onclick=()=>{if(confirm('确定撤退？本次战斗不会获得奖励。')){s.combat=null;save();show('map')}};
+$('deckNode').onclick=deckView;$('endTurn').onclick=endTurn;$('campBack').onclick=()=>finishRouteNode();$('campRest').onclick=()=>{let n=Math.ceil(s.maxHp*.3);s.hp=Math.min(s.maxHp,s.hp+n);finishRouteNode()};$('campForge').onclick=showForgeChoices;$('shopBack').onclick=()=>finishRouteNode();$('fleeBtn').onclick=()=>{if(confirm('确定撤退？本次战斗不会获得奖励。')){s.combat=null;save();show('map')}};
 $('skipReward').onclick=()=>finishRouteNode();$('backMap').onclick=()=>show('map');$('restart').onclick=()=>characterSelect();$('toTitle').onclick=()=>show('title');
 refreshTitleMenu();window.addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 </script></body></html>
