@@ -192,58 +192,10 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 <section id="deck" class="screen"><div class="panel"><div class="battle-head"><h2 class="section-title">远征牌组</h2><button id="backMap">返回地图</button></div><div id="deckList" class="grid"></div></div></section>
 <section id="dead" class="screen"><div class="hero"><div style="font-size:60px">🕯️</div><h1 style="font-size:42px">远征终结</h1><p>火焰熄灭了，但传说仍会继续。</p><p id="deathStats"></p><div class="actions"><button id="restart">重新开始</button><button id="toTitle">返回主菜单</button></div></div></section>
 </main><div class="footer"><span>EMBER QUEST · Build 3.0</span><span>存档仅保存在当前浏览器中</span></div></div>
+<script src="./src/data/game-data.js"></script>
 <script>
 const $=id=>document.getElementById(id),SAVE_KEY='emberQuestSave_v2';
-const CARD={
-strike:{name:'灼热斩击',cost:1,type:'攻击',desc:'造成 8 点伤害。',damage:8,art:'sword'},
-heavy:{name:'破城重击',cost:2,type:'攻击',desc:'造成 17 点伤害。',damage:17,art:'hammer'},
-guard:{name:'余烬护盾',cost:1,type:'技能',desc:'获得 9 点格挡。',block:9,art:'shield'},
-focus:{name:'凝神',cost:0,type:'技能',desc:'抽 1 张牌。',draw:1,art:'eye'},
-flame:{name:'火球术',cost:2,type:'法术',desc:'造成 14 点伤害。',damage:14,art:'fireball'},
-drain:{name:'汲取生命',cost:1,type:'法术',desc:'造成 6 点伤害，恢复 4 点生命。',damage:6,heal:4,art:'soul'},
-sweep:{name:'烈焰横扫',cost:2,type:'攻击',desc:'造成 11 点伤害并获得 5 点格挡。',damage:11,block:5,art:'slash'},
-iron:{name:'钢铁意志',cost:1,type:'技能',desc:'获得 7 点格挡，抽 1 张牌。',block:7,draw:1,art:'rune'},
-spark:{name:'余烬飞弹',cost:0,type:'法术',desc:'造成 5 点伤害。',damage:5,art:'spark',rarity:'common'},
-meteor:{name:'陨星坠落',cost:2,type:'法术',desc:'造成 22 点伤害。',damage:22,art:'fireball',rarity:'rare'},
-phoenix:{name:'凤凰涅槃',cost:3,type:'法术',desc:'造成 18 点伤害，恢复 12 点生命。',damage:18,heal:12,art:'soul',rarity:'epic'},
-worldfire:{name:'世界余烬',cost:3,type:'法术',desc:'造成 30 点伤害。',damage:30,art:'fireball',rarity:'legendary'},
-riposte:{name:'精准反击',cost:1,type:'攻击',desc:'造成 10 点伤害，获得 8 点格挡。',damage:10,block:8,art:'slash',rarity:'rare'},
-ward:{name:'星界壁垒',cost:2,type:'技能',desc:'获得 17 点格挡。',block:17,art:'shield',rarity:'rare'},
-soulstorm:{name:'灵魂风暴',cost:2,type:'法术',desc:'造成 12 点伤害，抽 2 张牌。',damage:12,draw:2,art:'spark',rarity:'epic'},
-ashnova:{name:'灰烬新星',cost:1,type:'法术',desc:'造成 9 点伤害，抽 1 张牌。',damage:9,draw:1,art:'fireball',rarity:'rare'},
-strikePlus:{name:'灼热斩击+',cost:1,type:'攻击',desc:'造成 12 点伤害。',damage:12,art:'sword',rarity:'common',upgraded:true,base:'strike'},
-guardPlus:{name:'余烬护盾+',cost:1,type:'技能',desc:'获得 13 点格挡。',block:13,art:'shield',rarity:'common',upgraded:true,base:'guard'},
-heavyPlus:{name:'破城重击+',cost:2,type:'攻击',desc:'造成 23 点伤害。',damage:23,art:'hammer',rarity:'common',upgraded:true,base:'heavy'},
-flamePlus:{name:'火球术+',cost:2,type:'法术',desc:'造成 19 点伤害。',damage:19,art:'fireball',rarity:'common',upgraded:true,base:'flame'},
-
-};
-const EXTRA_CARDS={
-quickSlash:{name:'迅捷斩',cost:0,type:'攻击',desc:'造成 5 点伤害。',damage:5,art:'slash',rarity:'common'},shieldBash:{name:'盾击',cost:2,type:'攻击',desc:'造成 8 点伤害，获得 8 点格挡。',damage:8,block:8,art:'shield',rarity:'common'},battleTrance:{name:'战斗冥想',cost:1,type:'技能',desc:'抽 2 张牌。',draw:2,art:'eye',rarity:'uncommon'},crushingBlow:{name:'碎甲重击',cost:2,type:'攻击',desc:'造成 18 点伤害。',damage:18,art:'hammer',rarity:'uncommon'},fortify:{name:'坚壁',cost:1,type:'技能',desc:'获得 12 点格挡。',block:12,art:'shield',rarity:'common'},lastStand:{name:'背水一战',cost:3,type:'攻击',desc:'造成 28 点伤害。',damage:28,art:'sword',rarity:'rare'},doubleEdge:{name:'双刃斩',cost:1,type:'攻击',desc:'造成 7 点伤害，抽 1 张牌。',damage:7,draw:1,art:'slash',rarity:'uncommon'},emberJab:{name:'余烬刺击',cost:1,type:'法术',desc:'造成 8 点伤害。',damage:8,art:'spark',rarity:'common'},flare:{name:'炽焰',cost:1,type:'法术',desc:'造成 11 点伤害。',damage:11,art:'fireball',rarity:'uncommon'},inferno:{name:'炼狱',cost:2,type:'法术',desc:'造成 19 点伤害。',damage:19,art:'fireball',rarity:'rare'},soulSiphon:{name:'摄魂',cost:1,type:'法术',desc:'造成 5 点伤害，恢复 5 点生命。',damage:5,heal:5,art:'soul',rarity:'uncommon'},cinderRain:{name:'烬雨',cost:2,type:'法术',desc:'造成 16 点伤害。',damage:16,art:'spark',rarity:'uncommon'},arcaneGuard:{name:'奥术屏障',cost:1,type:'技能',desc:'获得 8 点格挡，抽 1 张牌。',block:8,draw:1,art:'rune',rarity:'uncommon'},meditate:{name:'静心',cost:0,type:'技能',desc:'抽 1 张牌。',draw:1,art:'eye',rarity:'common'},healingLight:{name:'治愈之光',cost:2,type:'技能',desc:'恢复 10 点生命。',heal:10,art:'soul',rarity:'uncommon'},guardianOath:{name:'守护誓约',cost:2,type:'技能',desc:'获得 18 点格挡。',block:18,art:'shield',rarity:'rare'},starfall:{name:'星陨',cost:2,type:'法术',desc:'造成 16 点伤害，抽 1 张牌。',damage:16,draw:1,art:'spark',rarity:'rare'},soulFlame:{name:'灵魂之火',cost:1,type:'法术',desc:'造成 9 点伤害，恢复 3 点生命。',damage:9,heal:3,art:'soul',rarity:'uncommon'},execution:{name:'处决',cost:3,type:'攻击',desc:'造成 32 点伤害。',damage:32,art:'hammer',rarity:'rare'},emberShield:{name:'灰烬壁垒',cost:2,type:'技能',desc:'获得 15 点格挡，恢复 3 点生命。',block:15,heal:3,art:'shield',rarity:'rare'},quickStudy:{name:'快速研习',cost:1,type:'技能',desc:'抽 3 张牌。',draw:3,art:'eye',rarity:'rare'},flameWave:{name:'烈焰波',cost:2,type:'法术',desc:'造成 14 点伤害并获得 6 点格挡。',damage:14,block:6,art:'fireball',rarity:'uncommon'},vitalStrike:{name:'汲命斩',cost:2,type:'攻击',desc:'造成 13 点伤害，恢复 6 点生命。',damage:13,heal:6,art:'sword',rarity:'rare'},runeArmor:{name:'符文铠甲',cost:1,type:'技能',desc:'获得 10 点格挡。',block:10,art:'rune',rarity:'uncommon'}
-};Object.keys(CARD).forEach(id=>{let r=CARD[id].rarity||'common';CARD[id].rarity=({epic:'rare',legendary:'rare',rare:'uncommon'})[r]||r});Object.assign(CARD,EXTRA_CARDS);Object.assign(CARD,{
-battleFervor:{name:'战意沸腾',cost:1,type:'技能',desc:'本场战斗获得 2 点力量。',strength:2,art:'hammer',rarity:'uncommon',archetype:'力量'},
-emberBrand:{name:'余烬烙印',cost:1,type:'法术',desc:'造成 6 点伤害，施加 5 点灼烧。',damage:6,burn:5,art:'fireball',rarity:'uncommon',archetype:'灼烧'},
-cinderTrap:{name:'灰烬陷阱',cost:2,type:'法术',desc:'施加 9 点灼烧。',burn:9,art:'spark',rarity:'rare',archetype:'灼烧'},
-infernalBrand:{name:'炼狱烙印',cost:2,type:'法术',desc:'造成 10 点伤害，施加 7 点灼烧。',damage:10,burn:7,art:'fireball',rarity:'rare',archetype:'灼烧'},
-exposeWeakness:{name:'破绽洞察',cost:1,type:'技能',desc:'使敌人易伤 2 回合，抽 1 张牌。',vulnerable:2,draw:1,art:'eye',rarity:'uncommon',archetype:'易伤'},
-riposteGuard:{name:'荆棘架势',cost:1,type:'技能',desc:'获得 10 点格挡，本回合受到攻击时反弹 5 点伤害。',block:10,counter:5,art:'shield',rarity:'uncommon',archetype:'格挡反击'},
-battleRhythm:{name:'战斗节奏',cost:1,type:'技能',desc:'获得 1 点力量，抽 1 张牌。',strength:1,draw:1,art:'rune',rarity:'rare',archetype:'力量/过牌'},
-soulHarvest:{name:'灵魂收割',cost:2,type:'法术',desc:'造成 12 点伤害，恢复 5 点生命。',damage:12,heal:5,art:'soul',rarity:'rare',archetype:'法术续航'},
-flameCyclone:{name:'焰流循环',cost:1,type:'法术',desc:'造成 7 点伤害，抽 2 张牌。',damage:7,draw:2,art:'spark',rarity:'rare',archetype:'抽牌循环'},
-ashenBulwark:{name:'余烬壁垒',cost:2,type:'技能',desc:'获得 20 点格挡。',block:20,art:'shield',rarity:'rare',archetype:'格挡'},
-overwhelmingForce:{name:'势不可挡',cost:3,type:'攻击',desc:'造成 24 点伤害；每点力量额外增加 3 点伤害。',damage:24,strengthMultiplier:3,art:'hammer',rarity:'rare',archetype:'力量'},
-phoenixSpark:{name:'凤凰火种',cost:0,type:'法术',desc:'造成 4 点伤害，施加 3 点灼烧。',damage:4,burn:3,art:'fireball',rarity:'uncommon',archetype:'灼烧'},
-quickInsight:{name:'瞬息洞察',cost:0,type:'技能',desc:'抽 2 张牌。',draw:2,art:'eye',rarity:'uncommon',archetype:'抽牌循环'}
-});const BASE_CARD_DATA=JSON.parse(JSON.stringify(CARD));
-const HEROES={
-knight:{name:'灰烬骑士',title:'不屈的守誓者',role:'近战 · 格挡 · 重击',hp:72,icon:'knight',desc:'以古老誓约守护残存的火种。擅长格挡、蓄势与高额单体伤害。',deck:['strike','strike','strike','strike','guard','guard','guard','heavy','iron','sweep'],passive:'坚守：每场战斗首次获得格挡时，额外获得 2 点格挡。'},
-witch:{name:'焰语巫女',title:'灰烬的引路人',role:'法术 · 抽牌 · 灼烧',hp:54,icon:'witch',desc:'聆听余烬深处的低语，将火焰与灵魂化为武器。擅长法术连击与灵活过牌。',deck:['strike','strike','guard','focus','focus','flame','flame','drain','spark','spark'],passive:'余烬共鸣：每回合第一张法术牌造成伤害时，额外造成 2 点伤害。'}
-};
-const ENEMIES=[
-{name:'腐化树妖',hp:38,damage:7,kind:'tree',desc:'盘根错节的古树吞噬了森林的生机。'},
-{name:'灰烬狼',hp:32,damage:8,kind:'wolf',desc:'在火山灰中追逐猎物的凶兽。'},
-{name:'墓穴骑士',hp:48,damage:9,kind:'knight',desc:'沉睡王朝的铠甲中只剩执念。'},
-{name:'深渊术士',hp:42,damage:6,kind:'warlock',desc:'以禁忌咒文操纵黑焰。'}
-];
+const { CARD, BASE_CARD_DATA, HEROES, ENEMIES } = window.EmberQuestData;
 function svgArt(kind){
 const start='<svg viewBox="0 0 220 190" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#a75d55"/><stop offset="1" stop-color="#211827"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffcf85" stop-opacity=".9"/><stop offset="1" stop-color="#e45c43" stop-opacity="0"/></radialGradient></defs>';
 const end='</svg>';

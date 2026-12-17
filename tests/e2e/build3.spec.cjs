@@ -162,3 +162,18 @@ test('combat exposes tactical energy and inspectable draw/discard piles; block e
   }));
   expect(state).toEqual({ block: 0, turn: 2, energy: 3, hand: 5 });
 });
+
+
+test('game content data loads from the dedicated data module', async ({ page }) => {
+  await page.goto('/');
+  const data = await page.evaluate(() => ({
+    cardCount: Object.keys(window.EmberQuestData.CARD).length,
+    heroIds: Object.keys(window.EmberQuestData.HEROES).sort(),
+    enemyCount: window.EmberQuestData.ENEMIES.length,
+    baseCardCount: Object.keys(window.EmberQuestData.BASE_CARD_DATA).length
+  }));
+  expect(data.cardCount).toBeGreaterThan(20);
+  expect(data.baseCardCount).toBeGreaterThan(20);
+  expect(data.heroIds).toEqual(['knight', 'witch']);
+  expect(data.enemyCount).toBeGreaterThanOrEqual(4);
+});
