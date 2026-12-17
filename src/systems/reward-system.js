@@ -94,3 +94,4 @@ export function createRewardSystem({ cards, relics, potions, random = Math.rando
   }
   return Object.freeze({ rollRewardCards, grantRelic, grantPotion, addRandomCard, applyVictoryRewards, createShopStock, purchaseCard, purchaseService, removeCard, rest, forgeable, upgradeCard });
 }
+export { createRewardSystem };
