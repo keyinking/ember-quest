@@ -53,6 +53,7 @@ async function chooseBestPlayableCard(page) {
     };
     return {
       index,
+      name: element.querySelector('.card-title')?.textContent || '',
       cost: Number(element.querySelector('.card-cost')?.textContent || 0),
       damage: amount(/造成\s*(\d+)\s*点伤害/),
       block: amount(/获得\s*(\d+)\s*点格挡/),
@@ -117,8 +118,14 @@ async function chooseBestPlayableCard(page) {
   const selected = cards
     .filter((card, index) => bestMask & (1 << index))
     .sort((a, b) => a.cost - b.cost || b.damage - a.damage);
+  console.log('[journey] card plan: ' + JSON.stringify({
+    hp: state.playerHp,
+    enemyHp: state.enemyHp,
+    energy: state.energy,
+    cards: selected.map(card => ({ name: card.name, cost: card.cost, damage: card.damage, block: card.block, heal: card.heal }))
+  }));
   await playable.nth(selected[0].index).click();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(450);
   return true;
 }
 
@@ -166,6 +173,14 @@ async function useVisiblePotions(page) {
     }).filter(choice => choice.priority > 0).sort((a, b) => b.priority - a.priority);
 
     if (!choices.length) return;
+    console.log('[journey] use potion: ' + JSON.stringify({
+      type: choices[0].type,
+      floor: state.floor,
+      hp: state.hp,
+      maxHp: state.maxHp,
+      incoming: state.incoming,
+      remaining: state.potions.map(potion => potion.text)
+    }));
     await page.locator('#potionInventory .potion-chip').nth(choices[0].index).click();
     usedTypes.add(choices[0].type);
     if (await page.locator('#reward.active').count()) return;
