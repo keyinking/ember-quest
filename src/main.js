@@ -87,6 +87,7 @@ const combatController = createCombatController({
  save,
  finishRouteNode
 });
+const beginBattle=()=>combatController.beginBattle();
 const usePotion=index=>combatController.usePotion(index);
 const playCard=index=>combatController.playCard(index);
 const renderBattle=()=>combatController.renderBattle();
