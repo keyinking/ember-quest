@@ -16,7 +16,7 @@ function extractFunction(source, declaration) {
     const ch = source[i];
     if (quote) {
       if (escaped) escaped = false;
-      else if (ch === '\\\\') escaped = true;
+      else if (ch === '\\') escaped = true;
       else if (ch === quote) quote = null;
       continue;
     }
@@ -68,11 +68,19 @@ test('every route node is reachable and every edge advances exactly one floor', 
       for (let floor = base; floor < base + 15; floor++) {
         const row = route[floor];
         for (const node of row.nodes) {
+          assert.ok(reachable.has(node.id), `Unreachable node ${node.id}`);
           for (const targetId of node.links || []) {
             const target = route.flatMap(r => r.nodes).find(candidate => candidate.id === targetId);
             assert.ok(target, `Missing link target ${targetId}`);
             assert.equal(target.floor, node.floor + 1, 'Map edges must only connect adjacent floors');
             reachable.add(targetId);
+          }
+        }
+      }
+      if (act < 3) {
+        const boss = route[base + 14].nodes[0];
+        assert.deepEqual([...boss.links].sort(), route[base + 15].nodes.map(node => node.id).sort(), 'Act boss must unlock every next-act start');
+      }
           }
         }
         for (const node of row.nodes) {
@@ -115,7 +123,7 @@ test('player decks only reference defined card ids', () => {
   const cardStart = game.indexOf('const CARD=');
   const cardBlock = game.slice(cardStart, heroStart);
   const heroBlock = game.slice(heroStart, enemyStart);
-  const defined = new Set([...cardBlock.matchAll(/^([A-Za-z_$][\\w$]*):\\{/gm)].map(match => match[1]));
+  const defined = new Set([...cardBlock.matchAll(/^([A-Za-z_$][\w$]*):\{/gm)].map(match => match[1]));
   const decks = [...heroBlock.matchAll(/deck:\[([^\]]+)\]/g)];
   assert.equal(decks.length, 2);
   for (const deckMatch of decks) {
