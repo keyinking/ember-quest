@@ -106,7 +106,8 @@ function buildRoute(){
    if(local>1){
     const valid=combinations.filter(next=>next.every((lane,index)=>Math.abs(lane-lanes[index])<=1));
     const candidates=valid.filter(next=>next.some((lane,index)=>lane!==lanes[index]));
-    lanes=(candidates.length&&Math.random()<.78?candidates:valid)[Math.floor(Math.random()*(candidates.length&&Math.random()<.78?candidates:valid).length)]||lanes;
+    const options=candidates.length&&Math.random()<.78?candidates:valid;
+    lanes=options[Math.floor(Math.random()*options.length)]||lanes;
    }
    const row=route[base+local-1];
    lanes.forEach((lane,index)=>{
