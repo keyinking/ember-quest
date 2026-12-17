@@ -258,7 +258,6 @@ async function completeVisibleRouteNode(page) {
       if (/支付\s*\d+\s*金币/.test(text)) score -= 12;
       return score;
     }), potionCount);
-    }), potionCount);
     const bestIndex = scores.indexOf(Math.max(...scores));
     await choices.nth(bestIndex).click();
   } else if (!nodeClass.includes('treasure')) {
