@@ -14,6 +14,12 @@ assert.doesNotMatch(html, /<style[\s>]/i, 'No inline/nested style blocks are all
 assert.doesNotMatch(html, /<script(?![^>]*src=)[^>]*>/i, 'No inline scripts are allowed in the shell');
 assert.match(html, /Content-Security-Policy/, 'A content security policy must be present');
 assert.match(html, /assets\/ember-quest\.svg/, 'A project favicon must be referenced');
+
+assert.match(html, /id="settings"/, 'A dedicated settings screen must exist');
+assert.match(js, /function playSfx\(/, 'Procedural sound feedback must exist');
+assert.match(js, /function bindSettings\(/, 'Settings controls must be wired');
+assert.match(js, /SETTINGS_KEY='emberQuestSettings_v1'/, 'Settings must have an independent persistence key');
+
 assert.match(css, /prefers-reduced-motion/, 'Motion preferences must be respected');
 assert.match(css, /\.card\.playing/, 'Card launch feedback must exist');
 assert.match(js, /function resolveEndTurn\(\)\{let c=s\.combat;if\(!c\|\|!enemy\)/, 'Enemy turn resolver must not reject its own animation lock');
