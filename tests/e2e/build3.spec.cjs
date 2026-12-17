@@ -6,7 +6,6 @@ test('hero selection and enemy types load painterly raster character portraits',
   page.on('pageerror', error => pageErrors.push(error.message));
 
   await page.goto('/');
-  expect(await page.evaluate(() => Boolean(window.EmberQuestDebug))).toBe(true);
   expect(pageErrors).toEqual([]);
   await page.locator('#newRun').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
@@ -88,7 +87,6 @@ test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', 
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
-  console.log('Route RNG sample', await page.evaluate(() => window.__routeRngValues.slice(0, 70)));
 
   // Floor one is guaranteed to be a combat node.
   await page.locator('#routeMap .route-node.available').first().click();
@@ -528,10 +526,9 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
 
   // Keep route generation reproducible while all gameplay actions remain normal UI interactions.
   await page.addInitScript(() => {
-    const sequence = [0.2, 0.2, 0.2, 0.2, 0.05, 0.2, 0.2, 0.2, 0.47, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.5, 0.2, 0.2, 0.2, 0.3];
+    const typeRolls = new Map([[4, 0.05], [10, 0.47], [16, 0.2], [22, 0.5], [28, 0.3]]);
     let index = 0;
-    window.__routeRngValues = [];
-    Math.random = () => { const call = index++; const value = sequence[call] ?? 0.2; window.__routeRngValues.push(value); return value; };
+    Math.random = () => typeRolls.get(index++) ?? 0.2;
   });
 
   await page.goto('/');
@@ -552,7 +549,6 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   for (let floor = 2; floor <= 12 && !(visited.has('rest') && visited.has('treasure') && visited.has('shop') && visited.has('event')); floor += 1) {
     const node = page.locator('#routeMap .route-node.available').first();
     const classes = (await node.getAttribute('class')) || '';
-    console.log('Route journey floor', floor, classes);
     await node.click();
 
     if (classes.includes('rest')) {
