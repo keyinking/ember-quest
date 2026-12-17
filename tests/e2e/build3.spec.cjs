@@ -193,3 +193,42 @@ test('save service persists and restores the active run without changing the sav
   const after = await page.evaluate(() => ({ hp: s.hp, hasSave: hasSave() }));
   expect(after).toEqual({ hp: 1, hasSave: true });
 });
+
+
+test('route system generates connected four-act progress and enforces node completion', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const { buildRoute, canSelectNode, completeNode } = window.EmberQuestRoute;
+    const route = buildRoute({ random: () => 0.5 });
+    const bossFloors = route.filter(row => row.nodes.some(node => node.type === 'boss')).map(row => row.floor);
+    const linksStayOnNextFloor = route.slice(0, -1).every(row =>
+      row.nodes.every(node => node.links.every(id =>
+        route[row.floor].nodes.some(next => next.id === id)
+      ))
+    );
+    const state = { route, routeStep: 0, floor: 1 };
+    const first = route[0].nodes[0];
+    const allowedBefore = canSelectNode(state, first);
+    const progress = completeNode(state, first);
+    return {
+      floors: route.length,
+      bossFloors,
+      linksStayOnNextFloor,
+      allowedBefore,
+      completed: first.done,
+      routeStep: state.routeStep,
+      floor: state.floor,
+      finalBossAtActFour: progress.finalBoss
+    };
+  });
+  expect(result).toEqual({
+    floors: 60,
+    bossFloors: [15, 30, 45, 60],
+    linksStayOnNextFloor: true,
+    allowedBefore: true,
+    completed: true,
+    routeStep: 1,
+    floor: 2,
+    finalBossAtActFour: false
+  });
+});
