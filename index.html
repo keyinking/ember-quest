@@ -33,6 +33,16 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 .footer{width:min(1240px,100%);margin:0 auto;flex:none}
 @media(max-width:650px){#app{padding:0 10px}.screen{min-height:calc(100svh - 64px)}#battle .hand{min-height:215px}.footer{font-size:10px}}
 
+
+.rarity{display:inline-block;border-radius:12px;padding:2px 8px;font-size:10px;font-weight:700;letter-spacing:1px;border:1px solid currentColor}
+.rarity-common{color:#e8e5e2}.rarity-rare{color:#79b9ee}.rarity-epic{color:#c69aff}.rarity-legendary{color:#f1c65f;text-shadow:0 0 10px #d89c3d55}
+.card.rarity-rare,.reward-card.rarity-rare,.shop-card.rarity-rare{border-color:#579bd2;box-shadow:0 0 15px #4b9ad322}
+.card.rarity-epic,.reward-card.rarity-epic,.shop-card.rarity-epic{border-color:#a47bd2;box-shadow:0 0 17px #a47bd233}
+.card.rarity-legendary,.reward-card.rarity-legendary,.shop-card.rarity-legendary{border:2px solid #d9ad55;box-shadow:0 0 22px #d9ad5555,inset 0 0 18px #d9ad5518}
+.shop-card{cursor:pointer;min-height:240px;text-align:center;padding:12px;position:relative}
+.shop-card.selected{outline:2px solid var(--gold);background:#443343}
+.shop-card .price{color:var(--gold);font-weight:bold}
+.reward-card{cursor:pointer}
 </style></head><body><div id="app">
 <header class="top" id="gameTop"><div class="brand">EMBER QUEST <small style="font-size:11px;color:#b6a4b0;letter-spacing:1px">余烬远征</small></div><div class="stats"><div class="stat">层数 <b id="floorTop">1</b></div><div class="stat">金币 <b id="goldTop">0</b></div><div class="stat">生命 <b id="hpTop">60/60</b></div></div><div><button id="saveBtn">保存</button> <button id="loadBtn">读取</button></div></header>
 <main>
@@ -49,6 +59,8 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 <div class="battle-scene" id="battleScene"><svg class="scene-bg" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="battleSky" x2="0" y2="1"><stop stop-color="#4a3446"/><stop offset=".65" stop-color="#2a202e"/><stop offset="1" stop-color="#100e17"/></linearGradient></defs><rect width="1000" height="360" fill="url(#battleSky)"/><circle cx="500" cy="120" r="105" fill="#c77b61" opacity=".15"/><path d="M0 235 120 100l95 130 115-155 125 165 120-145 120 135 95-110 210 135v125H0Z" fill="#211b29"/><path d="M0 285 190 205l125 55 155-70 135 90 150-65 245 80v65H0Z" fill="#15121c"/><g fill="#e39a65" opacity=".45"><circle cx="140" cy="180" r="3"/><circle cx="820" cy="165" r="3"/><circle cx="720" cy="225" r="2"/><circle cx="300" cy="210" r="2"/></g></svg><div class="scene-vignette"></div><div class="combatants"><div class="fighter player"><div id="playerArt" class="fighter-art"></div><div class="fighter-name" id="playerName">远征者</div><div id="playerHp"></div><div class="health"><span id="playerBar"></span></div><div class="block" id="playerBlock"></div><div class="muted" id="playerStatus"></div></div><div class="fighter enemy" id="enemyFighter"><div id="enemyArt" class="fighter-art"></div><div class="fighter-name" id="enemyTitle">腐化树妖</div><div id="enemyHp"></div><div class="health"><span id="enemyBar"></span></div><div class="block" id="enemyBlock"></div><div class="intent" id="intent"></div><div class="muted" id="enemyStatus"></div></div></div></div>
 <div class="panel hand-wrap"><div class="battle-head"><h3 class="section-title" style="margin:0">你的手牌</h3><span class="muted">点击卡牌使用 · 结束回合后敌人行动</span></div><div id="hand" class="hand"></div><div class="combat-footer"><div>抽牌堆 <b id="drawCount">0</b> · 弃牌堆 <b id="discardCount">0</b></div><button id="endTurn">结束回合</button></div><div id="battleLog" class="log"></div></div></section>
 <section id="reward" class="screen"><div class="panel"><h2 class="section-title">战斗胜利</h2><p id="rewardText">你战胜了敌人。</p><div class="grid" id="rewardCards"></div><div class="actions"><button id="skipReward">跳过奖励</button></div></div></section>
+<section id="camp" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">营火休整</h2><p class="muted">选择恢复生命，或从牌组中选择一张牌进行锻造。</p></div><button id="campBack">返回地图</button></div><div class="grid"><div class="panel choice"><h3 class="gold">休息</h3><p>恢复最大生命值的 30%。</p><button id="campRest">休息</button></div><div class="panel choice"><h3 class="gold">锻造</h3><p>选择一张可升级的卡牌，提升它的效果。</p><button id="campForge">选择卡牌锻造</button></div></div><div id="forgeChoices" class="grid" style="margin-top:18px"></div></div></section>
+<section id="shop" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">流浪商店</h2><p class="muted">先挑选商品，再确认购买。金币只会在确认后扣除。</p><b class="gold" id="shopGold">金币：0</b></div><button id="shopBack">离开商店</button></div><h3 class="gold">卡牌货架</h3><div id="shopCards" class="grid"></div><h3 class="gold" style="margin-top:22px">补给与服务</h3><div id="shopServices" class="grid"></div></div></section>
 <section id="deck" class="screen"><div class="panel"><div class="battle-head"><h2 class="section-title">远征牌组</h2><button id="backMap">返回地图</button></div><div id="deckList" class="grid"></div></div></section>
 <section id="dead" class="screen"><div class="hero"><div style="font-size:60px">🕯️</div><h1 style="font-size:42px">远征终结</h1><p>火焰熄灭了，但传说仍会继续。</p><p id="deathStats"></p><div class="actions"><button id="restart">重新开始</button><button id="toTitle">返回主菜单</button></div></div></section>
 </main><div class="footer"><span>EMBER QUEST · Build 2.0</span><span>存档仅保存在当前浏览器中</span></div></div>
@@ -63,7 +75,19 @@ flame:{name:'火球术',cost:2,type:'法术',desc:'造成 14 点伤害。',damag
 drain:{name:'汲取生命',cost:1,type:'法术',desc:'造成 6 点伤害，恢复 4 点生命。',damage:6,heal:4,art:'soul'},
 sweep:{name:'烈焰横扫',cost:2,type:'攻击',desc:'造成 11 点伤害并获得 5 点格挡。',damage:11,block:5,art:'slash'},
 iron:{name:'钢铁意志',cost:1,type:'技能',desc:'获得 7 点格挡，抽 1 张牌。',block:7,draw:1,art:'rune'},
-spark:{name:'余烬飞弹',cost:0,type:'法术',desc:'造成 5 点伤害。',damage:5,art:'spark'},
+spark:{name:'余烬飞弹',cost:0,type:'法术',desc:'造成 5 点伤害。',damage:5,art:'spark',rarity:'common'},
+meteor:{name:'陨星坠落',cost:2,type:'法术',desc:'造成 22 点伤害。',damage:22,art:'fireball',rarity:'rare'},
+phoenix:{name:'凤凰涅槃',cost:3,type:'法术',desc:'造成 18 点伤害，恢复 12 点生命。',damage:18,heal:12,art:'soul',rarity:'epic'},
+worldfire:{name:'世界余烬',cost:3,type:'法术',desc:'造成 30 点伤害。',damage:30,art:'fireball',rarity:'legendary'},
+riposte:{name:'精准反击',cost:1,type:'攻击',desc:'造成 10 点伤害，获得 8 点格挡。',damage:10,block:8,art:'slash',rarity:'rare'},
+ward:{name:'星界壁垒',cost:2,type:'技能',desc:'获得 17 点格挡。',block:17,art:'shield',rarity:'rare'},
+soulstorm:{name:'灵魂风暴',cost:2,type:'法术',desc:'造成 12 点伤害，抽 2 张牌。',damage:12,draw:2,art:'spark',rarity:'epic'},
+ashnova:{name:'灰烬新星',cost:1,type:'法术',desc:'造成 9 点伤害，抽 1 张牌。',damage:9,draw:1,art:'fireball',rarity:'rare'},
+strikePlus:{name:'灼热斩击+',cost:1,type:'攻击',desc:'造成 12 点伤害。',damage:12,art:'sword',rarity:'common',upgraded:true,base:'strike'},
+guardPlus:{name:'余烬护盾+',cost:1,type:'技能',desc:'获得 13 点格挡。',block:13,art:'shield',rarity:'common',upgraded:true,base:'guard'},
+heavyPlus:{name:'破城重击+',cost:2,type:'攻击',desc:'造成 23 点伤害。',damage:23,art:'hammer',rarity:'common',upgraded:true,base:'heavy'},
+flamePlus:{name:'火球术+',cost:2,type:'法术',desc:'造成 19 点伤害。',damage:19,art:'fireball',rarity:'common',upgraded:true,base:'flame'},
+
 };
 const HEROES={
 knight:{name:'灰烬骑士',title:'不屈的守誓者',role:'近战 · 格挡 · 重击',hp:72,icon:'knight',desc:'以古老誓约守护残存的火种。擅长格挡、蓄势与高额单体伤害。',deck:['strike','strike','strike','strike','guard','guard','guard','heavy','iron','sweep'],passive:'坚守：每场战斗首次获得格挡时，额外获得 2 点格挡。'},
@@ -106,7 +130,33 @@ return '<svg viewBox="0 0 220 210">'+heads[kind]+'</svg>';
 }
 let s=null,enemy=null,logLines=[],selectedHero='knight',activeNode=null;
 const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'遭遇荒野怪物，胜利后可获得金币与卡牌。'},elite:{icon:'♜',name:'精英战斗',desc:'强大的精英敌人，危险更高，但奖励也更丰厚。'},rest:{icon:'🔥',name:'营火',desc:'恢复生命，或为下一场恶战做好准备。'},event:{icon:'✦',name:'随机事件',desc:'未知的旅人、遗迹与抉择，可能获得祝福，也可能付出代价。'},shop:{icon:'▣',name:'流浪商店',desc:'花费金币购买补给或强化你的远征牌组。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};
-function buildRoute(){let route=[];for(let floor=1;floor<=15;floor++){if(floor===15){route.push({floor,nodes:[{id:'15-1',floor,lane:1,type:'boss',done:false}]});continue}let nodes=[];for(let lane=0;lane<3;lane++){let type;if(floor===6||floor===11){let eliteLane=floor===6?1:Math.floor(Math.random()*3);type=lane===eliteLane?'elite':(Math.random()<.22?'rest':'combat')}else if(floor===1)type=lane===1?'event':'combat';else{let roll=Math.random();type=roll<.56?'combat':roll<.70?'event':roll<.82?'rest':roll<.94?'shop':'combat'}nodes.push({id:floor+'-'+lane,floor,lane,type,done:false})}route.push({floor,nodes})}return route}
+function buildRoute(){
+ let route=[];
+ for(let floor=1;floor<=15;floor++){
+  if(floor===15){route.push({floor,nodes:[{id:'15-0',floor,lane:1,type:'boss',done:false,links:[]}]});continue}
+  let count=floor===1?3:(Math.random()<.35?4:3),nodes=[];
+  for(let lane=0;lane<count;lane++){
+   let type,roll=Math.random();
+   if(floor===6||floor===11){let eliteLane=floor===6?Math.min(1,count-1):Math.floor(Math.random()*count);type=lane===eliteLane?'elite':roll<.25?'rest':'combat'}
+   else if(floor===1)type=roll<.2?'event':'combat';
+   else type=roll<.49?'combat':roll<.64?'event':roll<.77?'rest':roll<.9?'shop':'combat';
+   nodes.push({id:floor+'-'+lane,floor,lane,type,done:false,links:[]});
+  }
+  route.push({floor,nodes});
+ }
+ for(let floor=1;floor<15;floor++){
+  let here=route[floor-1].nodes,next=route[floor].nodes;
+  here.forEach((node,i)=>{
+   let nearest=next.reduce((best,n)=>Math.abs(n.lane-node.lane)<Math.abs(best.lane-node.lane)?n:best,next[0]);
+   node.links.push(nearest.id);
+   let extra=next.filter(n=>n.id!==nearest.id).sort(()=>Math.random()-.5).slice(0,Math.random()<.7?1:2);
+   extra.forEach(n=>node.links.push(n.id));
+  });
+  next.forEach(n=>{if(!here.some(p=>p.links.includes(n.id))){let source=here[Math.floor(Math.random()*here.length)];source.links.push(n.id)}});
+ }
+ route[13].nodes.forEach(n=>n.links=['15-0']);
+ return route;
+}
 function fresh(hero){let h=HEROES[hero];return {hero:hero,floor:1,routeStep:0,route:buildRoute(),gold:0,hp:h.hp,maxHp:h.hp,deck:[...h.deck],wins:0,combat:null};}
 function save(){if(!s)return;s.activeNodeId=activeNode?.id||s.activeNodeId||null;if(s.combat&&enemy)s.combat.enemy={...enemy};try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:2,game:s}));refreshTitleMenu()}catch(e){$('saveHint').textContent='存档失败：浏览器本地存储空间不足。'}}
 function hasSave(){try{let x=JSON.parse(localStorage.getItem(SAVE_KEY));return !!(x&&x.game&&HEROES[x.game.hero]&&Array.isArray(x.game.deck))}catch(e){return false}}
@@ -121,7 +171,7 @@ function chooseEnemy(){let e=activeNode?.type==='boss'?{name:'灰烬君王',hp:1
 function beginBattle(){chooseEnemy();s.combat={turn:1,energy:3,block:0,draw:shuffle([...s.deck]),discard:[],hand:[],passiveUsed:false,spellUsed:false};logLines=[];drawCards(5);show('battle');renderBattle();log('遭遇 '+enemy.name+'！'+(activeNode?.type==='elite'?'精英敌人拥有更高生命与攻击力。':activeNode?.type==='boss'?'最终守关者现身！':'观察敌人的意图，规划你的出牌顺序。'));save()}
 function drawCards(n){for(let i=0;i<n;i++){if(s.combat.hand.length>=10)break;if(!s.combat.draw.length){s.combat.draw=shuffle(s.combat.discard);s.combat.discard=[];if(!s.combat.draw.length)break}s.combat.hand.push(s.combat.draw.pop())}}
 function log(t){logLines.unshift(t);$('battleLog').innerHTML=logLines.slice(0,5).map(x=>'<div>› '+x+'</div>').join('')}
-function renderBattle(){if(!s||!s.combat||!enemy)return;let c=s.combat,h=HEROES[s.hero];$('enemyName').textContent=enemy.name;$('enemyTitle').textContent=enemy.name;$('enemyArt').innerHTML=enemyArt(enemy.kind);$('playerArt').innerHTML=heroArt(s.hero);$('playerName').textContent=h.name;$('turnNo').textContent=c.turn;$('energy').textContent=c.energy;$('playerHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('playerBar').style.width=(s.hp/s.maxHp*100)+'%';$('playerBlock').textContent=c.block?'格挡 '+c.block:'';$('enemyHp').textContent='生命 '+enemy.hp+'/'+enemy.maxHp;$('enemyBar').style.width=(enemy.hp/enemy.maxHp*100)+'%';$('enemyBlock').textContent=enemy.block?'格挡 '+enemy.block:'';$('intent').textContent='意图：攻击 '+enemy.damage+' 点';$('drawCount').textContent=c.draw.length;$('discardCount').textContent=c.discard.length;$('hand').innerHTML='';c.hand.forEach((id,i)=>{let d=CARD[id],el=document.createElement('div');el.className='card'+(c.energy<d.cost?' unplayable':'');el.innerHTML='<div class="card-art">'+svgArt(d.art)+'</div><div class="card-cost">'+d.cost+'</div><div class="card-title">'+d.name+'</div><p class="card-desc">'+d.desc+'</p><div class="card-type">'+d.type+'</div><div class="card-foil"></div>';el.onclick=()=>playCard(i);$('hand').appendChild(el)});$('endTurn').disabled=false}
+function renderBattle(){if(!s||!s.combat||!enemy)return;let c=s.combat,h=HEROES[s.hero];$('enemyName').textContent=enemy.name;$('enemyTitle').textContent=enemy.name;$('enemyArt').innerHTML=enemyArt(enemy.kind);$('playerArt').innerHTML=heroArt(s.hero);$('playerName').textContent=h.name;$('turnNo').textContent=c.turn;$('energy').textContent=c.energy;$('playerHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('playerBar').style.width=(s.hp/s.maxHp*100)+'%';$('playerBlock').textContent=c.block?'格挡 '+c.block:'';$('enemyHp').textContent='生命 '+enemy.hp+'/'+enemy.maxHp;$('enemyBar').style.width=(enemy.hp/enemy.maxHp*100)+'%';$('enemyBlock').textContent=enemy.block?'格挡 '+enemy.block:'';$('intent').textContent='意图：攻击 '+enemy.damage+' 点';$('drawCount').textContent=c.draw.length;$('discardCount').textContent=c.discard.length;$('hand').innerHTML='';c.hand.forEach((id,i)=>{let d=CARD[id],el=document.createElement('div');el.className='card rarity-'+(d.rarity||'common')+(c.energy<d.cost?' unplayable':'');el.innerHTML=cardMarkup(id)+'<div class="card-foil"></div>';el.onclick=()=>playCard(i);$('hand').appendChild(el)});$('endTurn').disabled=false}
 function effect(text){let el=document.createElement('div');el.className='fx';el.textContent=text;$('battleScene').appendChild(el);setTimeout(()=>el.remove(),800)}
 function damageEnemy(n){let hit=Math.max(0,n-enemy.block);enemy.block=Math.max(0,enemy.block-n);enemy.hp-=hit;log('对 '+enemy.name+' 造成 '+hit+' 点伤害。');$('enemyFighter').classList.remove('shake');void $('enemyFighter').offsetWidth;$('enemyFighter').classList.add('shake');effect('-'+hit)}
 function playCard(i){let c=s.combat,id=c.hand[i],d=CARD[id];if(!d||c.energy<d.cost)return;c.energy-=d.cost;c.hand.splice(i,1);c.discard.push(id);let dmg=d.damage||0;
@@ -132,18 +182,101 @@ if(d.heal){s.hp=Math.min(s.maxHp,s.hp+d.heal);log('恢复 '+d.heal+' 点生命�
 if(d.draw)drawCards(d.draw);
 if(enemy.hp<=0){winBattle();return}renderBattle();save()}
 function endTurn(){let c=s.combat,hit=Math.max(0,enemy.damage-c.block);c.block=Math.max(0,c.block-enemy.damage);s.hp-=hit;log(enemy.name+' 发动攻击，造成 '+hit+' 点伤害。');effect('-'+hit);if(s.hp<=0){save();$('deathStats').textContent='使用 '+HEROES[s.hero].name+' 抵达第 '+s.floor+' 层 · 击败 '+s.wins+' 个敌人';show('dead');return}c.discard.push(...c.hand);c.hand=[];c.turn++;c.energy=3;c.passiveUsed=false;c.spellUsed=false;drawCards(5);renderBattle();save()}
-function winBattle(){s.wins++;s.gold+=activeNode?.type==='elite'?25:activeNode?.type==='boss'?60:10+Math.floor(Math.random()*8);s.combat=null;save();$('rewardText').textContent='击败 '+enemy.name+'！获得金币。'+(activeNode?.type==='boss'?'你已击败本幕守关者！':'选择一张卡牌加入牌组。');let pool=shuffle(s.hero==='knight'?['heavy','guard','sweep','iron','strike']:['flame','drain','spark','focus','sweep']);$('rewardCards').innerHTML='';if(activeNode?.type==='boss'){pool=['heavy','flame','drain']}pool.slice(0,3).forEach(id=>{let d=CARD[id],el=document.createElement('div');el.className='panel choice';el.innerHTML='<div style="max-width:175px;margin:auto">'+svgArt(d.art)+'</div><h3 class="gold">'+d.name+'</h3><p>'+d.desc+'</p><span class="tag">'+d.type+' · 能量 '+d.cost+'</span>';el.onclick=()=>{s.deck.push(id);finishRouteNode()};$('rewardCards').appendChild(el)});if(activeNode?.type==='boss')$('skipReward').textContent='完成远征';else $('skipReward').textContent='跳过奖励';show('reward')}
-function rest(){s.hp=Math.min(s.maxHp,s.hp+18);finishRouteNode()}
-function renderRouteMap(){if(!s.route||!s.route.length)s.route=buildRoute();let step=s.routeStep||0,next=step+1;$('routeProgress').textContent='已完成 '+step+' / 15 层';let bossLeft=Math.max(0,15-step);$('bossDistance').textContent=bossLeft===0?'Boss 已击败':'Boss：还需 '+bossLeft+' 层';let eliteFloors=[6,11].filter(n=>n>step);$('eliteDistance').textContent=eliteFloors.length?'下个精英：第 '+eliteFloors[0]+' 层（还需 '+(eliteFloors[0]-step)+' 层）':'精英战已全部通过';let map=$('routeMap');map.innerHTML='';let mapHeight=15*76,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','route-connector');svg.setAttribute('viewBox','0 0 300 '+mapHeight);svg.setAttribute('preserveAspectRatio','none');for(let floor=1;floor<15;floor++){let row=s.route[floor-1],nextRow=s.route[floor];row.nodes.forEach(a=>nextRow.nodes.forEach(b=>{if(Math.abs(a.lane-b.lane)<=1){let x1=50+a.lane*100,y1=(15-floor)*76+38,x2=50+b.lane*100,y2=(14-floor)*76+38,line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);line.setAttribute('stroke','#9a7b8d');line.setAttribute('stroke-width','1.6');line.setAttribute('opacity',floor<=step?.22:.55);svg.appendChild(line)}}))}map.appendChild(svg);for(let floor=15;floor>=1;floor--){let row=s.route[floor-1],stage=document.createElement('div');stage.className='route-stage';stage.dataset.floor='第 '+floor+' 层';row.nodes.forEach(node=>{let info=NODE_INFO[node.type],reachable=floor===next&&(step===0||Math.abs(node.lane-(s.currentLane??1))<=1),el=document.createElement('button');el.className='route-node '+node.type+(node.done?' done':'')+(reachable?' available':'')+(floor>next?' locked':'');el.style.gridColumnStart=String(node.lane+1);el.disabled=!reachable;el.innerHTML='<span class="node-icon">'+info.icon+'</span><b>'+info.name+'</b><small>'+(node.type==='boss'?'最终战':node.type==='elite'?'高难度·丰厚奖励':node.type==='rest'?'恢复与锻造':node.type==='shop'?'购买卡牌':'第 '+floor+' 层')+'</small>';if(node.done)el.innerHTML='<span class="node-icon">✓</span><b>'+info.name+'</b><small>已完成</small>';el.title=reachable?'进入'+info.name:info.desc;el.onclick=()=>selectRouteNode(node);stage.appendChild(el)});map.appendChild(stage)}let focusStage=Array.from(map.querySelectorAll('.route-stage')).find(el=>el.dataset.floor==='第 '+next+' 层');map.scrollTop=focusStage?Math.max(0,focusStage.offsetTop-map.offsetTop-map.clientHeight/2+38):map.scrollHeight;$('routePrompt').textContent=step>=15?'本幕远征已完成':'选择与当前路线相连的第 '+next+' 层节点';$('routeDescription').textContent=step>=15?'你已经击败灰烬君王。':step===0?'从底部三个入口选择第一步。路线会逐层向上延伸，分支可能汇合。':'只能前往与上一节点相连的路线。选择战斗节点会立即进入战斗。';$('routeChoices').innerHTML=''}
-function selectRouteNode(node){if(node.floor!==s.routeStep+1||(s.routeStep>0&&Math.abs(node.lane-(s.currentLane??1))>1))return;activeNode=node;save();let type=node.type;if(type==='combat'||type==='elite'||type==='boss'){beginBattle();return}if(type==='rest'){let heal=Math.min(18,s.maxHp-s.hp);s.hp+=heal;alert('在营火休整，恢复 '+heal+' 点生命。');finishRouteNode();return}if(type==='event'){let roll=Math.random();if(roll<.34){s.gold+=18;alert('你帮助了一位迷路的旅人，获得 18 枚金币。')}else if(roll<.67){s.hp=Math.min(s.maxHp,s.hp+12);alert('古老泉水恢复了你的生命。')}else{let card=s.hero==='knight'?'guard':'spark';s.deck.push(card);alert('遗迹中的符文融入你的牌组：'+CARD[card].name)}finishRouteNode();return}if(type==='shop'){if(s.gold>=20){if(confirm('流浪商店：花费 20 金币购买一张强化卡牌？')){s.gold-=20;let id=s.hero==='knight'?'heavy':'flame';s.deck.push(id);alert('获得卡牌：'+CARD[id].name)}}else alert('商人摇了摇头：你至少需要 20 枚金币。');finishRouteNode()}}
+function rarityLabel(r){return ({common:'普通',rare:'稀有',epic:'史诗',legendary:'传说'})[r||'common']}
+function cardMarkup(id,extra=''){let d=CARD[id],r=d.rarity||'common';return '<div class="card-art">'+svgArt(d.art)+'</div><div class="card-cost">'+d.cost+'</div><div class="card-title">'+d.name+'</div><p class="card-desc">'+d.desc+'</p><div class="card-type">'+d.type+' · <span class="rarity rarity-'+r+'">'+rarityLabel(r)+'</span></div>'}
+function rollRewardCards(type){
+ let pools=type==='boss'?['rare','epic','legendary']:type==='elite'?['rare','epic','rare']:['common','rare','common'];
+ return pools.map(r=>{let ids=Object.keys(CARD).filter(id=>!CARD[id].upgraded&&(CARD[id].rarity||'common')===r);return ids[Math.floor(Math.random()*ids.length)]}).filter(Boolean);
+}
+function winBattle(){
+ s.wins++;s.gold+=activeNode?.type==='elite'?35:activeNode?.type==='boss'?80:12+Math.floor(Math.random()*9);s.combat=null;save();
+ $('rewardText').textContent='击败 '+enemy.name+'！获得金币。选择一张卡牌加入牌组。';
+ let ids=rollRewardCards(activeNode?.type);$('rewardCards').innerHTML='';
+ ids.forEach(id=>{let d=CARD[id],r=d.rarity||'common',el=document.createElement('div');el.className='panel choice reward-card rarity-'+r;
+ el.innerHTML='<div style="max-width:175px;margin:auto">'+svgArt(d.art)+'</div><h3 class="gold">'+d.name+'</h3><p>'+d.desc+'</p><span class="rarity rarity-'+r+'">'+rarityLabel(r)+'</span> <span class="tag">'+d.type+' · 能量 '+d.cost+'</span>';
+ el.onclick=()=>{s.deck.push(id);finishRouteNode()};$('rewardCards').appendChild(el)});
+ $('skipReward').textContent=activeNode?.type==='boss'?'完成远征':'跳过奖励';show('reward');
+}
+function showCamp(){ $('forgeChoices').innerHTML='';show('camp')}
+function forgeable(id){let d=CARD[id];return d&&!d.upgraded&&!!({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'}[id])}
+function showForgeChoices(){
+ let box=$('forgeChoices');box.innerHTML='<h3 class="gold" style="grid-column:1/-1">选择要锻造的卡牌</h3>';
+ let found=0;s.deck.forEach((id,index)=>{if(!forgeable(id))return;found++;let d=CARD[id],upgrade=({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'})[id],u=CARD[upgrade],el=document.createElement('button');el.className='panel choice';el.innerHTML='<div style="max-width:145px;margin:auto">'+svgArt(d.art)+'</div><b>'+d.name+' → '+u.name+'</b><p class="muted">'+d.desc+'</p><p class="gold">强化后：'+u.desc+'</p>';el.onclick=()=>{s.deck[index]=upgrade;save();$('forgeChoices').innerHTML='<p class="gold">锻造完成：'+u.name+'</p>';toastGame('卡牌已强化');};box.appendChild(el)});
+ if(!found)box.innerHTML+='<p class="muted">当前牌组没有可锻造的卡牌。打击、防御、重击和火球术可以进行强化。</p>';
+}
+function toastGame(t){let old=$('forgeToast');if(!old){old=document.createElement('p');old.id='forgeToast';old.className='gold';$('forgeChoices').appendChild(old)}old.textContent=t}
+function showShop(){
+ let stock=rollRewardCards('shop').concat(rollRewardCards('shop')).slice(0,4);if(stock.length<4)stock=stock.concat(['meteor','riposte','ward','ashnova'].slice(0,4-stock.length));
+ s.shopStock=stock.map((id,i)=>({id,price:({common:35,rare:65,epic:95,legendary:150})[CARD[id].rarity||'common']+i*3,sold:false}));
+ renderShop();show('shop');
+}
+function renderShop(){
+ $('shopGold').textContent='金币：'+s.gold;$('shopCards').innerHTML='';
+ s.shopStock.forEach((item,i)=>{let d=CARD[item.id],r=d.rarity||'common',el=document.createElement('button');el.className='panel shop-card rarity-'+r;el.disabled=item.sold;
+ el.innerHTML=cardMarkup(item.id)+'<p class="price">'+(item.sold?'已售出':item.price+' 金币')+'</p>';
+ el.onclick=()=>{if(item.sold)return;if(s.gold<item.price){alert('金币不足。');return}if(!confirm('购买「'+d.name+'」？价格：'+item.price+' 金币。'))return;s.gold-=item.price;s.deck.push(item.id);item.sold=true;save();renderShop()};$('shopCards').appendChild(el)});
+ let services=[{name:'恢复 20 点生命',price:35,fn:()=>{s.hp=Math.min(s.maxHp,s.hp+20)}},{name:'移除一张牌',price:60,fn:()=>showRemoveCards()},{name:'随机遗物补给',price:75,fn:()=>{s.maxHp+=4;s.hp+=4}}];
+ $('shopServices').innerHTML='';services.forEach((x,i)=>{let b=document.createElement('button');b.className='panel choice';b.innerHTML='<b class="gold">'+x.name+'</b><p class="muted">'+x.price+' 金币</p>';b.onclick=()=>{if(s.gold<x.price){alert('金币不足。');return}if(i===1){showRemoveCards();return}if(!confirm('确认购买 '+x.name+'？'))return;s.gold-=x.price;x.fn();save();renderShop()};$('shopServices').appendChild(b)});
+}
+function showRemoveCards(){
+ let box=$('shopServices');box.innerHTML='<h3 class="gold" style="grid-column:1/-1">选择一张要移除的卡牌（60 金币）</h3>';
+ s.deck.forEach((id,i)=>{let d=CARD[id],b=document.createElement('button');b.className='panel choice';b.innerHTML='<b>'+d.name+'</b><p class="muted">'+d.desc+'</p>';b.onclick=()=>{if(s.gold<60){alert('金币不足。');return}if(!confirm('花费 60 金币移除 '+d.name+'？'))return;s.gold-=60;s.deck.splice(i,1);save();renderShop()};box.appendChild(b)});
+}
+function renderRouteMap(){
+ if(!s.route||!s.route.length)s.route=buildRoute();
+ let step=s.routeStep||0,next=step+1;
+ $('routeProgress').textContent='已完成 '+step+' / 15 层';
+ let bossLeft=Math.max(0,15-step);$('bossDistance').textContent=bossLeft===0?'Boss 已击败':'Boss：还需 '+bossLeft+' 层';
+ let eliteFloors=[6,11].filter(n=>n>step);$('eliteDistance').textContent=eliteFloors.length?'下个精英：第 '+eliteFloors[0]+' 层（还需 '+(eliteFloors[0]-step)+' 层）':'精英战已全部通过';
+ let map=$('routeMap');map.innerHTML='';
+ let mapHeight=15*76,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('class','route-connector');svg.setAttribute('viewBox','0 0 400 '+mapHeight);svg.setAttribute('preserveAspectRatio','none');
+ for(let floor=1;floor<15;floor++){
+  let row=s.route[floor-1],nextRow=s.route[floor];
+  row.nodes.forEach(a=>(a.links||[]).forEach(id=>{let b=nextRow.nodes.find(n=>n.id===id);if(!b)return;
+   let line=document.createElementNS('http://www.w3.org/2000/svg','line');
+   line.setAttribute('x1',50+a.lane*100);line.setAttribute('y1',(15-floor)*76+38);
+   line.setAttribute('x2',50+b.lane*100);line.setAttribute('y2',(14-floor)*76+38);
+   line.setAttribute('stroke','#c3a2b5');line.setAttribute('stroke-width','1.5');line.setAttribute('opacity',floor<=step?.18:.58);svg.appendChild(line);
+  }));
+ }
+ map.appendChild(svg);
+ for(let floor=15;floor>=1;floor--){
+  let row=s.route[floor-1],stage=document.createElement('div');stage.className='route-stage';stage.dataset.floor='第 '+floor+' 层';
+  stage.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';
+  row.nodes.forEach(node=>{
+   let info=NODE_INFO[node.type],prev=step===0?null:s.route[step-1]?.nodes.find(n=>n.id===s.currentNodeId);
+   let reachable=floor===next&&(step===0||(prev&&(prev.links||[]).includes(node.id)));
+   let el=document.createElement('button');el.className='route-node '+node.type+(node.done?' done':'')+(reachable?' available':'')+(floor>next?' locked':'');
+   el.style.gridColumnStart=String(node.lane+1);el.disabled=!reachable;
+   el.innerHTML='<span class="node-icon">'+info.icon+'</span><b>'+info.name+'</b><small>'+(node.type==='boss'?'最终战':node.type==='elite'?'高难度 · 丰厚奖励':node.type==='rest'?'休息 / 锻造':node.type==='shop'?'挑选卡牌与补给':'第 '+floor+' 层')+'</small>';
+   if(node.done)el.innerHTML='<span class="node-icon">✓</span><b>'+info.name+'</b><small>已完成</small>';
+   el.title=reachable?'进入'+info.name:info.desc;el.onclick=()=>selectRouteNode(node);stage.appendChild(el);
+  });map.appendChild(stage);
+ }
+ let focusStage=Array.from(map.querySelectorAll('.route-stage')).find(el=>el.dataset.floor==='第 '+next+' 层');
+ map.scrollTop=focusStage?Math.max(0,focusStage.offsetTop-map.offsetTop-map.clientHeight/2+38):map.scrollHeight;
+ $('routePrompt').textContent=step>=15?'本幕远征已完成':'选择与当前路线相连的第 '+next+' 层节点';
+ $('routeDescription').textContent=step>=15?'你已经击败灰烬君王。':step===0?'从底部三个入口选择第一步。路线采用多分支连接，同一节点可汇聚多条路线。':'只能沿已显示的连线前进。多条路线可以汇聚到同一个节点。';
+ $('routeChoices').innerHTML='';
+}
+function selectRouteNode(node){
+ let step=s.routeStep||0,prev=step===0?null:s.route[step-1]?.nodes.find(n=>n.id===s.currentNodeId);
+ if(node.floor!==step+1||(step>0&&(!prev||!(prev.links||[]).includes(node.id))))return;
+ activeNode=node;save();
+ if(['combat','elite','boss'].includes(node.type)){beginBattle();return}
+ if(node.type==='rest'){showCamp();return}
+ if(node.type==='event'){let roll=Math.random();if(roll<.34){s.gold+=18;alert('你帮助了一位迷路的旅人，获得 18 枚金币。')}else if(roll<.67){s.hp=Math.min(s.maxHp,s.hp+12);alert('古老泉水恢复了你的生命。')}else{let id=s.hero==='knight'?'ward':'ashnova';s.deck.push(id);alert('遗迹中的符文融入你的牌组：'+CARD[id].name)}finishRouteNode();return}
+ if(node.type==='shop'){showShop();return}
+}
 function finishRouteNode(){if(!activeNode)return;activeNode.done=true;s.currentLane=activeNode.lane??1;s.routeStep=activeNode.floor;s.floor=s.routeStep+1;let wasBoss=activeNode.type==='boss';save();if(wasBoss){$('deathStats').textContent='你以 '+HEROES[s.hero].name+' 完成了 15 层远征 · 击败 '+s.wins+' 个敌人 · 剩余生命 '+s.hp+'/'+s.maxHp;$('dead').querySelector('h1').textContent='远征胜利';$('dead').querySelector('.hero p').textContent='灰烬君王已倒下，新的传说正在诞生。';show('dead');return}activeNode=null;show('map')}
-function deckView(){let counts={};s.deck.forEach(x=>counts[x]=(counts[x]||0)+1);$('deckList').innerHTML='';Object.keys(counts).forEach(id=>{let d=CARD[id],el=document.createElement('div');el.className='panel deck-card';el.innerHTML='<div>'+svgArt(d.art)+'</div><div><h3 class="gold">'+d.name+' × '+counts[id]+'</h3><p>'+d.desc+'</p><small class="muted">'+d.type+' · 能量 '+d.cost+'</small></div>';$('deckList').appendChild(el)});show('deck')}
+function deckView(){let counts={};s.deck.forEach(x=>counts[x]=(counts[x]||0)+1);$('deckList').innerHTML='';Object.keys(counts).forEach(id=>{let d=CARD[id],el=document.createElement('div');el.className='panel deck-card';el.innerHTML='<div>'+svgArt(d.art)+'</div><div><h3 class="gold">'+d.name+' × '+counts[id]+'</h3><p>'+d.desc+'</p><small class="rarity rarity-'+(d.rarity||'common')+'">'+rarityLabel(d.rarity)+'</small><br><small class="muted">'+d.type+' · 能量 '+d.cost+'</small></div>';$('deckList').appendChild(el)});show('deck')}
 $('newRun').onclick=()=>{if(s&&!confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()};
 $('confirmCharacter').onclick=start;
 $('continueRun').onclick=()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){logLines=[];show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')};
 $('saveBtn').onclick=()=>{if(s){save();alert('存档已保存到当前浏览器。')}else alert('当前没有进行中的远征。')};
 $('loadBtn').onclick=()=>{if(load()){show('map');alert('存档读取成功。')}else alert('没有找到有效存档。')};
-$('deckNode').onclick=deckView;$('endTurn').onclick=endTurn;$('fleeBtn').onclick=()=>{if(confirm('确定撤退？本次战斗不会获得奖励。')){s.combat=null;save();show('map')}};
+$('deckNode').onclick=deckView;$('endTurn').onclick=endTurn;$('campBack').onclick=()=>show('map');$('campRest').onclick=()=>{let n=Math.ceil(s.maxHp*.3);s.hp=Math.min(s.maxHp,s.hp+n);finishRouteNode()};$('campForge').onclick=showForgeChoices;$('shopBack').onclick=()=>finishRouteNode();$('fleeBtn').onclick=()=>{if(confirm('确定撤退？本次战斗不会获得奖励。')){s.combat=null;save();show('map')}};
 $('skipReward').onclick=()=>finishRouteNode();$('backMap').onclick=()=>show('map');$('restart').onclick=()=>characterSelect();$('toTitle').onclick=()=>show('title');
 refreshTitleMenu();window.addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 </script></body></html>
