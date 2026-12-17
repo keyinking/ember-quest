@@ -196,6 +196,8 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 <script src="./src/core/save-service.js"></script>
 <script src="./src/systems/route-system.js"></script>
 <script src="./src/systems/combat-rules.js"></script>
+<script src="./src/systems/reward-system.js"></script>
+<script src="./src/systems/event-system.js"></script>
 <script>
 const $=id=>document.getElementById(id),SAVE_KEY='emberQuestSave_v2';
 const { CARD, BASE_CARD_DATA, HEROES, ENEMIES } = window.EmberQuestData;
@@ -254,8 +256,9 @@ const { shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatInt
 function shuffle(cards){return shuffleCards(cards)}
 const RELICS={emberHeart:{name:'余烬之心',desc:'每场战斗胜利后恢复 4 点生命。',icon:'♥'},ironAnchor:{name:'铁锚',desc:'每场战斗开始时获得 8 点格挡。',icon:'⚓'},firstLight:{name:'初光灯盏',desc:'每场战斗第一回合获得 1 点额外能量。',icon:'☼'},warDrum:{name:'战鼓',desc:'每打出 3 张攻击牌，获得 4 点格挡。',icon:'♬'},goldenCompass:{name:'黄金罗盘',desc:'获得金币时额外获得 5 枚金币。',icon:'✦'},bloodVial:{name:'鲜血圣杯',desc:'每场战斗胜利后恢复 2 点生命。',icon:'♜'},ashPendant:{name:'灰烬吊坠',desc:'战斗开始时抽 1 张牌。',icon:'◇'},merchantSeal:{name:'商人徽记',desc:'商店卡牌价格降低 15%。',icon:'▣'}};
 const POTIONS={fire:{name:'烈焰药水',desc:'对敌人造成 15 点伤害。',icon:'🔥'},guard:{name:'磐石药水',desc:'获得 12 点格挡。',icon:'🛡'},heal:{name:'生命药水',desc:'恢复 12 点生命。',icon:'✚'}};
-function grantRelic(){let ids=Object.keys(RELICS).filter(id=>!s.relics.includes(id));if(!ids.length)return null;let id=ids[Math.floor(Math.random()*ids.length)];s.relics.push(id);return RELICS[id].name}
-function grantPotion(){if(s.potions.length>=2)return false;let ids=Object.keys(POTIONS),id=ids[Math.floor(Math.random()*ids.length)];s.potions.push(id);return true}
+const rewardSystem=window.EmberQuestRewards.createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS});
+function grantRelic(){return rewardSystem.grantRelic(s)}
+function grantPotion(){return rewardSystem.grantPotion(s)}
 function renderRelics(){let r=$('relicInventory'),p=$('potionInventory');if(!r||!p)return;r.innerHTML=(s.relics||[]).map(id=>'<span class="relic-chip" title="'+(RELICS[id]?.desc||'')+'">'+(RELICS[id]?.icon||'◇')+' '+(RELICS[id]?.name||id)+'</span>').join('')||'<span class="muted">尚无遗物</span>';p.innerHTML='';(s.potions||[]).forEach((id,i)=>{let d=POTIONS[id],b=document.createElement('button');b.className='potion-chip';b.textContent=(d?.icon||'✦')+' '+(d?.name||id);b.title=d?.desc||'';b.onclick=()=>usePotion(i);p.appendChild(b)});if(!s.potions.length)p.innerHTML='<span class="muted">空药水槽（最多 2 瓶）</span>'}
 function usePotion(i){if(!s?.combat||!s.potions?.[i])return;let id=s.potions[i];if(id==='fire'){damageEnemy(15);log('使用烈焰药水，造成 15 点伤害。')}else if(id==='guard'){s.combat.block+=12;log('使用磐石药水，获得 12 点格挡。')}else if(id==='heal'){let n=Math.min(12,s.maxHp-s.hp);s.hp+=n;log('使用生命药水，恢复 '+n+' 点生命。')}s.potions.splice(i,1);if(enemy.hp<=0){winBattle();return}renderBattle();save()}
 function planEnemyIntent(){return planCombatIntent(enemy)}
@@ -324,12 +327,9 @@ function resolveEndTurn(fromEndTurn=false){
 }
 function rarityLabel(r){return ({common:'普通',uncommon:'罕见',rare:'稀有',epic:'稀有',legendary:'稀有'})[r||'common']}
 function cardMarkup(id,extra=''){let d=CARD[id],r=d.rarity||'common';return '<div class="card-art">'+svgArt(d.art)+'</div><div class="card-cost">'+d.cost+'</div><div class="card-title">'+d.name+'</div><p class="card-desc">'+d.desc+'</p><div class="card-type">'+d.type+' · <span class="rarity rarity-'+r+'">'+rarityLabel(r)+'</span></div>'}
-function rollRewardCards(type){
- let pools=type==='boss'?['rare','rare','uncommon']:type==='elite'?['uncommon','rare','uncommon']:['common','uncommon','common'];
- return pools.map(r=>{let ids=Object.keys(CARD).filter(id=>!CARD[id].upgraded&&(CARD[id].rarity||'common')===r);return ids[Math.floor(Math.random()*ids.length)]}).filter(Boolean);
-}
+function rollRewardCards(type){return rewardSystem.rollRewardCards(type)}
 function winBattle(){
- s.wins++;let earned=activeNode?.type==='elite'?35:activeNode?.type==='boss'?80:12+Math.floor(Math.random()*9);if(s.relics.includes('goldenCompass'))earned+=5;s.gold+=earned;let relicDrop=['elite','boss'].includes(activeNode?.type)?grantRelic():null;let potionDrop=activeNode?.type==='elite'&&Math.random()<.5&&grantPotion();if(s.relics.includes('emberHeart'))s.hp=Math.min(s.maxHp,s.hp+4);if(s.relics.includes('bloodVial'))s.hp=Math.min(s.maxHp,s.hp+2);s.combat=null;save();
+ const {earned,relicDrop,potionDrop}=rewardSystem.applyVictoryRewards(s,activeNode?.type);save();
  $('rewardText').textContent='击败 '+enemy.name+'！获得金币 '+earned+'。'+(relicDrop?'获得遗物：'+relicDrop+'。':'')+(potionDrop?'额外获得一瓶随机药水。':'')+'选择一张卡牌加入牌组。';
  let ids=rollRewardCards(activeNode?.type);$('rewardCards').innerHTML='';
  ids.forEach(id=>{let d=CARD[id],r=d.rarity||'common',el=document.createElement('div');el.className='panel choice reward-card rarity-'+r;
@@ -338,18 +338,14 @@ function winBattle(){
  $('skipReward').textContent=activeNode?.type==='boss'?(activeNode.floor===60?'完成远征':'进入下一幕'):'跳过奖励';show('reward');
 }
 function showCamp(){ $('forgeChoices').innerHTML='';show('camp')}
-function forgeable(id){let d=CARD[id];return d&&!d.upgraded&&!!({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'}[id])}
+function forgeable(id){return rewardSystem.forgeable(id)}
 function showForgeChoices(){
  let box=$('forgeChoices');box.innerHTML='<h3 class="gold" style="grid-column:1/-1">选择要锻造的卡牌</h3>';
- let found=0;s.deck.forEach((id,index)=>{if(!forgeable(id))return;found++;let d=CARD[id],upgrade=({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'})[id],u=CARD[upgrade],el=document.createElement('button');el.className='panel choice';el.innerHTML='<div style="max-width:145px;margin:auto">'+svgArt(d.art)+'</div><b>'+d.name+' → '+u.name+'</b><p class="muted">'+d.desc+'</p><p class="gold">强化后：'+u.desc+'</p>';el.onclick=()=>{s.deck[index]=upgrade;save();alert('锻造完成：'+u.name);finishRouteNode();};box.appendChild(el)});
+ let found=0;s.deck.forEach((id,index)=>{if(!forgeable(id))return;found++;let d=CARD[id],upgrade=({strike:'strikePlus',guard:'guardPlus',heavy:'heavyPlus',flame:'flamePlus'})[id],u=CARD[upgrade],el=document.createElement('button');el.className='panel choice';el.innerHTML='<div style="max-width:145px;margin:auto">'+svgArt(d.art)+'</div><b>'+d.name+' → '+u.name+'</b><p class="muted">'+d.desc+'</p><p class="gold">强化后：'+u.desc+'</p>';el.onclick=()=>{const upgraded=rewardSystem.upgradeCard(s,index);if(!upgraded)return;save();alert('锻造完成：'+u.name);finishRouteNode();};box.appendChild(el)});
  if(!found)box.innerHTML+='<p class="muted">当前牌组没有可锻造的卡牌。打击、防御、重击和火球术可以进行强化。</p>';
 }
 function toastGame(t){let old=$('forgeToast');if(!old){old=document.createElement('p');old.id='forgeToast';old.className='gold';$('forgeChoices').appendChild(old)}old.textContent=t}
-function showShop(){
- let stock=rollRewardCards('shop').concat(rollRewardCards('shop')).slice(0,4);if(stock.length<4)stock=stock.concat(['meteor','riposte','ward','ashnova'].slice(0,4-stock.length));
- s.shopStock=stock.map((id,i)=>({id,price:Math.ceil((({common:35,uncommon:65,rare:100,epic:100,legendary:100})[CARD[id].rarity||'common']+i*3)*(s.relics.includes('merchantSeal')?0.85:1)),sold:false}));
- renderShop();show('shop');
-}
+function showShop(){rewardSystem.createShopStock(s);renderShop();show('shop')}
 function renderShop(){
  $('shopGold').textContent='金币：'+s.gold;$('shopCards').innerHTML='';
  s.shopStock.forEach((item,i)=>{
@@ -362,40 +358,20 @@ function renderShop(){
  let buy=$('shopBuySelected'),chosen=s.shopStock[s.shopSelected];
  buy.disabled=!chosen||chosen.sold||s.gold<chosen.price;
  buy.textContent=chosen&&!chosen.sold?'购买 '+CARD[chosen.id].name+' · '+chosen.price+' 金币':'选择一张卡牌后购买';
- buy.onclick=()=>{let item=s.shopStock[s.shopSelected];if(!item||item.sold)return;if(s.gold<item.price){alert('金币不足。');return}if(!confirm('确认购买「'+CARD[item.id].name+'」？价格：'+item.price+' 金币。'))return;s.gold-=item.price;s.deck.push(item.id);item.sold=true;s.shopSelected=null;save();renderShop()};
- let services=[{name:'恢复 20 点生命',price:35,fn:()=>{s.hp=Math.min(s.maxHp,s.hp+20)}},{name:'移除一张牌',price:60,fn:()=>showRemoveCards()},{name:'强化体魄（最大生命 +4）',price:75,fn:()=>{s.maxHp+=4;s.hp+=4}},{name:'购买随机药水',price:45,fn:()=>{if(s.potions.length>=2){alert('药水槽已满，最多携带两瓶。');return false}grantPotion()}}];
- $('shopServices').innerHTML='';services.forEach((x,i)=>{let b=document.createElement('button');b.className='panel choice';b.innerHTML='<b class="gold">'+x.name+'</b><p class="muted">'+x.price+' 金币</p>';b.onclick=()=>{if(s.gold<x.price){alert('金币不足。');return}if(i===1){showRemoveCards();return}if(!confirm('确认购买 '+x.name+'？'))return;if(x.fn()===false)return;s.gold-=x.price;save();renderShop()};$('shopServices').appendChild(b)});
+ buy.onclick=()=>{let item=s.shopStock[s.shopSelected];if(!item||item.sold)return;if(s.gold<item.price){alert('金币不足。');return}if(!confirm('确认购买「'+CARD[item.id].name+'」？价格：'+item.price+' 金币。'))return;const result=rewardSystem.purchaseCard(s,s.shopSelected);if(!result.ok){alert(result.reason==='gold'?'金币不足。':'商品不可购买。');return}save();renderShop()};
+ const services=[{id:'heal',name:'恢复 20 点生命',price:35},{id:'remove',name:'移除一张牌',price:60},{id:'vitality',name:'强化体魄（最大生命 +4）',price:75},{id:'potion',name:'购买随机药水',price:45}];
+ $('shopServices').innerHTML='';
+ services.forEach((item)=>{let b=document.createElement('button');b.className='panel choice';b.innerHTML='<b class="gold">'+item.name+'</b><p class="muted">'+item.price+' 金币</p>';b.onclick=()=>{if(item.id==='remove'){if(s.gold<item.price){alert('金币不足。');return}showRemoveCards();return}if(!confirm('确认购买 '+item.name+'？'))return;const result=rewardSystem.purchaseService(s,item.id);if(!result.ok){alert(result.reason==='potion-capacity'?'药水槽已满，最多携带两瓶。':'金币不足。');return}save();renderShop()};$('shopServices').appendChild(b)});
 }
 function showRemoveCards(){
  let box=$('shopServices');box.innerHTML='<h3 class="gold" style="grid-column:1/-1">选择一张要移除的卡牌（60 金币）</h3>';
- s.deck.forEach((id,i)=>{let d=CARD[id],b=document.createElement('button');b.className='panel choice';b.innerHTML='<b>'+d.name+'</b><p class="muted">'+d.desc+'</p>';b.onclick=()=>{if(s.gold<60){alert('金币不足。');return}if(!confirm('花费 60 金币移除 '+d.name+'？'))return;s.gold-=60;s.deck.splice(i,1);save();renderShop()};box.appendChild(b)});
+ s.deck.forEach((id,i)=>{let d=CARD[id],b=document.createElement('button');b.className='panel choice';b.innerHTML='<b>'+d.name+'</b><p class="muted">'+d.desc+'</p>';b.onclick=()=>{if(s.gold<60){alert('金币不足。');return}if(!confirm('花费 60 金币移除 '+d.name+'？'))return;const result=rewardSystem.removeCard(s,i,60);if(!result.ok){alert('无法移除这张卡牌。');return}save();renderShop()};box.appendChild(b)});
 }
 function renderRouteMap(){if(!s.route||s.route.length!==60)s.route=buildRoute();let step=s.routeStep||0,ai=Math.min(3,Math.floor(step/15)),act=ACTS[ai],start=ai*15,end=start+15,done=step-start,next=step+1;$('routeTitle').textContent=act.name+' · 第 '+['一','二','三','四'][ai]+'幕';$('routeSubtitle').textContent=act.subtitle+' · '+act.boss+' 镇守本幕终点';$('routeProgress').textContent='本幕进度 '+Math.min(15,done)+' / 15 层';$('bossDistance').textContent=done>=15?'本幕 Boss 已击败':'Boss：第 15 层 · 还需 '+(15-done)+' 层';let es=s.route.filter(r=>r.floor>step&&r.floor<=end&&r.nodes.some(n=>n.type==='elite')).map(r=>r.floor-start);$('eliteDistance').textContent=es.length?'下个精英：第 '+es[0]+' 层':'本幕精英战已通过';$('actBadge').textContent='ACT '+(ai+1)+' / 4';$('actProgressFill').style.width=(done/15*100)+'%';let map=$('routeMap');map.style.setProperty('--act-hue',act.hue);map.innerHTML='';let rows=s.route.slice(start,end),NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('class','route-connector');svg.setAttribute('viewBox','0 0 700 1140');svg.setAttribute('preserveAspectRatio','none');for(let i=0;i<14;i++)rows[i].nodes.forEach(n=>(n.links||[]).forEach(id=>{let t=rows[i+1].nodes.find(x=>x.id===id);if(!t)return;let x=70+n.lane*140,z=70+t.lane*140,y=(14-i)*76+38,yy=(13-i)*76+38,m=(y+yy)/2,p=document.createElementNS(NS,'path');p.setAttribute('d','M '+x+' '+y+' C '+x+' '+m+', '+z+' '+m+', '+z+' '+yy);p.setAttribute('class','route-path'+(n.floor<=step?' passed':''));svg.appendChild(p)}));map.appendChild(svg);for(let local=15;local>=1;local--){let floor=start+local,row=s.route[floor-1],stage=document.createElement('div');stage.className='route-stage';stage.dataset.floor='第 '+local+' 层';stage.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';row.nodes.forEach(n=>{let info=NODE_INFO[n.type],prev=step===0?null:s.route[step-1]?.nodes.find(x=>x.id===s.currentNodeId),ok=floor===next&&(step===start||(prev&&prev.links.includes(n.id))),el=document.createElement('button');el.className='route-node '+n.type+(n.done?' done':'')+(ok?' available':'');el.style.gridColumnStart=String(n.lane+1);el.disabled=!ok;el.innerHTML='<span class="node-icon">'+info.icon+'</span><b>'+info.name+'</b><small>'+(n.type==='boss'?'幕末守关者':n.type==='elite'?'精英 · 稀有奖励':n.type==='rest'?'休息 / 锻造':n.type==='shop'?'卡牌与补给':n.type==='treasure'?'遗迹宝藏':n.type==='event'?'未知抉择':'第 '+local+' 层')+'</small>';if(n.done)el.innerHTML='<span class="node-icon">✧</span><b>'+info.name+'</b><small>已探索</small>';el.title=ok?'进入 '+info.name:info.desc;el.onclick=()=>selectRouteNode(n);stage.appendChild(el)});map.appendChild(stage)}let focus=[...map.querySelectorAll('.route-stage')].find(x=>x.dataset.floor==='第 '+(done+1)+' 层');map.scrollTop=focus?Math.max(0,focus.offsetTop-map.offsetTop-map.clientHeight/2+38):map.scrollHeight;$('routePrompt').textContent=done>=15?'本幕已完成':'选择与当前路线相连的第 '+(done+1)+' 层节点';$('routeDescription').textContent=done===0?'从底部的起点出发。每个节点只连接下一层的少数节点，路线会分支、汇合，但不会跨层乱连。':'沿已点亮的路径前进。每幕第 15 层固定为 Boss，击败后进入下一幕。';$('routeChoices').innerHTML=''}
 
 
-const EVENT_POOL=[
-{title:'灰烬泉眼',desc:'一眼古泉在废墟深处涌动，泉水映出你尚未走过的道路。',choices:[
-{title:'以金币换取疗愈',desc:'支付 20 金币，恢复 20 点生命。',can:()=>s.gold>=20,apply:()=>{s.gold-=20;s.hp=Math.min(s.maxHp,s.hp+20)}},
-{title:'饮下灼热泉水',desc:'失去 8 点生命，获得 35 金币。',can:()=>s.hp>8,apply:()=>{s.hp-=8;s.gold+=35}},
-{title:'收集泉边余烬',desc:'获得 15 金币，不付出其他代价。',can:()=>true,apply:()=>{s.gold+=15}}]},
-{title:'流亡者的交易',desc:'一名戴着灰色兜帽的旅人拦住你。他的货物来自禁区。',choices:[
-{title:'购买秘传卡牌',desc:'支付 25 金币，获得一张罕见卡牌。',can:()=>s.gold>=25,apply:()=>{s.gold-=25;addRandomCard('uncommon')}},
-{title:'以血换取知识',desc:'失去 10 点生命，获得一张稀有卡牌。',can:()=>s.hp>10,apply:()=>{s.hp-=10;addRandomCard('rare')}},
-{title:'交换补给',desc:'支付 15 金币，获得一瓶随机药水。',can:()=>s.gold>=15&&s.potions.length<2,apply:()=>{s.gold-=15;grantPotion()}}]},
-{title:'破碎的圣坛',desc:'圣坛中残留着骑士誓约与巫女咒文。你可以从中取走一样力量。',choices:[
-{title:'铭刻战斗符文',desc:'获得一张随机攻击牌，并失去 6 点生命。',can:()=>s.hp>6,apply:()=>{s.hp-=6;addRandomCard('attack')}},
-{title:'铭刻守护符文',desc:'获得一张随机技能牌，并支付 12 金币。',can:()=>s.gold>=12,apply:()=>{s.gold-=12;addRandomCard('skill')}},
-{title:'带走祭坛供品',desc:'获得 22 金币。',can:()=>true,apply:()=>{s.gold+=22}}]},
-{title:'镜中低语',desc:'镜面映出另一个自己。它承诺力量，但要求你交出一些东西。',choices:[
-{title:'接受力量',desc:'获得一件随机遗物，失去 12 点生命。',can:()=>s.hp>12,apply:()=>{s.hp-=12;let r=grantRelic();if(!r)s.gold+=30}},
-{title:'交换记忆',desc:'移除一张基础打击或防御牌，获得 30 金币。',can:()=>s.deck.some(id=>id==='strike'||id==='guard'),apply:()=>{let i=s.deck.findIndex(id=>id==='strike'||id==='guard');if(i>=0)s.deck.splice(i,1);s.gold+=30}},
-{title:'拒绝镜中诱惑',desc:'安全离开，获得 8 金币。',can:()=>true,apply:()=>{s.gold+=8}}]},
-{title:'坠落的星火',desc:'一颗星火坠入地面，周围的灰烬开始回应你的存在。',choices:[
-{title:'吸收星火',desc:'恢复 10 点生命，并增加 1 点最大生命。',can:()=>true,apply:()=>{s.maxHp+=1;s.hp=Math.min(s.maxHp,s.hp+10)}},
-{title:'封存星火',desc:'获得一张随机稀有法术牌。',can:()=>true,apply:()=>addRandomCard('spell')},
-{title:'出售星火',desc:'获得 28 金币。',can:()=>true,apply:()=>{s.gold+=28}}]}
-];
-function addRandomCard(kind){let ids=Object.keys(CARD).filter(id=>!CARD[id].upgraded&&((kind==='attack'&&CARD[id].type==='攻击')||(kind==='skill'&&CARD[id].type==='技能')||(kind==='spell'&&CARD[id].type==='法术')||(CARD[id].rarity||'common')===kind));if(!ids.length)ids=Object.keys(CARD).filter(id=>!CARD[id].upgraded);let id=ids[Math.floor(Math.random()*ids.length)];if(id)s.deck.push(id);return id}
+const EVENT_POOL=window.EmberQuestEvents.createEventPool({getState:()=>s,addRandomCard:(state,kind)=>rewardSystem.addRandomCard(state,kind),grantPotion:state=>rewardSystem.grantPotion(state),grantRelic:state=>rewardSystem.grantRelic(state)});
+function addRandomCard(kind){return rewardSystem.addRandomCard(s,kind)}
 function showRandomEvent(){let ev=EVENT_POOL[Math.floor(Math.random()*EVENT_POOL.length)];$('eventTitle').textContent=ev.title;$('eventDescription').textContent=ev.desc;$('eventChoices').innerHTML='';ev.choices.forEach(choice=>{let b=document.createElement('button');b.className='panel choice event-choice';b.disabled=!choice.can();b.innerHTML='<strong>'+choice.title+'</strong><small>'+choice.desc+'</small><span class="tag">'+(b.disabled?'当前条件不满足':'选择此项')+'</span>';b.onclick=()=>{choice.apply();save();finishRouteNode()};$('eventChoices').appendChild(b)});$('eventFootnote').textContent='生命 '+s.hp+'/'+s.maxHp+' · 金币 '+s.gold+' · 药水 '+s.potions.length+'/2';show('event')}
 function selectRouteNode(node){
  if(!canSelectNode(s,node))return;
@@ -414,7 +390,7 @@ $('confirmCharacter').onclick=start;
 $('continueRun').onclick=()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){logLines=[];show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')};
 $('saveBtn').onclick=()=>{if(s){save();alert('存档已保存到当前浏览器。')}else alert('当前没有进行中的远征。')};
 $('loadBtn').onclick=()=>{if(load()){show('map');alert('存档读取成功。')}else alert('没有找到有效存档。')};
-$('deckNode').onclick=deckView;$('endTurn').onclick=endTurn;$('drawPileBtn').onclick=()=>inspectPile('draw');$('discardPileBtn').onclick=()=>inspectPile('discard');$('closePileModal').onclick=()=>{$('pileModal').hidden=true};$('pileModal').onclick=e=>{if(e.target===$('pileModal'))$('pileModal').hidden=true};$('campBack').onclick=()=>finishRouteNode();$('campRest').onclick=()=>{let n=Math.ceil(s.maxHp*.3);s.hp=Math.min(s.maxHp,s.hp+n);finishRouteNode()};$('campForge').onclick=showForgeChoices;$('shopBack').onclick=()=>finishRouteNode();$('fleeBtn').onclick=()=>{if(confirm('确定撤退？本次战斗不会获得奖励。')){s.combat=null;save();show('map')}};
+$('deckNode').onclick=deckView;$('endTurn').onclick=endTurn;$('drawPileBtn').onclick=()=>inspectPile('draw');$('discardPileBtn').onclick=()=>inspectPile('discard');$('closePileModal').onclick=()=>{$('pileModal').hidden=true};$('pileModal').onclick=e=>{if(e.target===$('pileModal'))$('pileModal').hidden=true};$('campBack').onclick=()=>finishRouteNode();$('campRest').onclick=()=>{rewardSystem.rest(s);finishRouteNode()};$('campForge').onclick=showForgeChoices;$('shopBack').onclick=()=>finishRouteNode();$('fleeBtn').onclick=()=>{if(confirm('确定撤退？本次战斗不会获得奖励。')){s.combat=null;save();show('map')}};
 $('skipReward').onclick=()=>finishRouteNode();$('backMap').onclick=()=>show('map');$('restart').onclick=()=>characterSelect();$('toTitle').onclick=()=>show('title');
 refreshTitleMenu();window.addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 </script></body></html>
