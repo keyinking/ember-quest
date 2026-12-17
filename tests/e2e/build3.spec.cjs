@@ -232,3 +232,41 @@ test('route system generates connected four-act progress and enforces node compl
     finalBossAtActFour: false
   });
 });
+
+
+test('combat rules resolve cards, draw recycling, enemy intent, block and counter damage', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const rules = window.EmberQuestCombatRules;
+    const combat = { draw: [], discard: ['a', 'b', 'c'], hand: [], strength: 2, spellUsed: false, block: 4, counter: 3 };
+    rules.drawCards(combat, 2, () => 0);
+    const spell = rules.calculateCardDamage({ card: { damage: 5, type: '法术' }, hero: 'witch', combat });
+    const target = { hp: 50, block: 4, vulnerable: 1 };
+    const dealt = rules.applyDamage(target, 10);
+    const enemy = { hp: 50, block: 0, vulnerable: 1, burn: 0, intentType: 'attack', damage: 9, nextAttackBonus: 0 };
+    const turnCombat = { block: 4, counter: 3 };
+    const turn = rules.resolveEnemyTurn({ enemy, combat: turnCombat, playerHp: 20 });
+    const defender = { hp: 20, block: 0, vulnerable: 0, burn: 0, intentType: 'defend', damage: 0 };
+    const defend = rules.resolveEnemyTurn({ enemy: defender, combat: { block: 0, counter: 5 }, playerHp: 20 });
+    return {
+      recycled: combat.draw.length,
+      hand: combat.hand.length,
+      discard: combat.discard.length,
+      spell,
+      damage: { blocked: dealt.blocked, hit: dealt.hit, hp: target.hp },
+      enemyTurn: { playerHp: turn.playerHp, blocked: turn.blocked, damage: turn.playerDamage, counterHit: turn.counter.hit, enemyHp: enemy.hp, vulnerable: enemy.vulnerable },
+      defendCounter: defend.counter,
+      defendBlock: defender.block
+    };
+  });
+  expect(result).toEqual({
+    recycled: 1,
+    hand: 2,
+    discard: 0,
+    spell: { damage: 7, resonance: true },
+    damage: { blocked: 4, hit: 11, hp: 39 },
+    enemyTurn: { playerHp: 15, blocked: 4, damage: 5, counterHit: 5, enemyHp: 45, vulnerable: 0 },
+    defendCounter: null,
+    defendBlock: 9
+  });
+});
