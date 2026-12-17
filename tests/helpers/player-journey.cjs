@@ -184,18 +184,29 @@ async function chooseVisibleReward(page) {
     return;
   }
 
-  const scores = await cards.evaluateAll(elements => elements.map(element => {
+  const health = await page.evaluate(() => {
+    const match = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
+    return match ? { hp: Number(match[1]), maxHp: Number(match[2]) } : { hp: 1, maxHp: 1 };
+  });
+  const scores = await cards.evaluateAll((elements, state) => elements.map(element => {
     const text = element.innerText;
-    const value = (pattern, weight) => {
+    const value = pattern => {
       const match = text.match(pattern);
-      return match ? Number(match[1]) * weight : 0;
+      return match ? Number(match[1]) : 0;
     };
-    return value(/造成\s*(\d+)\s*点伤害/, 1) +
-      value(/施加\s*(\d+)\s*点灼烧/, 1.5) +
-      value(/抽\s*(\d+)\s*张牌/, 4) +
-      value(/恢复\s*(\d+)\s*点生命/, 1.2) +
-      value(/获得\s*(\d+)\s*点格挡/, 0.35);
-  }));
+    const damage = value(/造成\s*(\d+)\s*点伤害/);
+    const burn = value(/施加\s*(\d+)\s*点灼烧/);
+    const draw = value(/抽\s*(\d+)\s*张牌/);
+    const heal = value(/恢复\s*(\d+)\s*点生命/);
+    const block = value(/获得\s*(\d+)\s*点格挡/);
+    const strength = value(/获得\s*(\d+)\s*点力量/);
+    const vulnerable = value(/易伤\s*(\d+)/);
+    const ratio = state.maxHp ? state.hp / state.maxHp : 1;
+    return damage * 1.25 + burn * 1.8 + draw * 4 +
+      heal * (ratio <= 0.7 ? 6 : 2) +
+      block * (ratio <= 0.7 ? 3 : 1) +
+      strength * 6 + vulnerable * 6;
+  }), health);
   const bestIndex = scores.indexOf(Math.max(...scores));
   await cards.nth(bestIndex).click();
 }
@@ -219,12 +230,36 @@ async function completeVisibleRouteNode(page) {
     await page.locator('#campRest').click();
   } else if (nodeClass.includes('shop')) {
     await expect(page.locator('#shop')).toHaveClass(/active/);
+    const health = await page.locator('#hpTop').textContent();
+    const hp = health?.match(/(\\d+)\\/(\\d+)/);
+    const goldText = await page.locator('#shopGold').textContent();
+    const gold = Number(goldText?.match(/(\\d+)/)?.[1] || 0);
+    const missingHp = hp ? Number(hp[2]) - Number(hp[1]) : 0;
+    if (gold >= 35 && missingHp >= 8) {
+      const healService = page.locator('#shopServices button').filter({ hasText: '恢复 20 点生命' });
+      if (await healService.count() && await healService.isEnabled()) await healService.click();
+    }
     await page.locator('#shopBack').click();
   } else if (nodeClass.includes('event')) {
     await expect(page.locator('#event')).toHaveClass(/active/);
-    const choice = page.locator('#eventChoices .event-choice:not([disabled])').first();
-    await expect(choice).toBeVisible();
-    await choice.click();
+    const footnote = await page.locator('#eventFootnote').textContent();
+    const potionCount = Number(footnote?.match(/药水\\s*(\\d+)\\//)?.[1] || 0);
+    const choices = page.locator('#eventChoices .event-choice:not([disabled])');
+    await expect(choices.first()).toBeVisible();
+    const scores = await choices.evaluateAll((elements, potions) => elements.map(element => {
+      const text = element.innerText;
+      let score = 0;
+      if (/恢复\\s*\\d+\\s*点生命|吸收星火/.test(text)) score += 120;
+      if (/获得.*药水|交换补给/.test(text)) score += potions < 2 ? 45 : 0;
+      if (/获得.*遗物/.test(text)) score += 30;
+      if (/获得.*卡牌|秘传卡牌|稀有卡牌/.test(text)) score += 22;
+      if (/获得\\s*\\d+\\s*(枚)?金币/.test(text)) score += 18;
+      if (/失去\\s*\\d+\\s*点生命|以血换取|接受力量/.test(text)) score -= 80;
+      if (/支付\\s*\\d+\\s*金币/.test(text)) score -= 12;
+      return score;
+    }), potionCount);
+    const bestIndex = scores.indexOf(Math.max(...scores));
+    await choices.nth(bestIndex).click();
   } else if (!nodeClass.includes('treasure')) {
     throw new Error('Unexpected route node class: ' + nodeClass);
   }
