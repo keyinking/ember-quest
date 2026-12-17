@@ -1,15 +1,15 @@
-import { CARD, BASE_CARD_DATA, HEROES, ENEMIES } from './data/game-data.js';
-import { createSaveService } from './core/save-service.js';
-import { buildRoute, canSelectNode, completeNode } from './systems/route-system.js';
-import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from './systems/combat-rules.js';
-import { createRewardSystem } from './systems/reward-system.js';
-import { createEventPool } from './systems/event-system.js';
-import { createGameUI } from './ui/game-ui.js';
-import { createNodeUI } from './ui/node-ui.js';
-import { bindGameEvents } from './ui/event-bindings.js';
-import { createCombatController } from './controllers/combat-controller.js';
-import { createRouteController } from './controllers/route-controller.js';
-import { createDeveloperCardEditor } from './controllers/developer-card-editor.js';
+import { CARD, BASE_CARD_DATA, HEROES, ENEMIES } from '../data/game-data.js';
+import { createSaveService } from '../core/save-service.js';
+import { buildRoute, canSelectNode, completeNode } from '../systems/route-system.js';
+import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from '../systems/combat-rules.js';
+import { createRewardSystem } from '../systems/reward-system.js';
+import { createEventPool } from '../systems/event-system.js';
+import { createGameUI } from '../ui/game-ui.js';
+import { createNodeUI } from '../ui/node-ui.js';
+import { bindGameEvents } from '../ui/event-bindings.js';
+import { createCombatController } from '../controllers/combat-controller.js';
+import { createRouteController } from '../controllers/route-controller.js';
+import { createDeveloperCardEditor } from '../controllers/developer-card-editor.js';
 
 export function createGameApp({ document: documentRef = globalThis.document, window: windowRef = globalThis.window } = {}) {
   const document = documentRef;
