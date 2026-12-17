@@ -60,7 +60,7 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 <div class="panel hand-wrap"><div class="battle-head"><h3 class="section-title" style="margin:0">你的手牌</h3><span class="muted">点击卡牌使用 · 结束回合后敌人行动</span></div><div id="hand" class="hand"></div><div class="combat-footer"><div>抽牌堆 <b id="drawCount">0</b> · 弃牌堆 <b id="discardCount">0</b></div><button id="endTurn">结束回合</button></div><div id="battleLog" class="log"></div></div></section>
 <section id="reward" class="screen"><div class="panel"><h2 class="section-title">战斗胜利</h2><p id="rewardText">你战胜了敌人。</p><div class="grid" id="rewardCards"></div><div class="actions"><button id="skipReward">跳过奖励</button></div></div></section>
 <section id="camp" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">营火休整</h2><p class="muted">选择恢复生命，或从牌组中选择一张牌进行锻造。</p></div><button id="campBack">返回地图</button></div><div class="grid"><div class="panel choice"><h3 class="gold">休息</h3><p>恢复最大生命值的 30%。</p><button id="campRest">休息</button></div><div class="panel choice"><h3 class="gold">锻造</h3><p>选择一张可升级的卡牌，提升它的效果。</p><button id="campForge">选择卡牌锻造</button></div></div><div id="forgeChoices" class="grid" style="margin-top:18px"></div></div></section>
-<section id="shop" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">流浪商店</h2><p class="muted">先挑选商品，再确认购买。金币只会在确认后扣除。</p><b class="gold" id="shopGold">金币：0</b></div><button id="shopBack">离开商店</button></div><h3 class="gold">卡牌货架</h3><div id="shopCards" class="grid"></div><h3 class="gold" style="margin-top:22px">补给与服务</h3><div id="shopServices" class="grid"></div></div></section>
+<section id="shop" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">流浪商店</h2><p class="muted">先挑选商品，再确认购买。金币只会在确认后扣除。</p><b class="gold" id="shopGold">金币：0</b></div><button id="shopBack">离开商店</button></div><h3 class="gold">卡牌货架</h3><div id="shopCards" class="grid"></div><div class="actions"><button id="shopBuySelected" disabled>选择一张卡牌后购买</button></div><h3 class="gold" style="margin-top:22px">补给与服务</h3><div id="shopServices" class="grid"></div></div></section>
 <section id="deck" class="screen"><div class="panel"><div class="battle-head"><h2 class="section-title">远征牌组</h2><button id="backMap">返回地图</button></div><div id="deckList" class="grid"></div></div></section>
 <section id="dead" class="screen"><div class="hero"><div style="font-size:60px">🕯️</div><h1 style="font-size:42px">远征终结</h1><p>火焰熄灭了，但传说仍会继续。</p><p id="deathStats"></p><div class="actions"><button id="restart">重新开始</button><button id="toTitle">返回主菜单</button></div></div></section>
 </main><div class="footer"><span>EMBER QUEST · Build 2.0</span><span>存档仅保存在当前浏览器中</span></div></div>
@@ -212,10 +212,18 @@ function showShop(){
 }
 function renderShop(){
  $('shopGold').textContent='金币：'+s.gold;$('shopCards').innerHTML='';
- s.shopStock.forEach((item,i)=>{let d=CARD[item.id],r=d.rarity||'common',el=document.createElement('button');el.className='panel shop-card rarity-'+r;el.disabled=item.sold;
- el.innerHTML=cardMarkup(item.id)+'<p class="price">'+(item.sold?'已售出':item.price+' 金币')+'</p>';
- el.onclick=()=>{if(item.sold)return;if(s.gold<item.price){alert('金币不足。');return}if(!confirm('购买「'+d.name+'」？价格：'+item.price+' 金币。'))return;s.gold-=item.price;s.deck.push(item.id);item.sold=true;save();renderShop()};$('shopCards').appendChild(el)});
- let services=[{name:'恢复 20 点生命',price:35,fn:()=>{s.hp=Math.min(s.maxHp,s.hp+20)}},{name:'移除一张牌',price:60,fn:()=>showRemoveCards()},{name:'随机遗物补给',price:75,fn:()=>{s.maxHp+=4;s.hp+=4}}];
+ s.shopStock.forEach((item,i)=>{
+  let d=CARD[item.id],r=d.rarity||'common',el=document.createElement('button');
+  el.className='panel shop-card rarity-'+r+(s.shopSelected===i?' selected':'');el.disabled=item.sold;
+  el.innerHTML=cardMarkup(item.id)+'<p class="price">'+(item.sold?'已售出':item.price+' 金币')+'</p>';
+  el.onclick=()=>{s.shopSelected=i;renderShop()};
+  $('shopCards').appendChild(el);
+ });
+ let buy=$('shopBuySelected'),chosen=s.shopStock[s.shopSelected];
+ buy.disabled=!chosen||chosen.sold||s.gold<chosen.price;
+ buy.textContent=chosen&&!chosen.sold?'购买 '+CARD[chosen.id].name+' · '+chosen.price+' 金币':'选择一张卡牌后购买';
+ buy.onclick=()=>{let item=s.shopStock[s.shopSelected];if(!item||item.sold)return;if(s.gold<item.price){alert('金币不足。');return}if(!confirm('确认购买「'+CARD[item.id].name+'」？价格：'+item.price+' 金币。'))return;s.gold-=item.price;s.deck.push(item.id);item.sold=true;s.shopSelected=null;save();renderShop()};
+ let services=[{name:'恢复 20 点生命',price:35,fn:()=>{s.hp=Math.min(s.maxHp,s.hp+20)}},{name:'移除一张牌',price:60,fn:()=>showRemoveCards()},{name:'强化体魄（最大生命 +4）',price:75,fn:()=>{s.maxHp+=4;s.hp+=4}}];
  $('shopServices').innerHTML='';services.forEach((x,i)=>{let b=document.createElement('button');b.className='panel choice';b.innerHTML='<b class="gold">'+x.name+'</b><p class="muted">'+x.price+' 金币</p>';b.onclick=()=>{if(s.gold<x.price){alert('金币不足。');return}if(i===1){showRemoveCards();return}if(!confirm('确认购买 '+x.name+'？'))return;s.gold-=x.price;x.fn();save();renderShop()};$('shopServices').appendChild(b)});
 }
 function showRemoveCards(){
