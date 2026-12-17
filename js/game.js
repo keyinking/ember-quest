@@ -123,7 +123,7 @@ function buildRoute(){
     const previous=route[base+local-2];
     previous.nodes.forEach((node,index)=>{
      const targets=[row.nodes[index].id];
-     if(index<2&&Math.random()<.55)targets.push(row.nodes[index+1].id);
+     if(index<2&&Math.abs(row.nodes[index+1].lane-node.lane)<=1&&Math.random()<.55)targets.push(row.nodes[index+1].id);
      node.links=targets;
     });
    }
