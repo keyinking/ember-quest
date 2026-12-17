@@ -87,3 +87,22 @@ test('accessibility and sound settings persist across reloads', async ({ page })
   await expect(page.locator('#settingUiScale')).toHaveValue('110');
   await expect(page.locator('#settingReducedMotion')).toBeChecked();
 });
+
+test('an interrupted enemy-turn resolution resumes exactly once after reload', async ({ page }) => {
+  await startRun(page, '灰烬骑士');
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  await page.evaluate(() => {
+    const key = 'emberQuestSave_v2';
+    const state = JSON.parse(localStorage.getItem(key));
+    state.game.combat.phase = 'resolving-enemy-turn';
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.reload();
+  await page.locator('#continueRun').click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  await expect(page.locator('#turnNo')).toHaveText('2');
+  const state = await page.evaluate(() => JSON.parse(localStorage.getItem('emberQuestSave_v2')).game.combat);
+  expect(state.phase).toBe('player');
+  expect(state.turn).toBe(2);
+});
