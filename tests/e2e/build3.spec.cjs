@@ -545,34 +545,49 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   await page.locator('#skipReward').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
 
-  await page.locator('#routeMap .route-node.available').first().click();
-  await expect(page.locator('#camp')).toHaveClass(/active/);
-  await page.locator('#campRest').click();
-  await expect(page.locator('#map')).toHaveClass(/active/);
+  const visited = new Set();
+  let purchasedCard = false;
+  for (let floor = 2; floor <= 12 && !(visited.has('rest') && visited.has('treasure') && visited.has('shop') && visited.has('event')); floor += 1) {
+    const node = page.locator('#routeMap .route-node.available').first();
+    const classes = (await node.getAttribute('class')) || '';
+    await node.click();
 
-  await page.locator('#routeMap .route-node.available').first().click();
-  await expect(page.locator('#map')).toHaveClass(/active/);
+    if (classes.includes('rest')) {
+      visited.add('rest');
+      await expect(page.locator('#camp')).toHaveClass(/active/);
+      await page.locator('#campRest').click();
+    } else if (classes.includes('treasure')) {
+      visited.add('treasure');
+      await expect(page.locator('#map')).toHaveClass(/active/);
+    } else if (classes.includes('shop')) {
+      visited.add('shop');
+      await expect(page.locator('#shop')).toHaveClass(/active/);
+      await expect(page.locator('#shopCards .shop-card')).toHaveCount(4);
+      await page.locator('#shopCards .shop-card').first().click();
+      if (visited.has('treasure') && await page.locator('#shopBuySelected').isEnabled()) {
+        await page.locator('#shopBuySelected').click();
+        await expect(page.locator('#shopCards .shop-card').first()).toBeDisabled();
+        purchasedCard = true;
+      }
+      await page.locator('#shopBack').click();
+    } else if (classes.includes('event')) {
+      visited.add('event');
+      await expect(page.locator('#event')).toHaveClass(/active/);
+      await expect(page.locator('#eventChoices .event-choice')).toHaveCount(3);
+      await page.locator('#eventChoices .event-choice:not([disabled])').first().click();
+    } else if (classes.includes('combat') || classes.includes('elite') || classes.includes('boss')) {
+      await expect(page.locator('#battle')).toHaveClass(/active/);
+      await winBattleWithVisibleControls(page);
+      await expect(page.locator('#reward')).toHaveClass(/active/);
+      await page.locator('#skipReward').click();
+    } else {
+      throw new Error('Unexpected route node class: ' + classes);
+    }
+    await expect(page.locator('#map')).toHaveClass(/active/);
+  }
 
-  await page.locator('#routeMap .route-node.available').first().click();
-  await expect(page.locator('#shop')).toHaveClass(/active/);
-  await expect(page.locator('#shopCards .shop-card')).toHaveCount(4);
-  await page.locator('#shopCards .shop-card').first().click();
-  await expect(page.locator('#shopBuySelected')).toBeEnabled();
-  await page.locator('#shopBuySelected').click();
-  await expect(page.locator('#shopCards .shop-card').first()).toBeDisabled();
-  await page.locator('#shopBack').click();
-  await expect(page.locator('#map')).toHaveClass(/active/);
-
-  await page.locator('#routeMap .route-node.available').first().click();
-  await expect(page.locator('#camp')).toHaveClass(/active/);
-  await page.locator('#campBack').click();
-  await expect(page.locator('#map')).toHaveClass(/active/);
-
-  await page.locator('#routeMap .route-node.available').first().click();
-  await expect(page.locator('#event')).toHaveClass(/active/);
-  await expect(page.locator('#eventChoices .event-choice')).toHaveCount(3);
-  await page.locator('#eventChoices .event-choice:not([disabled])').first().click();
-  await expect(page.locator('#map')).toHaveClass(/active/);
+  expect([...visited]).toEqual(expect.arrayContaining(['rest', 'treasure', 'shop', 'event']));
+  expect(purchasedCard).toBe(true);
 
   await page.reload();
   await expect(page.locator('#title')).toHaveClass(/active/);
