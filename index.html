@@ -164,7 +164,7 @@ function buildRoute(){
   route[floor-1].nodes.push({id:floor+'-'+lane,floor,lane,type,done:false,links:[]});
  });
  for(let floor=1;floor<total-1;floor++)route[floor-1].nodes.forEach(node=>{
-  const targets=node.lane===0?[0,3]:node.lane===3?[3,6]:[6];
+  const targets=floor%2===1?(node.lane===0?[0,3]:node.lane===3?[3,6]:[6]):(node.lane===0?[0]:node.lane===3?[0,3]:[3,6]);
   node.links=targets.map(l=>route[floor].nodes.find(n=>n.lane===l)?.id).filter(Boolean);
  });
  route[total-1].nodes=[{id:'20-3',floor:20,lane:3,type:'boss',done:false,links:[]}];
