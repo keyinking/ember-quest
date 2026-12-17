@@ -35,10 +35,28 @@ async function chooseBestPlayableCard(page) {
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
+    const energy = Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0);
+    const playableCards = [...document.querySelectorAll('#hand .card:not(.unplayable)')].map(element => {
+      const damage = element.innerText.match(/造成\s*(\d+)\s*点伤害/);
+      return {
+        damage: damage ? Number(damage[1]) : 0,
+        cost: Number(element.querySelector('.card-cost')?.textContent || 0)
+      };
+    });
+    const damageByEnergy = Array(energy + 1).fill(0);
+    for (const card of playableCards) {
+      for (let available = energy; available >= card.cost; available -= 1) {
+        damageByEnergy[available] = Math.max(
+          damageByEnergy[available],
+          damageByEnergy[available - card.cost] + card.damage
+        );
+      }
+    }
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
+      totalDamage: damageByEnergy[energy] || 0,
       floor: Number(document.querySelector('#floorTop')?.textContent || 0),
       incoming: Math.max(0, (attack ? Number(attack[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
     };
@@ -64,7 +82,7 @@ async function chooseBestPlayableCard(page) {
     const healWeight = bossFloor
       ? healthRatio <= 0.3 ? 12 : healthRatio <= 0.5 ? 8 : healthRatio <= 0.75 ? 5 : 2.5
       : healthRatio <= 0.3 ? 10 : healthRatio <= 0.5 ? 7 : healthRatio <= 0.75 ? 3.5 : 1.5;
-    const finishing = state.enemyHp <= Math.max(60, state.playerHp * 1.5);
+    const finishing = state.enemyHp <= state.totalDamage;
     const blockWeight = finishing && state.incoming >= state.playerHp
       ? 0.35
       : state.incoming >= state.playerHp
@@ -82,7 +100,7 @@ async function chooseBestPlayableCard(page) {
                   : 0.3;
     score += heal * healWeight;
     score += block * blockWeight;
-    if (state.enemyHp <= 60) score += damage * 0.8;
+    if (finishing) score += damage * 0.8;
     if (damage >= state.enemyHp) score += 1000;
     if (state.incoming >= state.playerHp && block >= state.incoming) score += 500;
     if (cost === 0) score += 1;
