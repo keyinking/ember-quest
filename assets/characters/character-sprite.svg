@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="280" viewBox="0 0 420 280">
+<defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#dce4df"/><stop offset=".42" stop-color="#788d99"/><stop offset="1" stop-color="#354959"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe6a1"/><stop offset="1" stop-color="#b77936"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#d86c64"/><stop offset="1" stop-color="#652b3d"/></linearGradient>
+ <linearGradient id="violet" x2="0" y2="1"><stop stop-color="#a77baf"/><stop offset="1" stop-color="#3c294f"/></linearGradient>
+</defs>
+<g shape-rendering="crispEdges">
+<!-- Ash Knight -->
+<g transform="translate(0 0)">
+ <ellipse cx="70" cy="131" rx="40" ry="5" fill="#090b13" opacity=".7"/>
+ <path d="M49 47 24 63 14 112 36 126 53 91 61 76Z" fill="#722e40" stroke="#d38b62" stroke-width="2"/>
+ <path d="M87 45 108 61 120 108 101 121 88 88Z" fill="#9c3e48" stroke="#e3b46c" stroke-width="2"/>
+ <path d="M58 15 47 4 51 0 62 8 72 1 77 5 70 17Z" fill="#c75d50"/>
+ <path d="M49 15 87 15 96 43 86 59 49 59 40 42Z" fill="url(#steel)" stroke="#e7c88b" stroke-width="3"/>
+ <path d="M49 24 88 24 85 39 52 39Z" fill="#1a2937"/>
+ <rect x="53" y="31" width="29" height="5" fill="#f5c879"/>
+ <path d="M46 57 31 65 22 91 37 98 52 79Z" fill="#8499a1" stroke="#e5c48b" stroke-width="2"/>
+ <path d="M91 57 107 65 117 91 102 98 86 78Z" fill="#8499a1" stroke="#e5c48b" stroke-width="2"/>
+ <path d="M48 58 90 58 98 94 87 111 51 111 41 94Z" fill="#435a69" stroke="#d7b579" stroke-width="3"/>
+ <path d="M61 64 77 64 83 83 70 91 57 83Z" fill="#243a4b" stroke="#f1c66d" stroke-width="2"/>
+ <path d="M70 65 74 75 85 76 76 83 79 94 70 87 61 94 64 83 55 76 66 75Z" fill="#f1c66d"/>
+ <path d="M51 109 69 109 67 126 43 126 39 119Z" fill="url(#steel)" stroke="#e4c48a" stroke-width="2"/>
+ <path d="M72 109 89 108 99 119 95 126 72 126Z" fill="url(#steel)" stroke="#e4c48a" stroke-width="2"/>
+ <path d="M95 70 120 62 131 84 125 111 100 104 91 87Z" fill="#30485c" stroke="#e7c887" stroke-width="3"/>
+ <path d="M104 77 119 72 125 86 120 99 105 96Z" fill="#577b8a"/>
+ <path d="M112 78 116 85 123 85 117 91 119 98 112 94 106 98 108 90 102 85 110 85Z" fill="#f2ca70"/>
+ <path d="M23 80 10 108 16 112 33 88Z" fill="#e1e9dc" stroke="#b98b54" stroke-width="2"/>
+</g>
+<!-- Flame Witch -->
+<g transform="translate(140 0)">
+ <ellipse cx="70" cy="131" rx="38" ry="5" fill="#090b13" opacity=".7"/>
+ <path d="M52 25 35 39 25 77 15 112 37 123 51 91 60 69Z" fill="#9b394a"/>
+ <path d="M87 26 104 42 116 82 126 112 103 123 91 89 81 65Z" fill="#702d49"/>
+ <path d="M47 26 54 8 71 2 88 10 94 29 86 44 51 43Z" fill="#b95d52" stroke="#e7a16d" stroke-width="2"/>
+ <path d="M49 22 60 8 70 5 84 12 92 25 83 21 72 18 60 25Z" fill="#e28a61"/>
+ <path d="M55 29 84 29 82 39 57 39Z" fill="#f0c3a4"/>
+ <rect x="61" y="33" width="5" height="3" fill="#633f4d"/><rect x="75" y="33" width="5" height="3" fill="#633f4d"/>
+ <path d="M51 44 89 44 99 85 89 111 49 111 39 84Z" fill="url(#violet)" stroke="#e5b46e" stroke-width="3"/>
+ <path d="M59 47 81 47 85 69 70 78 55 69Z" fill="#382b4a" stroke="#e8c17b" stroke-width="2"/>
+ <circle cx="70" cy="61" r="8" fill="#ffcc76" stroke="#fff0b7" stroke-width="2"/>
+ <path d="M44 78 27 117 39 126 57 98Z" fill="#71364e"/>
+ <path d="M95 78 112 117 100 126 83 98Z" fill="#71364e"/>
+ <path d="M48 87 92 87 103 118 91 128 70 121 49 128 37 118Z" fill="#49314f" stroke="#d7a56d" stroke-width="2"/>
+ <path d="M59 94 70 102 81 94 78 112 70 117 62 112Z" fill="#d99a60"/>
+ <path d="M110 15 116 15 116 109 110 109Z" fill="#8a5739"/><path d="M113 0 124 13 116 28 106 13Z" fill="#f7a94e"/><path d="M115 6 119 14 114 20 110 13Z" fill="#fff0a3"/>
+</g>
+<!-- Corrupted Treant -->
+<g transform="translate(280 0)">
+ <ellipse cx="70" cy="132" rx="43" ry="5" fill="#090b13" opacity=".7"/>
+ <path d="M67 40 44 23 34 5 43 3 55 19 70 29 86 13 101 4 107 10 93 31 81 44Z" fill="#6b7049" stroke="#9e9b64" stroke-width="3"/>
+ <path d="M68 45 46 56 34 88 18 110 30 116 54 94 69 77 86 96 109 117 122 108 104 81 96 55 79 43Z" fill="#76583d" stroke="#b1a16b" stroke-width="3"/>
+ <path d="M54 48 87 48 95 86 84 111 56 111 45 86Z" fill="#66523c" stroke="#b8a06a" stroke-width="3"/>
+ <path d="M58 51 70 59 83 50 80 76 70 87 59 76Z" fill="#283d32"/>
+ <rect x="58" y="64" width="7" height="5" fill="#a8ed83"/><rect x="76" y="64" width="7" height="5" fill="#a8ed83"/>
+ <path d="M47 82 32 91 20 105 27 111 45 103 58 94Z" fill="#806344"/>
+ <path d="M92 82 108 91 123 105 116 112 98 103 84 94Z" fill="#806344"/>
+ <path d="M58 107 70 112 82 107 88 127 75 130 67 123 56 130 47 126Z" fill="#574833"/>
+ <path d="M70 15 61 4 65 0 72 9 80 0 85 4 77 18Z" fill="#83915b"/>
+ <rect x="29" y="30" width="8" height="8" fill="#a0a45d"/><rect x="103" y="39" width="9" height="8" fill="#7d8d52"/>
+</g>
+<!-- Ash Wolf -->
+<g transform="translate(0 140)">
+ <ellipse cx="70" cy="130" rx="45" ry="5" fill="#090b13" opacity=".7"/>
+ <path d="M19 76 7 55 11 35 25 50 39 55 52 44 76 45 92 56 116 50 132 61 124 77 108 81 100 102 82 108 60 105 48 117 31 108 35 88Z" fill="#7b8791" stroke="#c7c7bf" stroke-width="3"/>
+ <path d="M16 54 8 35 23 45 31 57Z" fill="#b6c2c4"/>
+ <path d="M114 54 130 39 129 61 118 70Z" fill="#b6c2c4"/>
+ <path d="M92 57 117 57 132 68 116 78 94 73Z" fill="#929fa6"/>
+ <path d="M115 67 134 71 124 81 110 79Z" fill="#d7d3c4"/>
+ <rect x="104" y="61" width="6" height="5" fill="#f4cb76"/>
+ <path d="M42 94 39 122 51 125 62 103Z" fill="#687780" stroke="#c0c3bf" stroke-width="2"/>
+ <path d="M83 95 88 122 101 124 98 91Z" fill="#687780" stroke="#c0c3bf" stroke-width="2"/>
+ <path d="M17 72 5 86 17 93 31 82Z" fill="#66727b"/>
+ <path d="M48 49 59 39 77 46 91 59 78 72 58 69Z" fill="#aab5b6"/>
+ <rect x="58" y="52" width="8" height="5" fill="#d6d8cc"/>
+</g>
+<!-- Tomb Knight -->
+<g transform="translate(140 140)">
+ <ellipse cx="70" cy="131" rx="40" ry="5" fill="#090b13" opacity=".7"/>
+ <path d="M48 18 70 3 94 18 96 48 83 61 57 61 43 47Z" fill="#506b7c" stroke="#c3c7bd" stroke-width="3"/>
+ <path d="M52 25 88 25 84 40 56 40Z" fill="#1c2c3b"/>
+ <rect x="57" y="32" width="26" height="5" fill="#e8bd75"/>
+ <path d="M50 60 31 70 22 99 40 104 53 86Z" fill="#758d98" stroke="#d6c49a" stroke-width="2"/>
+ <path d="M90 60 109 70 119 99 101 104 87 86Z" fill="#758d98" stroke="#d6c49a" stroke-width="2"/>
+ <path d="M48 57 91 57 99 99 87 113 51 113 40 98Z" fill="#40596c" stroke="#c6b58d" stroke-width="3"/>
+ <path d="M70 66 76 80 91 82 79 91 83 105 70 96 57 105 61 91 49 82 64 80Z" fill="#b5d2d5"/>
+ <path d="M50 111 69 111 66 127 43 127 40 120Z" fill="#627b88" stroke="#c4b58e" stroke-width="2"/>
+ <path d="M73 111 91 110 100 121 96 127 73 127Z" fill="#627b88" stroke="#c4b58e" stroke-width="2"/>
+ <path d="M26 77 10 110 17 115 38 89Z" fill="#d1d4ca"/><path d="M11 108 19 114 14 121 7 116Z" fill="#98704d"/>
+ <path d="M94 70 118 65 129 88 121 112 98 104Z" fill="#344b60" stroke="#c6b58d" stroke-width="3"/>
+</g>
+<!-- Abyss Warlock -->
+<g transform="translate(280 140)">
+ <ellipse cx="70" cy="131" rx="40" ry="5" fill="#090b13" opacity=".7"/>
+ <path d="M52 23 70 4 89 22 88 49 70 58 51 47Z" fill="#4d3b5c" stroke="#b18db4" stroke-width="3"/>
+ <path d="M53 30 87 30 82 42 58 42Z" fill="#181a2b"/><rect x="60" y="35" width="20" height="4" fill="#bd9ce0"/>
+ <path d="M46 52 94 52 106 105 92 128 48 128 34 105Z" fill="#51405f" stroke="#bd9cbd" stroke-width="3"/>
+ <path d="M57 59 70 67 83 59 80 82 70 91 60 82Z" fill="#27233d" stroke="#d2a86e" stroke-width="2"/>
+ <circle cx="70" cy="75" r="6" fill="#c99bff"/>
+ <path d="M47 61 27 80 17 108 32 113 53 88Z" fill="#51405f" stroke="#bd9cbd" stroke-width="2"/>
+ <path d="M93 61 113 80 123 108 108 113 87 88Z" fill="#51405f" stroke="#bd9cbd" stroke-width="2"/>
+ <path d="M49 107 69 115 90 107 99 127 76 130 68 124 53 130 38 126Z" fill="#342b48"/>
+ <path d="M109 13 116 13 116 116 109 116Z" fill="#846348"/><path d="M112 0 128 12 117 28 104 14Z" fill="#a77be0"/><path d="M113 6 120 14 114 21 109 14Z" fill="#e9d3ff"/>
+ <path d="M43 15 35 4 47 9 53 18Z" fill="#7d5e91"/><path d="M89 16 99 4 101 19 92 27Z" fill="#7d5e91"/>
+</g>
+</g></svg>

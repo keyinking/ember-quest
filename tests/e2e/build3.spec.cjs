@@ -22,7 +22,7 @@ test('hero selection and enemy types load painterly raster character portraits',
     'character-portrait portrait-hero-knight',
     'character-portrait portrait-hero-witch'
   ]);
-  expect(heroPortraits.every(item => item.background.includes('character-sprite.webp') && item.label)).toBe(true);
+  expect(heroPortraits.every(item => item.background.includes('character-sprite.svg') && item.label)).toBe(true);
 
   const enemyPortraits = await page.evaluate(() => {
     const kinds = ['tree', 'wolf', 'knight', 'warlock'];
@@ -49,7 +49,7 @@ test('hero selection and enemy types load painterly raster character portraits',
     'character-portrait portrait-enemy-knight',
     'character-portrait portrait-warlock'
   ]);
-  expect(enemyPortraits.every(item => item.background.includes('character-sprite.webp') && item.label)).toBe(true);
+  expect(enemyPortraits.every(item => item.background.includes('character-sprite.svg') && item.label)).toBe(true);
 
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
@@ -69,8 +69,8 @@ test('hero selection and enemy types load painterly raster character portraits',
       height: document.querySelector('#enemyArt .character-portrait').getBoundingClientRect().height
     }
   }));
-  expect(renderedPortraits.player.background).toContain('character-sprite.webp');
-  expect(renderedPortraits.enemy.background).toContain('character-sprite.webp');
+  expect(renderedPortraits.player.background).toContain('character-sprite.svg');
+  expect(renderedPortraits.enemy.background).toContain('character-sprite.svg');
   expect(renderedPortraits.player.height).toBeGreaterThan(180);
   expect(renderedPortraits.enemy.height).toBeGreaterThan(180);
   expect(pageErrors).toEqual([]);
