@@ -73,7 +73,7 @@ test('every route node is reachable and every edge advances exactly one floor', 
             const target = route.flatMap(r => r.nodes).find(candidate => candidate.id === targetId);
             assert.ok(target, `Missing link target ${targetId}`);
             assert.equal(target.floor, node.floor + 1, 'Map edges must only connect adjacent floors');
-            if (node.type !== 'boss') assert.ok(Math.abs(target.lane - node.lane) <= 1, 'Intra-act path edges must stay within adjacent lanes; boss exits may converge into the next act');
+            if (target.type !== 'boss') assert.ok(Math.abs(target.lane - node.lane) <= 1, 'Ordinary map edges must stay within adjacent lanes; paths may converge into a boss node');
             reachable.add(targetId);
           }
         }
