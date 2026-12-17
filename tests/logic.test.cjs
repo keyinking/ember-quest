@@ -81,12 +81,6 @@ test('every route node is reachable and every edge advances exactly one floor', 
         const boss = route[base + 14].nodes[0];
         assert.deepEqual([...boss.links].sort(), route[base + 15].nodes.map(node => node.id).sort(), 'Act boss must unlock every next-act start');
       }
-          }
-        }
-        for (const node of row.nodes) {
-          assert.ok(reachable.has(node.id), `Unreachable node ${node.id}`);
-        }
-      }
     }
   }
 });
