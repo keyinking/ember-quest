@@ -24,7 +24,7 @@ export function createSaveService({
     if (!Number.isInteger(combat.turn) || combat.turn < 1) return false;
     if (!Number.isFinite(combat.energy) || combat.energy < 0) return false;
     if (!Number.isFinite(combat.block) || combat.block < 0) return false;
-    return combat.enemy === undefined || isValidEnemy(combat.enemy);
+    return isValidEnemy(combat.enemy);
   }
 
   function isValidGameState(state) {
