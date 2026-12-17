@@ -231,9 +231,9 @@ async function completeVisibleRouteNode(page) {
   } else if (nodeClass.includes('shop')) {
     await expect(page.locator('#shop')).toHaveClass(/active/);
     const health = await page.locator('#hpTop').textContent();
-    const hp = health?.match(/(\\d+)\\/(\\d+)/);
+    const hp = health?.match(/(\d+)\/(\d+)/);
     const goldText = await page.locator('#shopGold').textContent();
-    const gold = Number(goldText?.match(/(\\d+)/)?.[1] || 0);
+    const gold = Number(goldText?.match(/(\d+)/)?.[1] || 0);
     const missingHp = hp ? Number(hp[2]) - Number(hp[1]) : 0;
     if (gold >= 35 && missingHp >= 8) {
       const healService = page.locator('#shopServices button').filter({ hasText: '恢复 20 点生命' });
@@ -243,19 +243,19 @@ async function completeVisibleRouteNode(page) {
   } else if (nodeClass.includes('event')) {
     await expect(page.locator('#event')).toHaveClass(/active/);
     const footnote = await page.locator('#eventFootnote').textContent();
-    const potionCount = Number(footnote?.match(/药水\\s*(\\d+)\\//)?.[1] || 0);
+    const potionCount = Number(footnote?.match(/药水\s*(\d+)\//)?.[1] || 0);
     const choices = page.locator('#eventChoices .event-choice:not([disabled])');
     await expect(choices.first()).toBeVisible();
     const scores = await choices.evaluateAll((elements, potions) => elements.map(element => {
       const text = element.innerText;
       let score = 0;
-      if (/恢复\\s*\\d+\\s*点生命|吸收星火/.test(text)) score += 120;
-      if (/获得.*药水|交换补给/.test(text)) score += potions < 2 ? 45 : 0;
+      if (/恢复\s*\d+\s*点生命|吸收星火/.test(text)) score += 120;
+      if (/获得\s*\d+\s*(枚)?金币/.test(text)) score += 18;
       if (/获得.*遗物/.test(text)) score += 30;
       if (/获得.*卡牌|秘传卡牌|稀有卡牌/.test(text)) score += 22;
       if (/获得\\s*\\d+\\s*(枚)?金币/.test(text)) score += 18;
-      if (/失去\\s*\\d+\\s*点生命|以血换取|接受力量/.test(text)) score -= 80;
-      if (/支付\\s*\\d+\\s*金币/.test(text)) score -= 12;
+      if (/失去\s*\d+\s*点生命|以血换取|接受力量/.test(text)) score -= 80;
+      if (/支付\s*\d+\s*金币/.test(text)) score -= 12;
       return score;
     }), potionCount);
     const bestIndex = scores.indexOf(Math.max(...scores));
