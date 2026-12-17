@@ -11,6 +11,7 @@ A dark-fantasy roguelike deck-building game. The same game runtime powers the br
 - Combat cards, energy, enemy intent, block, burn, vulnerability, strength, relics, and potions.
 - Card rewards, shops, campfires, random events, and a card encyclopedia.
 - A local developer card editor for tuning and prototyping.
+- Settings for sound effects, UI scale, and reduced motion; procedural combat cues are included, but production music is not.
 
 ## Requirements
 
@@ -69,10 +70,10 @@ Installers and archives are written to `dist/`. Do not treat a successful local 
 ## Save data
 
 - Browser: local browser storage.
-- Desktop: JSON files under Electron's application user-data directory, in `SaveGames/`.
+- Desktop: JSON files under Electron's application user-data directory, in `SaveGames/`; the previous valid profile is retained as `profile.json.bak`.
 - Desktop storage only accepts the three known Ember Quest save/developer keys and writes via a temporary file followed by rename.
 
-The desktop save location is suitable for later Steam Auto-Cloud configuration. Steam Cloud is not configured until the Steamworks App ID and partner-side Auto-Cloud paths are available.
+The desktop save location is suitable for later Steam Auto-Cloud configuration. Steam Cloud is not yet active. Steam Cloud is not configured until the Steamworks App ID and partner-side Auto-Cloud paths are available.
 
 ## Release process
 
