@@ -129,3 +129,36 @@ test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', 
   expect(state).toEqual({ hp: startingHp - 18, turn: 3, block: 0 });
   expect(pageErrors).toEqual([]);
 });
+
+test('combat exposes tactical energy and inspectable draw/discard piles; block expires between turns', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  await expect(page.locator('#energyOrbs .energy-orb')).toHaveCount(3);
+  await expect(page.locator('#drawCount')).toHaveText('5');
+
+  await page.locator('#drawPileBtn').click();
+  await expect(page.locator('#pileModal')).toBeVisible();
+  await expect(page.locator('#pileTitle')).toContainText('抽牌堆');
+  await expect(page.locator('#pileCards .pile-card')).toHaveCount(5);
+  await page.locator('#closePileModal').click();
+  await expect(page.locator('#pileModal')).toBeHidden();
+
+  await page.evaluate(() => {
+    s.combat.block = 20;
+    enemy.intentType = 'defend';
+    renderBattle();
+    save();
+  });
+  await page.locator('#endTurn').click();
+  await expect(page.locator('#turnNo')).toHaveText('2');
+  const state = await page.evaluate(() => ({
+    block: s.combat.block,
+    turn: s.combat.turn,
+    energy: s.combat.energy,
+    hand: s.combat.hand.length
+  }));
+  expect(state).toEqual({ block: 0, turn: 2, energy: 3, hand: 5 });
+});
