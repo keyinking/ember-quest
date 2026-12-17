@@ -49,7 +49,7 @@ const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君�
 
 function fresh(hero){let h=HEROES[hero];return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:h.hp,maxHp:h.hp,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
 function refreshTitleMenu(){ui.refreshTitleMenu(hasSave())}
-const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:()=>{ui.setSaveHint('存档失败：浏览器本地存储空间不足。')}});
+const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
 function save(){saveService.save()}
 function hasSave(){return saveService.hasSave()}
 function load(){return saveService.load()}
