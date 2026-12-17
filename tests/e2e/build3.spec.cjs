@@ -352,3 +352,118 @@ test('application runs as ES modules without leaking runtime globals', async ({ 
   }));
   expect(result).toEqual({ moduleEntry: true, debugApi: true, leakedGlobals: [] });
 });
+
+
+test('full combat victory, reward selection and route progression complete in the browser', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.enemy.hp = 1;
+    debug.enemy.maxHp = 1;
+    debug.enemy.block = 0;
+    debug.state.combat.hand[0] = 'strike';
+    debug.renderBattle();
+  });
+  await page.locator('#hand .card').first().click();
+  await expect(page.locator('#reward')).toHaveClass(/active/, { timeout: 5000 });
+  await expect(page.locator('#rewardCards .reward-card')).toHaveCount(3);
+  await page.locator('#skipReward').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+  const result = await page.evaluate(() => ({
+    wins: window.EmberQuestDebug.state.wins,
+    routeStep: window.EmberQuestDebug.state.routeStep,
+    combatCleared: window.EmberQuestDebug.state.combat === null,
+    saveAvailable: window.EmberQuestDebug.hasSave()
+  }));
+  expect(result).toEqual({ wins: 1, routeStep: 1, combatCleared: true, saveAvailable: true });
+  expect(pageErrors).toEqual([]);
+});
+
+test('shop UI purchases cards, services and removes a card through injected domain actions', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept());
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => {
+    const state = window.EmberQuestDebug.state;
+    state.gold = 500;
+    state.hp = 1;
+    window.EmberQuestDebug.nodeScreens.openShop();
+  });
+  await expect(page.locator('#shop')).toHaveClass(/active/);
+  await expect(page.locator('#shopCards .shop-card')).toHaveCount(4);
+  const before = await page.evaluate(() => ({
+    gold: window.EmberQuestDebug.state.gold,
+    deck: window.EmberQuestDebug.state.deck.length
+  }));
+  await page.locator('#shopCards .shop-card').first().click();
+  await page.locator('#shopBuySelected').click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.deck.length)).toBe(before.deck + 1);
+  await page.locator('#shopServices button').filter({ hasText: '恢复 20 点生命' }).click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.hp)).toBeGreaterThan(1);
+  const afterPurchase = await page.evaluate(() => ({
+    gold: window.EmberQuestDebug.state.gold,
+    deck: window.EmberQuestDebug.state.deck.length
+  }));
+  expect(afterPurchase.gold).toBeLessThan(before.gold);
+  await page.locator('#shopServices button').filter({ hasText: '移除一张牌' }).click();
+  await page.locator('#shopServices button').first().click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.deck.length)).toBe(afterPurchase.deck - 1);
+});
+
+test('camp rest and forge screens update the run state through the UI controller', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.state.hp = 1;
+    debug.nodeScreens.openCamp();
+  });
+  await expect(page.locator('#camp')).toHaveClass(/active/);
+  await page.locator('#campRest').click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.hp)).toBeGreaterThan(1);
+
+  await page.evaluate(() => window.EmberQuestDebug.nodeScreens.showForgeChoices());
+  await expect(page.locator('#forgeChoices .choice')).toHaveCount(4);
+  await page.locator('#forgeChoices .choice').first().click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.deck.includes('strikePlus'))).toBe(true);
+});
+
+test('random event choices render and apply an available outcome without page errors', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => {
+    const state = window.EmberQuestDebug.state;
+    state.gold = 200;
+    state.hp = state.maxHp;
+    window.EmberQuestDebug.nodeScreens.showRandomEvent();
+  });
+  await expect(page.locator('#event')).toHaveClass(/active/);
+  await expect(page.locator('#eventChoices .event-choice')).toHaveCount(3);
+  const before = await page.evaluate(() => JSON.stringify({
+    gold: window.EmberQuestDebug.state.gold,
+    hp: window.EmberQuestDebug.state.hp,
+    deck: window.EmberQuestDebug.state.deck,
+    potions: window.EmberQuestDebug.state.potions
+  }));
+  await page.locator('#eventChoices .event-choice').last().click();
+  const after = await page.evaluate(() => JSON.stringify({
+    gold: window.EmberQuestDebug.state.gold,
+    hp: window.EmberQuestDebug.state.hp,
+    deck: window.EmberQuestDebug.state.deck,
+    potions: window.EmberQuestDebug.state.potions
+  }));
+  expect(after).not.toBe(before);
+  expect(pageErrors).toEqual([]);
+});
