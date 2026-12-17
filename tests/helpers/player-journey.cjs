@@ -65,22 +65,10 @@ async function chooseBestPlayableCard(page) {
   }));
 
   const healthRatio = state.playerMaxHp ? state.playerHp / state.playerMaxHp : 1;
-  const bossFloor = state.floor > 0 && state.floor % 15 === 0;
-  const healWeight = healthRatio <= 0.3 ? 10 : healthRatio <= 0.5 ? 7 : healthRatio <= 0.75 ? 4 : 1.5;
-  const blockWeight = state.incoming >= state.playerHp
-    ? 8
-    : healthRatio <= 0.3
-      ? 6
-      : healthRatio <= 0.5
-        ? 4
-        : state.incoming > 0
-          ? 2
-          : 0.2;
-  const effectiveBlockWeight = bossFloor ? blockWeight * 1.25 : blockWeight;
+  const healWeight = healthRatio <= 0.3 ? 2 : healthRatio <= 0.5 ? 1.5 : healthRatio <= 0.75 ? 1 : 0.5;
 
-  let bestScore = 0;
+  let bestScore = Number.NEGATIVE_INFINITY;
   let bestMask = 0;
-  let maxDamage = 0;
   const combinations = 1 << cards.length;
 
   for (let mask = 1; mask < combinations; mask += 1) {
@@ -107,18 +95,17 @@ async function chooseBestPlayableCard(page) {
     }
 
     if (cost > state.energy) continue;
-    maxDamage = Math.max(maxDamage, damage);
 
     const effectiveIncoming = Math.max(0, state.incoming - block);
     const resultingHp = Math.min(state.playerMaxHp, state.playerHp + heal) - effectiveIncoming;
-    let score = damage * 1.5 + burn * 1.8 + draw * 3 + strength * 4 + vulnerable * 6;
+    let score = damage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
     score += heal * healWeight;
-    score += Math.min(block, state.incoming) * effectiveBlockWeight;
-    if (state.enemyHp <= damage) score += 1000;
-    if (resultingHp <= 0) score -= 1000;
-    else if (resultingHp <= 5) score -= 150;
-    else if (resultingHp <= 12) score -= 40;
-    if (state.enemyHp <= maxDamage) score += damage * 0.8;
+    score += Math.min(block, state.incoming) * 0.6;
+    if (damage >= state.enemyHp) score += 1000;
+    if (resultingHp <= 0) score -= 10000;
+    else if (resultingHp <= 5) score -= 100;
+    else if (resultingHp <= 12) score -= 35;
+    else if (resultingHp <= 20) score -= 10;
 
     if (score > bestScore) {
       bestScore = score;
