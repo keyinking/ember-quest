@@ -34,7 +34,7 @@ async function chooseBestPlayableCard(page) {
       const match = document.querySelector(selector)?.textContent?.match(/(\d+)/);
       return match ? Number(match[1]) : 0;
     };
-    const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)[/](\d+)/);
+    const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)/);
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
