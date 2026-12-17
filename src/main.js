@@ -48,8 +48,8 @@ const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜
 const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',hue:'#d5b36c'}];
 
 function fresh(hero){let h=HEROES[hero];return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:h.hp,maxHp:h.hp,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
-function refreshTitleMenu(){let b=$('continueRun');if(!b)return;let ready=hasSave();b.disabled=!ready;$('saveHint').textContent=ready?'已检测到本地冒险存档 · 进度自动保存':'暂无冒险存档 · 开始游戏后自动保存'}
-const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:()=>{$('saveHint').textContent='存档失败：浏览器本地存储空间不足。'}});
+function refreshTitleMenu(){ui.refreshTitleMenu(hasSave())}
+const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:()=>{ui.setSaveHint('存档失败：浏览器本地存储空间不足。')}});
 function save(){saveService.save()}
 function hasSave(){return saveService.hasSave()}
 function load(){return saveService.load()}
@@ -65,16 +65,16 @@ const POTIONS={fire:{name:'烈焰药水',desc:'对敌人造成 15 点伤害。',
 const rewardSystem=createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS});
 function grantRelic(){return rewardSystem.grantRelic(s)}
 function grantPotion(){return rewardSystem.grantPotion(s)}
-function renderRelics(){let r=$('relicInventory'),p=$('potionInventory');if(!r||!p)return;r.innerHTML=(s.relics||[]).map(id=>'<span class="relic-chip" title="'+(RELICS[id]?.desc||'')+'">'+(RELICS[id]?.icon||'◇')+' '+(RELICS[id]?.name||id)+'</span>').join('')||'<span class="muted">尚无遗物</span>';p.innerHTML='';(s.potions||[]).forEach((id,i)=>{let d=POTIONS[id],b=document.createElement('button');b.className='potion-chip';b.textContent=(d?.icon||'✦')+' '+(d?.name||id);b.title=d?.desc||'';b.onclick=()=>usePotion(i);p.appendChild(b)});if(!s.potions.length)p.innerHTML='<span class="muted">空药水槽（最多 2 瓶）</span>'}
+function renderRelics(){ui.renderRelics()}
 function usePotion(i){if(!s?.combat||!s.potions?.[i])return;let id=s.potions[i];if(id==='fire'){damageEnemy(15);log('使用烈焰药水，造成 15 点伤害。')}else if(id==='guard'){s.combat.block+=12;log('使用磐石药水，获得 12 点格挡。')}else if(id==='heal'){let n=Math.min(12,s.maxHp-s.hp);s.hp+=n;log('使用生命药水，恢复 '+n+' 点生命。')}s.potions.splice(i,1);if(enemy.hp<=0){winBattle();return}renderBattle();save()}
 function planEnemyIntent(){return planCombatIntent(enemy)}
 function chooseEnemy(){let act=ACTS[Math.min(3,Math.floor(((activeNode?.floor||1)-1)/15))],scale=1+Math.floor(((activeNode?.floor||1)-1)/15)*.34;let e=activeNode?.type==='boss'?{name:act.boss,hp:150+Math.floor(((activeNode.floor-1)/15)*48),damage:16+Math.floor(((activeNode.floor-1)/15)*4),kind:act.bossKind}:ENEMIES[Math.floor(Math.random()*ENEMIES.length)];if(activeNode?.type!=='boss')e={...e,hp:Math.round(e.hp*scale),damage:Math.round(e.damage*scale)};if(activeNode?.type==='elite'){e={...e,name:'精英 · '+e.name,hp:Math.round(e.hp*1.8),damage:Math.round(e.damage*1.45)}}enemy={...e,maxHp:e.hp,block:0,baseDamage:e.damage,nextAttackBonus:0,burn:0,vulnerable:0};planEnemyIntent()}
 function beginBattle(){chooseEnemy();s.combat={turn:1,energy:3+(s.relics.includes('firstLight')?1:0),block:s.relics.includes('ironAnchor')?8:0,draw:shuffle([...s.deck]),discard:[],hand:[],passiveUsed:false,spellUsed:false,attackCount:0,strength:0,counter:0};logLines=[];drawCards(5);if(s.relics.includes('ashPendant'))drawCards(1);show('battle');renderBattle();log('遭遇 '+enemy.name+'！'+(activeNode?.type==='elite'?'精英敌人拥有更高生命与攻击力。':activeNode?.type==='boss'?'最终守关者现身！':'观察敌人的意图，规划你的出牌顺序。'));save()}
 function drawCards(count){drawCombatCards(s.combat,count)}
-function log(t){logLines.unshift(t);$('battleLog').innerHTML=logLines.slice(0,5).map(x=>'<div>› '+x+'</div>').join('')}
+function log(message){logLines.unshift(message);ui.renderLog(logLines)}
 function renderBattle(){return ui.renderBattle()}
-function inspectPile(type){if(!s?.combat)return;let cards=type==='draw'?s.combat.draw:s.combat.discard;$('pileTitle').textContent=(type==='draw'?'抽牌堆':'弃牌堆')+' · '+cards.length+' 张';$('pileCards').innerHTML='';if(!cards.length){$('pileCards').innerHTML='<p class="muted">这里暂时没有卡牌。</p>'}else cards.forEach((id,i)=>{let d=CARD[id],el=document.createElement('div');el.className='pile-card';el.innerHTML='<b>'+d.name+'</b><small>'+d.desc+'</small><small>'+d.type+' · '+d.cost+' 能量 · '+(i+1)+'</small>';$('pileCards').appendChild(el)});$('pileModal').hidden=false}
-function effect(text,type='damage',target='enemyFighter'){let h=$(target)||$('battleScene'),e=document.createElement('div');e.className='fx '+type;e.textContent=text;h.appendChild(e);setTimeout(()=>e.remove(),1050)}
+function inspectPile(type){ui.inspectPile(type)}
+function effect(message,type='damage',target='enemyFighter'){ui.showEffect(message,type,target)}
 function damageEnemy(amount){
  const result=applyDamage(enemy,amount);
  if(result.blocked)effect('格挡 '+result.blocked,'block','enemyFighter');
@@ -131,17 +131,18 @@ function resolveEndTurn(fromEndTurn=false){
  c.turn++;c.energy=3;c.passiveUsed=false;c.spellUsed=false;c.counter=0;
  drawCards(5);planEnemyIntent();renderBattle();save();
 }
-function rarityLabel(r){return ({common:'普通',uncommon:'罕见',rare:'稀有',epic:'稀有',legendary:'稀有'})[r||'common']}
-function cardMarkup(id,extra=''){let d=CARD[id],r=d.rarity||'common';return '<div class="card-art">'+svgArt(d.art)+'</div><div class="card-cost">'+d.cost+'</div><div class="card-title">'+d.name+'</div><p class="card-desc">'+d.desc+'</p><div class="card-type">'+d.type+' · <span class="rarity rarity-'+r+'">'+rarityLabel(r)+'</span></div>'}
+function rarityLabel(r){return ui.rarityLabel(r)}
+function cardMarkup(id,extra=''){return ui.cardMarkup(id,extra)}
 function rollRewardCards(type){return rewardSystem.rollRewardCards(type)}
 function winBattle(){
  const {earned,relicDrop,potionDrop}=rewardSystem.applyVictoryRewards(s,activeNode?.type);save();
- $('rewardText').textContent='击败 '+enemy.name+'！获得金币 '+earned+'。'+(relicDrop?'获得遗物：'+relicDrop+'。':'')+(potionDrop?'额外获得一瓶随机药水。':'')+'选择一张卡牌加入牌组。';
- let ids=rollRewardCards(activeNode?.type);$('rewardCards').innerHTML='';
- ids.forEach(id=>{let d=CARD[id],r=d.rarity||'common',el=document.createElement('div');el.className='panel choice reward-card rarity-'+r;
- el.innerHTML='<div style="max-width:175px;margin:auto">'+svgArt(d.art)+'</div><h3 class="gold">'+d.name+'</h3><p>'+d.desc+'</p><span class="rarity rarity-'+r+'">'+rarityLabel(r)+'</span> <span class="tag">'+d.type+' · 能量 '+d.cost+'</span>';
- el.onclick=()=>{s.deck.push(id);finishRouteNode()};$('rewardCards').appendChild(el)});
- $('skipReward').textContent=activeNode?.type==='boss'?(activeNode.floor===60?'完成远征':'进入下一幕'):'跳过奖励';show('reward');
+ const ids=rollRewardCards(activeNode?.type);
+ ui.renderRewards({
+  enemyName:enemy.name,earned,relicDrop,potionDrop,cardIds:ids,
+  skipText:activeNode?.type==='boss'?(activeNode.floor===60?'完成远征':'进入下一幕'):'跳过奖励',
+  onChoose:id=>{s.deck.push(id);finishRouteNode()}
+ });
+ show('reward');
 }
 function showCamp(){nodeUI.showCamp()}
 function forgeable(id){return rewardSystem.forgeable(id)}
@@ -171,7 +172,7 @@ const DEX_ARCHETYPE={strike:'力量/进攻',heavy:'力量/进攻',strikePlus:'�
 const ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
  heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
- renderRelics,enemyArt,heroArt,cardMarkup,rarityLabel,svgArt,playCard,selectRouteNode,buildRoute,canSelectNode
+ relics:RELICS,potions:POTIONS,enemyArt,heroArt,svgArt,usePotion,playCard,selectRouteNode,buildRoute,canSelectNode
 });
 const nodeUI = createNodeUI({
  document, window, getById: id => document.getElementById(id), getState: () => s,
