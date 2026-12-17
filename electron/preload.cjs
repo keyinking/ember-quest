@@ -5,7 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 const allowedKeys = new Set([
   'emberQuestSave_v2',
   'emberQuestDevOverrides_v1',
-  'emberQuestDevCustom_v1'
+  'emberQuestDevCustom_v1',
+  'emberQuestSettings_v1'
 ]);
 
 function assertKey(key) {
