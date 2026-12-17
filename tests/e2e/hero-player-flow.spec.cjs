@@ -1,31 +1,27 @@
 'use strict';
 
 const { test, expect } = require('@playwright/test');
+const { completeVisibleAct, startPlayerRun } = require('../helpers/player-journey.cjs');
 
-test('each playable hero can enter combat through the player-facing UI', async ({ browser }) => {
+test('each playable hero completes the first act through visible player controls', async ({ browser }) => {
   const heroes = [
-    { index: 0, portrait: 'portrait-hero-knight' },
-    { index: 1, portrait: 'portrait-hero-witch' }
+    { index: 0, name: '灰烬骑士', nextAct: 'ACT 2 / 4' },
+    { index: 1, name: '焰语巫女', nextAct: 'ACT 2 / 4' }
   ];
 
   for (const hero of heroes) {
     const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('dialog', dialog => dialog.accept());
 
     try {
-      await page.goto('/');
-      await page.locator('#newRun').click();
-      const choices = page.locator('#characterChoices .choice');
-      await expect(choices).toHaveCount(2);
-      await choices.nth(hero.index).click();
-      await page.locator('#confirmCharacter').click();
-      await expect(page.locator('#map')).toHaveClass(/active/);
-
-      await page.locator('#routeMap .route-node.available').first().click();
-      await expect(page.locator('#battle')).toHaveClass(/active/);
-      await expect(page.locator('#playerArt .character-portrait')).toHaveClass(
-        new RegExp(hero.portrait)
-      );
-      await expect(page.locator('#hand .card')).toHaveCount(5);
+      await startPlayerRun(page, hero.index, 20261217 + hero.index);
+      await expect(page.locator('#characterLabel')).toContainText(hero.name);
+      await completeVisibleAct(page, 1);
+      await expect(page.locator('#actBadge')).toHaveText(hero.nextAct);
+      await expect(page.locator('#characterLabel')).toContainText(hero.name);
+      expect(pageErrors).toEqual([]);
     } finally {
       await page.close();
     }
