@@ -54,6 +54,30 @@ async function winBattleWithVisibleControls(page, maxTurns = 18) {
   throw new Error('Combat did not reach its reward screen within ' + maxTurns + ' turns.');
 }
 
+async function chooseVisibleReward(page) {
+  const cards = page.locator('#rewardCards .reward-card');
+  const count = await cards.count();
+  if (!count) {
+    await page.locator('#skipReward').click();
+    return;
+  }
+
+  const scores = await cards.evaluateAll(elements => elements.map(element => {
+    const text = element.innerText;
+    const value = (pattern, weight) => {
+      const match = text.match(pattern);
+      return match ? Number(match[1]) * weight : 0;
+    };
+    return value(/造成\\s*(\\d+)\\s*点伤害/, 1) +
+      value(/施加\\s*(\\d+)\\s*点灼烧/, 1.5) +
+      value(/抽\\s*(\\d+)\\s*张牌/, 4) +
+      value(/恢复\\s*(\\d+)\\s*点生命/, 1.2) +
+      value(/获得\\s*(\\d+)\\s*点格挡/, 0.35);
+  }));
+  const bestIndex = scores.indexOf(Math.max(...scores));
+  await cards.nth(bestIndex).click();
+}
+
 async function completeVisibleRouteNode(page) {
   await expect(page.locator('#map')).toHaveClass(/active/);
   const node = page.locator('#routeMap .route-node.available').first();
@@ -65,7 +89,7 @@ async function completeVisibleRouteNode(page) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
     await winBattleWithVisibleControls(page);
     await expect(page.locator('#reward')).toHaveClass(/active/);
-    await page.locator('#skipReward').click();
+    await chooseVisibleReward(page);
   } else if (nodeClass.includes('rest')) {
     await expect(page.locator('#camp')).toHaveClass(/active/);
     await page.locator('#campRest').click();
@@ -102,6 +126,7 @@ async function completeVisibleAct(page, actNumber) {
 }
 
 module.exports = {
+  chooseVisibleReward,
   completeVisibleAct,
   completeVisibleRouteNode,
   startPlayerRun,
