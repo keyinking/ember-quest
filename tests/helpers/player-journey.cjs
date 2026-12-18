@@ -81,7 +81,7 @@ async function chooseBestPlayableCard(page) {
   }));
 
   const healthRatio = state.playerMaxHp ? state.playerHp / state.playerMaxHp : 1;
-  const healWeight = healthRatio <= 0.3 ? 2 : healthRatio <= 0.5 ? 1.5 : healthRatio <= 0.75 ? 1 : 0.5;
+  const healWeight = healthRatio <= 0.3 ? 5 : healthRatio <= 0.5 ? 4 : healthRatio <= 0.75 ? 3 : 1;
 
   let bestScore = Number.NEGATIVE_INFINITY;
   let bestMask = 0;
@@ -124,9 +124,9 @@ async function chooseBestPlayableCard(page) {
     score += usefulBlock * 20 - excessBlock * 1.5;
     if (effectiveDamage >= state.enemyHp) score += 1000;
     if (resultingHp <= 0) score -= 10000;
-    else if (resultingHp <= 5) score -= 160;
-    else if (resultingHp <= 12) score -= 90;
-    else if (resultingHp <= 20) score -= 35;
+    else if (resultingHp <= 5) score -= 100;
+    else if (resultingHp <= 12) score -= 50;
+    else if (resultingHp <= 20) score -= 20;
 
     if (score > bestScore) {
       bestScore = score;
