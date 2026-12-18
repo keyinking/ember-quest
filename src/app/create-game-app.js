@@ -39,7 +39,7 @@ function enemyArt(kind){
 let s=null,enemy=null,selectedHero='knight',activeNode=null;
 const ascensionSystem = createAscensionSystem({ heroes: HEROES, storage: window.localStorage });
 const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜利获得金币与卡牌。'},elite:{icon:'✧',name:'精英战斗',desc:'高风险战斗，奖励更丰厚。'},rest:{icon:'♨',name:'营火',desc:'恢复生命或锻造卡牌。'},event:{icon:'✦',name:'随机事件',desc:'未知事件与抉择。'},shop:{icon:'⌘',name:'流浪商店',desc:'购买卡牌与补给。'},treasure:{icon:'◈',name:'宝箱',desc:'获得金币与珍贵奖励。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};
-const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',hue:'#d5b36c'}];
+const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',bossMechanic:'ash_king',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',bossMechanic:'moon_tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',bossMechanic:'underworld_regent',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',bossMechanic:'star_titan',hue:'#d5b36c'}];
 
 function fresh(hero){let h=HEROES[hero],ascensionLevel=ascensionSystem.getProgress(hero).completedRuns,modifiers=ascensionSystem.getRunModifiers(hero,h.hp,ascensionLevel);return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:modifiers.maxHp,maxHp:modifiers.maxHp,startingHandSize:modifiers.startingHandSize,ascensionLevel,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
 function refreshTitleMenu(){ui.refreshTitleMenu(hasSave())}
