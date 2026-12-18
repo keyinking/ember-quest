@@ -246,6 +246,19 @@ export function createCombatController({
       $('battleScene').classList.add('impact-player');
       setTimeout(() => $('battleScene').classList.remove('impact-player'), 320);
       damageEnemy(damage);
+      if (card.type === '攻击' && enemy.hp > 0 && enemy.counterDamage > 0) {
+        const reflected = Math.min(current.hp, enemy.counterDamage);
+        current.hp = Math.max(0, current.hp - enemy.counterDamage);
+        enemy.counterDamage = 0;
+        log(enemy.name + ' 的守势反击造成 ' + reflected + ' 点伤害。');
+        effect('-' + reflected, 'damage', 'playerArt');
+        if (current.hp <= 0) {
+          save();
+          $('deathStats').textContent = '使用 ' + heroes[current.hero].name + ' 抵达第 ' + current.floor + ' 层 · 击败 ' + current.wins + ' 个敌人';
+          showScreen('dead');
+          return;
+        }
+      }
     }
     if (card.burn) {
       enemy.burn = (enemy.burn || 0) + card.burn;
