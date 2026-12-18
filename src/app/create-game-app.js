@@ -66,7 +66,7 @@ function continueProfile(id){
  }
  if(profileService.hasStoredSave(id)){window.alert('该角色的冒险存档无法读取。为避免覆盖数据，已停止继续操作。');return;}
  s=fresh(activeProfile.hero);s.currentLane=null;enemy=null;activeNode=null;combatController.resetLog();
- if(!save()){window.alert('无法创建该角色的冒险存档，请检查浏览器本地存储。');return;}
+ if(!save())window.alert('无法创建该角色的冒险存档，本次游玩将无法保存。');show('map');return;
  show('map');
 }
 function deleteProfile(profile){if(!window.confirm('确定删除角色档案「'+profile.name+'」及其全部冒险存档？此操作无法撤销。'))return;profileService.remove(profile.id);if(activeProfile?.id===profile.id){activeProfile=null;s=null;enemy=null;activeNode=null;}renderProfiles();refreshTitleMenu();}
@@ -104,7 +104,7 @@ function start(){
  if(!activeProfile){$('profileHint').textContent='角色档案创建失败，请检查名称和本地存储。';openProfiles();return;}
  pendingProfileName='';$('profileName').value='';$('profileHint').textContent='';
  activeNode=null;enemy=null;combatController.resetLog();s=fresh(selectedHero);s.currentLane=null;
- if(!save()){window.alert('角色已创建，但冒险存档写入失败。请检查浏览器存储空间。');show('title');return;}
+ if(!save())window.alert('角色已创建，但冒险存档写入失败。本次游玩将无法保存。');
  show('map');
 }
 
