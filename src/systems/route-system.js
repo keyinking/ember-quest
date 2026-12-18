@@ -35,7 +35,7 @@ function ensureNodeTypeVariety(types, localFloor, random) {
 }
 
 function connectRouteRows(previousNodes, nextNodes, random) {
-  previousNodes.forEach(source => {
+  previousNodes.forEach((source, sourceIndex) => {
     if (nextNodes.length === 1) {
       source.links = [nextNodes[0].id];
       return;
@@ -62,7 +62,7 @@ function connectRouteRows(previousNodes, nextNodes, random) {
     source.links = selected.map(node => node.id);
 
     const remaining = nextNodes.find(node => !source.links.includes(node.id));
-    if (remaining && random() < 0.28) source.links.push(remaining.id);
+    if (remaining && sourceIndex < previousNodes.length - 1 && random() < 0.55) source.links.push(remaining.id);
   });
 
   nextNodes.forEach(target => {
@@ -95,7 +95,7 @@ export function buildRoute({ random = Math.random } = {}) {
       }
 
       const row = route[base + local - 1];
-      const types = local === 1 && act === 0
+      const types = local === 1
         ? ['combat', 'combat', 'combat']
         : ensureNodeTypeVariety(
           lanes.map(() => rollNodeType(local, random)),
