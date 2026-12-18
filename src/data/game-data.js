@@ -38,11 +38,45 @@ ashenBulwark:{name:'余烬壁垒',cost:2,type:'技能',desc:'获得 20 点格挡
 overwhelmingForce:{name:'势不可挡',cost:3,type:'攻击',desc:'造成 24 点伤害；每点力量额外增加 3 点伤害。',damage:24,strengthMultiplier:3,art:'hammer',rarity:'rare',archetype:'力量'},
 phoenixSpark:{name:'凤凰火种',cost:0,type:'法术',desc:'造成 4 点伤害，施加 3 点灼烧。',damage:4,burn:3,art:'fireball',rarity:'uncommon',archetype:'灼烧'},
 quickInsight:{name:'瞬息洞察',cost:0,type:'技能',desc:'抽 2 张牌。',draw:2,art:'eye',rarity:'uncommon',archetype:'抽牌循环'}
-});const BASE_CARD_DATA=JSON.parse(JSON.stringify(CARD));
+});Object.assign(CARD,{
+  knightAegis:{name:'誓约壁垒',cost:1,type:'技能',desc:'获得 13 点格挡。',block:13,rarity:'uncommon',hero:'knight',archetype:'壁垒',},
+  knightRampart:{name:'城垣阵列',cost:2,type:'技能',desc:'获得 19 点格挡，抽 1 张牌。',block:19,draw:1,rarity:'rare',hero:'knight',archetype:'壁垒'},
+  knightBastion:{name:'不破堡垒',cost:3,type:'技能',desc:'获得 27 点格挡。',block:27,rarity:'rare',hero:'knight',archetype:'壁垒'},
+  knightShieldLine:{name:'盾墙推进',cost:1,type:'攻击',desc:'造成 7 点伤害，获得 10 点格挡。',damage:7,block:10,rarity:'uncommon',hero:'knight',archetype:'壁垒'},
+  knightIronWill:{name:'钢铁意志',cost:1,type:'技能',desc:'获得 1 点力量，获得 6 点格挡。',strength:1,block:6,rarity:'uncommon',hero:'knight',archetype:'坚毅'},
+  knightOathfire:{name:'誓火淬刃',cost:1,type:'攻击',desc:'造成 10 点伤害，获得 1 点力量。',damage:10,strength:1,rarity:'rare',hero:'knight',archetype:'坚毅'},
+  knightWarpath:{name:'征战之路',cost:2,type:'攻击',desc:'造成 15 点伤害，获得 2 点力量。',damage:15,strength:2,rarity:'rare',hero:'knight',archetype:'坚毅'},
+  knightRiposte:{name:'镜面反击',cost:1,type:'技能',desc:'获得 8 点格挡，本回合反击 8 点伤害。',block:8,counter:8,rarity:'uncommon',hero:'knight',archetype:'反击'},
+  knightThornCrown:{name:'荆棘王冠',cost:2,type:'技能',desc:'获得 13 点格挡，本回合反击 12 点伤害。',block:13,counter:12,rarity:'rare',hero:'knight',archetype:'反击'},
+  knightDuelist:{name:'决斗誓言',cost:1,type:'攻击',desc:'造成 9 点伤害，抽 1 张牌。',damage:9,draw:1,rarity:'uncommon',hero:'knight',archetype:'反击'},
+  knightExecution:{name:'王权裁决',cost:3,type:'攻击',desc:'造成 35 点伤害。',damage:35,rarity:'rare',hero:'knight',archetype:'重击'},
+  knightSundering:{name:'碎岳斩',cost:2,type:'攻击',desc:'造成 21 点伤害。',damage:21,rarity:'uncommon',hero:'knight',archetype:'重击'},
+  witchKindle:{name:'引火咒',cost:1,type:'法术',desc:'造成 5 点伤害，施加 6 点灼烧。',damage:5,burn:6,rarity:'uncommon',hero:'witch',archetype:'灼烧'},
+  witchWildfire:{name:'野火蔓延',cost:2,type:'法术',desc:'造成 9 点伤害，施加 11 点灼烧。',damage:9,burn:11,rarity:'rare',hero:'witch',archetype:'灼烧'},
+  witchAshenSigil:{name:'灰烬秘印',cost:1,type:'法术',desc:'施加 8 点灼烧，抽 1 张牌。',burn:8,draw:1,rarity:'uncommon',hero:'witch',archetype:'灼烧'},
+  witchCinderSoul:{name:'烬魂回响',cost:2,type:'法术',desc:'造成 12 点伤害，恢复 7 点生命。',damage:12,heal:7,rarity:'rare',hero:'witch',archetype:'灵魂'},
+  witchSoulMend:{name:'灵魂缝合',cost:1,type:'技能',desc:'恢复 9 点生命，抽 1 张牌。',heal:9,draw:1,rarity:'uncommon',hero:'witch',archetype:'灵魂'},
+  witchMoonWell:{name:'月井祈愿',cost:2,type:'技能',desc:'恢复 15 点生命。',heal:15,rarity:'rare',hero:'witch',archetype:'灵魂'},
+  witchHex:{name:'衰朽诅咒',cost:1,type:'技能',desc:'使敌人易伤 2 回合。',vulnerable:2,rarity:'uncommon',hero:'witch',archetype:'诅咒'},
+  witchEclipse:{name:'蚀月咒',cost:2,type:'法术',desc:'造成 10 点伤害，使敌人易伤 2 回合。',damage:10,vulnerable:2,rarity:'rare',hero:'witch',archetype:'诅咒'},
+  witchOracle:{name:'星盘启示',cost:0,type:'技能',desc:'抽 2 张牌。',draw:2,rarity:'uncommon',hero:'witch',archetype:'秘仪'},
+  witchComet:{name:'彗星密语',cost:1,type:'法术',desc:'造成 8 点伤害，抽 2 张牌。',damage:8,draw:2,rarity:'rare',hero:'witch',archetype:'秘仪'},
+  witchStarVeil:{name:'星纱护体',cost:1,type:'技能',desc:'获得 11 点格挡，抽 1 张牌。',block:11,draw:1,rarity:'uncommon',hero:'witch',archetype:'秘仪'},
+  witchNova:{name:'群星坠落',cost:3,type:'法术',desc:'造成 27 点伤害。',damage:27,rarity:'rare',hero:'witch',archetype:'秘仪'}
+});
+Object.keys(CARD).forEach(id=>{CARD[id].art='card-'+id;});
+
+const BASE_CARD_DATA=JSON.parse(JSON.stringify(CARD));
 const HEROES={
 knight:{name:'灰烬骑士',title:'不屈的守誓者',role:'近战 · 格挡 · 重击',hp:72,icon:'knight',desc:'以古老誓约守护残存的火种。擅长格挡、蓄势与高额单体伤害。',deck:['strike','strike','strike','strike','guard','guard','guard','heavy','iron','sweep'],passive:'坚守：每场战斗首次获得格挡时，额外获得 2 点格挡。'},
 witch:{name:'焰语巫女',title:'灰烬的引路人',role:'法术 · 抽牌 · 灼烧',hp:54,icon:'witch',desc:'聆听余烬深处的低语，将火焰与灵魂化为武器。擅长法术连击与灵活过牌。',deck:['strike','strike','guard','focus','focus','flame','flame','drain','spark','spark'],passive:'余烬共鸣：每回合第一张法术牌造成伤害时，额外造成 2 点伤害。'}
 };
+HEROES.knight.sleeve={name:'灰烬誓约',theme:'knight',crest:'✦',description:'黑铁、赤铜与守誓纹章'};
+HEROES.knight.archetypes=['壁垒','坚毅','反击','重击'];
+HEROES.knight.deck=['strike','strike','strike','strike','guard','guard','guard','heavy','iron','knightShieldLine'];
+HEROES.witch.sleeve={name:'月蚀秘仪',theme:'witch',crest:'☾',description:'深紫、星银与月蚀符文'};
+HEROES.witch.archetypes=['灼烧','灵魂','诅咒','秘仪'];
+HEROES.witch.deck=['strike','strike','guard','focus','focus','flame','flame','drain','spark','witchKindle'];
 const ENEMIES=[
 {name:'腐化树妖',hp:38,damage:7,kind:'tree',desc:'盘根错节的古树吞噬了森林的生机。'},
 {name:'灰烬狼',hp:32,damage:8,kind:'wolf',desc:'在火山灰中追逐猎物的凶兽。'},

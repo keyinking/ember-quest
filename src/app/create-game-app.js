@@ -5,6 +5,7 @@ import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planComb
 import { createRewardSystem } from '../systems/reward-system.js';
 import { createEventPool } from '../systems/event-system.js';
 import { createGameUI } from '../ui/game-ui.js';
+import { renderCardArt } from '../ui/card-art.js';
 import { createNodeUI } from '../ui/node-ui.js';
 import { bindGameEvents } from '../ui/event-bindings.js';
 import { createCombatController } from '../controllers/combat-controller.js';
@@ -15,22 +16,7 @@ export function createGameApp({ document: documentRef = globalThis.document, win
   const document = documentRef;
   const window = windowRef;
 const $=id=>document.getElementById(id),SAVE_KEY='emberQuestSave_v2';
-function svgArt(kind){
-const start='<svg viewBox="0 0 220 190" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#a75d55"/><stop offset="1" stop-color="#211827"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffcf85" stop-opacity=".9"/><stop offset="1" stop-color="#e45c43" stop-opacity="0"/></radialGradient></defs>';
-const end='</svg>';
-const art={
-sword:'<rect width="220" height="190" fill="#392a37"/><circle cx="116" cy="85" r="82" fill="url(#glow)" opacity=".7"/><path d="M142 18 163 36 85 132 69 119Z" fill="#d8e2df" stroke="#fff0ce" stroke-width="3"/><path d="m69 119 16 13-26 28-13-12Z" fill="#986345"/><path d="m53 146 6 9-17 13 1-18Z" fill="#e2b36d"/><path d="M20 172q48-40 90-18" fill="none" stroke="#e88b55" stroke-width="6" opacity=".8"/>',
-hammer:'<rect width="220" height="190" fill="#382c38"/><circle cx="112" cy="83" r="88" fill="url(#glow)" opacity=".55"/><path d="m90 33 24 4-16 112-24-4Z" fill="#a87956"/><path d="m42 27 105 12-7 44L35 71Z" fill="#87949a" stroke="#d5c8b4" stroke-width="4"/><path d="m42 27 18-13 99 10-12 15Z" fill="#c3c9c1"/><path d="M35 78q55 20 117-2" fill="none" stroke="#ef8c58" stroke-width="7"/>',
-shield:'<rect width="220" height="190" fill="#28333c"/><circle cx="110" cy="88" r="90" fill="url(#glow)" opacity=".4"/><path d="M110 17 177 43 165 117Q145 158 110 177 75 158 55 117L43 43Z" fill="#557b85" stroke="#d4c49c" stroke-width="6"/><path d="M110 32 160 51 151 112Q136 140 110 155 84 140 69 112L60 51Z" fill="#283e50" stroke="#9dc3c0" stroke-width="3"/><path d="m110 50 10 37 34 2-27 21 10 34-27-21-27 21 10-34-27-21 34-2Z" fill="#f3c77b"/>',
-eye:'<rect width="220" height="190" fill="#28243b"/><circle cx="110" cy="90" r="90" fill="url(#glow)" opacity=".38"/><path d="M18 94Q110 8 202 94 110 180 18 94Z" fill="#766b91" stroke="#d4c2c0" stroke-width="4"/><circle cx="110" cy="94" r="43" fill="#c5a66f"/><circle cx="110" cy="94" r="23" fill="#253d53"/><circle cx="110" cy="94" r="10" fill="#e8e5d5"/><path d="M110 34v-18m0 156v-18M44 94H25m170 0h-19" stroke="#e4bd80" stroke-width="4"/>',
-fireball:'<rect width="220" height="190" fill="#3c202c"/><circle cx="110" cy="95" r="94" fill="url(#glow)"/><path d="M112 170Q40 139 82 78q7-16 8-48 41 38 42 70 17-14 20-34 40 75-40 104Z" fill="#f5a34f"/><path d="M111 151Q76 125 105 82q2 25 24 30 21 20-18 39Z" fill="#fff0b1"/><g fill="#ffc47a"><circle cx="45" cy="52" r="4"/><circle cx="177" cy="58" r="3"/><circle cx="55" cy="143" r="3"/></g>',
-soul:'<rect width="220" height="190" fill="#29243a"/><circle cx="110" cy="90" r="92" fill="url(#glow)" opacity=".5"/><path d="M110 27Q166 64 148 113q-9 25-38 48-29-23-38-48-18-49 38-86Z" fill="#8e6c9d" stroke="#d5a9c7" stroke-width="4"/><path d="M109 48q-35 35-9 70 15 20 34 9-14 36-48 17-37-25-12-70Z" fill="#d8b3df"/><path d="M35 153q75-48 150 0" fill="none" stroke="#92b9a9" stroke-width="5" opacity=".8"/>',
-slash:'<rect width="220" height="190" fill="#3b2430"/><circle cx="110" cy="95" r="88" fill="url(#glow)" opacity=".6"/><path d="M17 139Q92 14 204 45 125 57 55 167Z" fill="#f6b46a" opacity=".9"/><path d="M15 157Q104 45 199 73" fill="none" stroke="#fff0b8" stroke-width="8"/><path d="M27 174Q110 86 184 91" fill="none" stroke="#e65f48" stroke-width="6"/>',
-rune:'<rect width="220" height="190" fill="#28313c"/><circle cx="110" cy="92" r="88" fill="url(#glow)" opacity=".35"/><circle cx="110" cy="92" r="57" fill="none" stroke="#a7c8bd" stroke-width="5"/><circle cx="110" cy="92" r="39" fill="none" stroke="#d7b87b" stroke-width="3"/><path d="m110 43 13 35 36 14-36 14-13 36-13-36-36-14 36-14Z" fill="#d7b87b"/><path d="M110 18v20m0 108v25M36 92h22m104 0h22" stroke="#c9ded0" stroke-width="4"/>',
-spark:'<rect width="220" height="190" fill="#26303d"/><circle cx="110" cy="90" r="90" fill="url(#glow)" opacity=".45"/><path d="m114 19 15 54 43-20-30 47 39 22-55-3-16 53-12-54-52 7 42-31-31-42 48 24Z" fill="#f2d78d" stroke="#fff0c5" stroke-width="3"/><g fill="#f3d38a"><circle cx="38" cy="42" r="4"/><circle cx="183" cy="155" r="5"/><circle cx="50" cy="151" r="3"/></g>'
-};
-return start+(art[kind]||art.spark)+end;
-}
+function svgArt(kind){ return renderCardArt(kind); }
 function heroArt(kind){
  const portraits={
   knight:['portrait-hero-knight','灰烬骑士'],
