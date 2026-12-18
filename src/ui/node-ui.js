@@ -1,5 +1,5 @@
 /* UI controller for route-node screens. Domain mutations are injected as callbacks. */
-import { HERO_ASCENSION_RULES } from '../systems/ascension-system.js';
+
 function createNodeUI({
   document: documentRef,
   window: windowRef,
@@ -9,6 +9,7 @@ function createNodeUI({
   setSelectedHero,
   getAscensionProgress = () => ({ completedRuns: 0, unlockedTrophies: 0 }),
   getAscensionModifiers = (hero, hp) => ({ maxHp: hp, startingHandSize: 5 }),
+  ascensionRules = {},
   heroes,
   cards,
   heroArt,
@@ -28,6 +29,7 @@ function createNodeUI({
   const document = documentRef;
   const window = windowRef;
   const $ = getById;
+  const HERO_ASCENSION_RULES = ascensionRules;
 
   function characterSelect() {
     const selectedHero = getSelectedHero();
