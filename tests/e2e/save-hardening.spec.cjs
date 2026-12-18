@@ -1,57 +1,69 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-test('save validation refuses corrupt in-memory state without overwriting the last valid save', async ({ page }) => {
+async function createCharacter(page, name = '测试角色') {
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill(name);
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
+}
 
-  const before = await page.evaluate(() => localStorage.getItem('emberQuestSave_v2'));
-  const saveResult = await page.evaluate(() => {
+async function getActiveSaveKey(page) {
+  return page.evaluate(() => {
+    const id = localStorage.getItem('emberQuestActiveProfile_v1');
+    if (!id) throw new Error('No active character profile');
+    return 'emberQuestProfileSave_v1_' + id;
+  });
+}
+
+async function openActiveProfile(page) {
+  await page.locator('#continueRun').click();
+  await page.locator('.profile-card').first().locator('.profile-continue').click();
+}
+
+test('save validation refuses corrupt in-memory state without overwriting the last valid save', async ({ page }) => {
+  await createCharacter(page);
+  const key = await getActiveSaveKey(page);
+  const before = await page.evaluate(key => localStorage.getItem(key), key);
+  const saveResult = await page.evaluate(key => {
     const debug = window.EmberQuestDebug;
     debug.state.hp = -1;
     debug.save();
-    return {
-      hasSave: debug.hasSave(),
-      stored: localStorage.getItem('emberQuestSave_v2')
-    };
-  });
+    return { hasSave: debug.hasSave(), stored: localStorage.getItem(key) };
+  }, key);
   expect(saveResult.hasSave).toBe(true);
   expect(saveResult.stored).toBe(before);
 
-  await page.evaluate(() => {
-    const payload = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
+  await page.evaluate(key => {
+    const payload = JSON.parse(localStorage.getItem(key));
     payload.game.hp = -1;
-    localStorage.setItem('emberQuestSave_v2', JSON.stringify(payload));
-  });
+    localStorage.setItem(key, JSON.stringify(payload));
+  }, key);
   await page.reload();
 
-  await expect(page.locator('#continueRun')).toBeDisabled();
-  const persisted = await page.evaluate(() => ({
-    hasSave: window.EmberQuestDebug.hasSave(),
-    hp: JSON.parse(localStorage.getItem('emberQuestSave_v2')).game.hp
-  }));
-  expect(persisted).toEqual({ hasSave: false, hp: -1 });
+  await expect(page.locator('#continueRun')).toBeEnabled();
+  await openActiveProfile(page);
+  await expect(page.locator('#profiles')).toHaveClass(/active/);
+  expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
 
 test('interrupted combat restores the enemy, active node and current turn after reload', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('#newRun').click();
-  await page.locator('#confirmCharacter').click();
+  await createCharacter(page);
+  const key = await getActiveSaveKey(page);
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
 
-  const before = await page.evaluate(() => ({
+  const before = await page.evaluate(key => ({
     enemyName: window.EmberQuestDebug.enemy.name,
     enemyHp: window.EmberQuestDebug.enemy.hp,
     turn: window.EmberQuestDebug.state.combat.turn,
-    activeNodeId: JSON.parse(localStorage.getItem('emberQuestSave_v2')).game.activeNodeId
-  }));
+    activeNodeId: JSON.parse(localStorage.getItem(key)).game.activeNodeId
+  }), key);
   expect(before.activeNodeId).toBeTruthy();
 
   await page.reload();
-  await expect(page.locator('#continueRun')).toBeEnabled();
-  await page.locator('#continueRun').click();
+  await openActiveProfile(page);
   await expect(page.locator('#battle')).toHaveClass(/active/);
   await expect(page.locator('#enemyName')).toHaveText(before.enemyName);
 
@@ -60,44 +72,29 @@ test('interrupted combat restores the enemy, active node and current turn after 
     enemyHp: window.EmberQuestDebug.enemy.hp,
     turn: window.EmberQuestDebug.state.combat.turn
   }));
-  expect(after).toEqual({
-    enemyName: before.enemyName,
-    enemyHp: before.enemyHp,
-    turn: before.turn
-  });
+  expect(after).toEqual({ enemyName: before.enemyName, enemyHp: before.enemyHp, turn: before.turn });
 });
 
 test('legacy route version and structurally corrupt routes migrate without losing valid run progress', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('#newRun').click();
-  await page.locator('#confirmCharacter').click();
-
-  const result = await page.evaluate(() => {
-    const payload = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
+  await createCharacter(page);
+  const key = await getActiveSaveKey(page);
+  const result = await page.evaluate(key => {
+    const payload = JSON.parse(localStorage.getItem(key));
     payload.game.routeVersion = 5;
     payload.game.routeStep = 20;
     payload.game.route = [];
-    localStorage.setItem('emberQuestSave_v2', JSON.stringify(payload));
+    localStorage.setItem(key, JSON.stringify(payload));
 
     const loaded = window.EmberQuestDebug.load();
     const state = window.EmberQuestDebug.state;
     return {
-      loaded,
-      routeVersion: state.routeVersion,
-      routeLength: state.route.length,
-      routeStep: state.routeStep,
-      floor: state.floor,
-      combat: state.combat
+      loaded, routeVersion: state.routeVersion, routeLength: state.route.length,
+      routeStep: state.routeStep, floor: state.floor, combat: state.combat
     };
-  });
+  }, key);
 
   expect(result).toEqual({
-    loaded: true,
-    routeVersion: 7,
-    routeLength: 60,
-    routeStep: 15,
-    floor: 16,
-    combat: null
+    loaded: true, routeVersion: 7, routeLength: 60, routeStep: 15, floor: 16, combat: null
   });
 });
 
@@ -107,64 +104,63 @@ test('browser storage write failures do not prevent starting or navigating the g
   await page.addInitScript(() => {
     const originalSetItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'emberQuestSave_v2') throw new DOMException('Storage disabled', 'QuotaExceededError');
+      if (key.startsWith('emberQuestProfileSave_v1_')) {
+        throw new DOMException('Storage disabled', 'QuotaExceededError');
+      }
       return originalSetItem.call(this, key, value);
     };
   });
 
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
   await expect(page.locator('#saveHint')).toContainText('存档失败');
-  await expect(page.locator('#continueRun')).toBeDisabled();
   expect(pageErrors).toEqual([]);
 });
 
 test('combat save without a valid enemy snapshot is rejected instead of resuming a broken battle', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('#newRun').click();
-  await page.locator('#confirmCharacter').click();
+  page.on('dialog', dialog => dialog.accept());
+  await createCharacter(page);
+  const key = await getActiveSaveKey(page);
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
-  expect(await page.evaluate(() => Boolean(
-    JSON.parse(localStorage.getItem('emberQuestSave_v2')).game.combat.enemy
-  ))).toBe(true);
+  expect(await page.evaluate(key => Boolean(JSON.parse(localStorage.getItem(key)).game.combat.enemy), key)).toBe(true);
 
-  // Simulate a crash-recovery payload edit from a separate tab with no live run state.
-  const context = page.context();
-  await page.close();
-  const recoveryPage = await context.newPage();
-  await recoveryPage.goto('/');
-  await recoveryPage.evaluate(() => {
-    const payload = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
+  await page.reload();
+  await page.evaluate(key => {
+    const payload = JSON.parse(localStorage.getItem(key));
     payload.game.combat.enemy = null;
-    localStorage.setItem('emberQuestSave_v2', JSON.stringify(payload));
-  });
-  await recoveryPage.reload();
-
-  await expect(recoveryPage.locator('#continueRun')).toBeEnabled();
-  expect(await recoveryPage.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
+    localStorage.setItem(key, JSON.stringify(payload));
+  }, key);
+  await page.reload();
+  await expect(page.locator('#continueRun')).toBeEnabled();
+  await page.locator('#continueRun').click();
+  await page.locator('.profile-continue').click();
+  await expect(page.locator('#profiles')).toHaveClass(/active/);
+  expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
 
 test('combat save with an unknown active route node is rejected before continuing', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('#newRun').click();
-  await page.locator('#confirmCharacter').click();
+  page.on('dialog', dialog => dialog.accept());
+  await createCharacter(page);
+  const key = await getActiveSaveKey(page);
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
 
-  const context = page.context();
-  await page.close();
-  const recoveryPage = await context.newPage();
-  await recoveryPage.goto('/');
-  await recoveryPage.evaluate(() => {
-    const payload = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
+  await page.reload();
+  await page.evaluate(key => {
+    const payload = JSON.parse(localStorage.getItem(key));
     payload.game.activeNodeId = 'missing-route-node';
-    localStorage.setItem('emberQuestSave_v2', JSON.stringify(payload));
-  });
-  await recoveryPage.reload();
+    localStorage.setItem(key, JSON.stringify(payload));
+  }, key);
+  await page.reload();
 
-  await expect(recoveryPage.locator('#continueRun')).toBeEnabled();
-  expect(await recoveryPage.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
+  await expect(page.locator('#continueRun')).toBeEnabled();
+  await page.locator('#continueRun').click();
+  await page.locator('.profile-continue').click();
+  await expect(page.locator('#profiles')).toHaveClass(/active/);
+  expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
