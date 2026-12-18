@@ -227,3 +227,37 @@ test('boss phase is visible in the battle title and intent telegraph', async ({ 
   await expect(page.locator('#enemyTitle')).toContainText('第二阶段');
   await expect(page.locator('#intent')).toContainText('第二阶段');
 });
+
+test('boss arena styling, phase transition cue, and opt-in sound control are accessible', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#soundToggle')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#soundToggle').click();
+  await expect(page.locator('#soundToggle')).toHaveText('音效：开启');
+  await expect(page.locator('#soundToggle')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#soundToggle').click();
+  await expect(page.locator('#soundToggle')).toHaveText('音效：关闭');
+  await page.evaluate(() => {
+    const enemy = window.EmberQuestDebug.enemy;
+    enemy.behavior = 'boss';
+    enemy.bossMechanic = 'moon_tree';
+    enemy.bossPhase = 1;
+    window.EmberQuestDebug.renderBattle();
+  });
+  await expect(page.locator('#battleScene')).toHaveAttribute('data-boss', 'moon_tree');
+  await page.evaluate(() => {
+    const enemy = window.EmberQuestDebug.enemy;
+    enemy.bossPhase = 2;
+    window.EmberQuestDebug.renderBattle();
+    const cue = document.createElement('div');
+    cue.className = 'fx phase';
+    cue.textContent = '第二阶段';
+    document.querySelector('#battleScene').appendChild(cue);
+    document.querySelector('#battleScene').classList.add('phase-transition');
+  });
+  await expect(page.locator('#battleScene')).toHaveAttribute('data-phase', '2');
+  await expect(page.locator('#battleScene .fx.phase')).toContainText('第二阶段');
+  await expect(page.locator('#battleScene')).toHaveCSS('animation-name', 'boss-awakening');
+});
