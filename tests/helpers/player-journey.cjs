@@ -301,7 +301,33 @@ async function chooseVisibleReward(page) {
 
 async function completeVisibleRouteNode(page) {
   await expect(page.locator('#map')).toHaveClass(/active/);
-  const node = page.locator('#routeMap .route-node.available').first();
+  const availableNodes = page.locator('#routeMap .route-node.available');
+  const routeStats = await page.evaluate(() => {
+    const hp = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
+    return {
+      hp: hp ? Number(hp[1]) : 0,
+      maxHp: hp ? Number(hp[2]) : 1,
+      gold: Number(document.querySelector('#goldTop')?.textContent?.match(/(\d+)/)?.[1] || 0),
+      potions: document.querySelectorAll('#potionInventory .potion-chip').length
+    };
+  });
+  let node = availableNodes.first();
+  let bestRouteScore = Number.NEGATIVE_INFINITY;
+  for (let index = 0; index < await availableNodes.count(); index += 1) {
+    const candidate = availableNodes.nth(index);
+    const classes = (await candidate.getAttribute('class')) || '';
+    let score = 10;
+    if (classes.includes('rest')) score = routeStats.maxHp - routeStats.hp >= 8 ? 120 + routeStats.maxHp - routeStats.hp : 5;
+    else if (classes.includes('shop')) score = routeStats.gold >= 35 && (routeStats.potions < 2 || routeStats.maxHp - routeStats.hp >= 8) ? 100 : 35;
+    else if (classes.includes('treasure')) score = 90;
+    else if (classes.includes('event')) score = 75;
+    else if (classes.includes('combat')) score = 20;
+    else if (classes.includes('elite')) score = 5;
+    if (score > bestRouteScore) {
+      bestRouteScore = score;
+      node = candidate;
+    }
+  }
   await expect(node).toBeVisible();
   const nodeClass = (await node.getAttribute('class')) || '';
   console.log('[journey] selecting route node: ' + nodeClass);
