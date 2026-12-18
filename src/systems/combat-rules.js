@@ -26,10 +26,20 @@ function planEnemyIntent(enemy, random = Math.random) {
   if (behavior === 'boss') {
     enemy.bossTurn = (enemy.bossTurn || 0) + 1;
     const turn = enemy.bossTurn;
-    if (enemy.bossMechanic === 'ash_king') enemy.intentType = turn % 3 === 1 ? 'charge' : turn % 3 === 2 ? 'attack' : 'hex';
-    else if (enemy.bossMechanic === 'moon_tree') enemy.intentType = turn % 3 === 1 ? 'entangle' : turn % 3 === 2 ? 'defend' : 'attack';
-    else if (enemy.bossMechanic === 'underworld_regent') enemy.intentType = turn % 3 === 1 ? 'defend' : turn % 3 === 2 ? 'attack' : 'charge';
-    else if (enemy.bossMechanic === 'star_titan') enemy.intentType = turn % 2 === 1 ? 'charge' : 'attack';
+    const phaseTwo = (enemy.bossPhase || 1) >= 2;
+    const patterns = phaseTwo ? {
+      ash_king: ['charge', 'attack', 'attack', 'hex'],
+      moon_tree: ['attack', 'entangle', 'attack', 'defend'],
+      underworld_regent: ['attack', 'defend', 'attack', 'charge'],
+      star_titan: ['charge', 'attack', 'attack']
+    } : {
+      ash_king: ['charge', 'attack', 'hex'],
+      moon_tree: ['entangle', 'defend', 'attack'],
+      underworld_regent: ['defend', 'attack', 'charge'],
+      star_titan: ['charge', 'attack']
+    };
+    const pattern = patterns[enemy.bossMechanic];
+    if (pattern) enemy.intentType = pattern[(turn - 1) % pattern.length];
     else enemy.intentType = roll < 0.3 ? 'defend' : roll < 0.6 ? 'charge' : 'attack';
   } else if (behavior === 'root') {
     enemy.intentType = roll < 0.32 ? 'entangle' : roll < 0.58 ? 'defend' : 'attack';
@@ -83,7 +93,15 @@ function applyDamage(enemy, amount) {
   const hit = Math.max(0, damage - blocked);
   enemy.block = Math.max(0, enemy.block - damage);
   enemy.hp = Math.max(0, enemy.hp - hit);
-  return { blocked, hit, damage, defeated: enemy.hp <= 0 };
+  let phaseChanged = false;
+  if (enemy.behavior === 'boss' && (enemy.bossPhase || 1) === 1 && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.5) {
+    enemy.bossPhase = 2;
+    enemy.baseDamage += 2;
+    enemy.damage = enemy.baseDamage + (enemy.nextAttackBonus || 0);
+    enemy.block = 0;
+    phaseChanged = true;
+  }
+  return { blocked, hit, damage, defeated: enemy.hp <= 0, phaseChanged };
 }
 
 function resolveEnemyTurn({ enemy, combat, playerHp }) {
