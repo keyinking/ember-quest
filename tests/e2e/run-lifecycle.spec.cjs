@@ -49,3 +49,17 @@ test('combat does not expose a retreat action and abandon requires confirmation'
   await expect(page.locator('#continueRun')).toBeDisabled();
   expect(await page.evaluate(() => localStorage.getItem('emberQuestSave_v2'))).toBeNull();
 });
+
+test('run lifecycle controls are hidden in the card encyclopedia and restored in the expedition', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#openCardDex').click();
+  await expect(page.locator('#cardDex')).toHaveClass(/active/);
+  await expect(page.locator('#saveBtn')).toBeHidden();
+  await expect(page.locator('#abandonRun')).toBeHidden();
+  await page.locator('#cardDexBack').click();
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+  await expect(page.locator('#saveBtn')).toBeVisible();
+  await expect(page.locator('#abandonRun')).toBeVisible();
+});
