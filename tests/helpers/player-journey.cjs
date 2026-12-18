@@ -135,7 +135,6 @@ async function chooseBestPlayableCard(page) {
 }
 
 async function useVisiblePotions(page) {
-  const usedTypes = new Set();
   for (let used = 0; used < 2; used += 1) {
     const state = await page.evaluate(() => {
       const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
@@ -161,13 +160,12 @@ async function useVisiblePotions(page) {
       const text = potion.text + ' ' + potion.title;
       const bossFloor = state.floor % 15 === 0;
       const type = /生命药水/.test(text) ? 'heal' : /磐石药水/.test(text) ? 'guard' : /烈焰药水/.test(text) ? 'fire' : 'other';
-      if (usedTypes.has(type)) return { index, priority: 0 };
       if (/生命药水/.test(text) && state.maxHp - state.hp >= 8 &&
           (healthRatio <= (bossFloor ? 0.55 : 0.35) || state.incoming >= state.hp)) {
         return { index, priority: 100, type };
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
-          (healthRatio <= 0.25 || state.incoming >= state.hp + 10)) {
+          (state.incoming >= state.hp - 12 || (healthRatio <= 0.3 && state.incoming >= 12))) {
         return { index, priority: 90, type };
       }
       if (/烈焰药水/.test(text) &&
@@ -187,7 +185,6 @@ async function useVisiblePotions(page) {
       remaining: state.potions.map(potion => potion.text)
     }));
     await page.locator('#potionInventory .potion-chip').nth(choices[0].index).click();
-    usedTypes.add(choices[0].type);
     if (await page.locator('#reward.active').count()) return;
     if (await page.locator('#dead.active').count()) return;
   }
