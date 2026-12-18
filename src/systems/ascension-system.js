@@ -28,6 +28,16 @@ export const HERO_ASCENSION_RULES = Object.freeze({
   }
 });
 
+const FINAL_HERO_TROPHIES = Object.freeze({
+  knight: { id: 'knight-rainbow', name: '誓约圣杯', material: 'rainbow', variant: 'knight', level: 7, description: '以不灭誓约征服七次远征，铸成骑士的终极荣光。' },
+  witch: { id: 'witch-rainbow', name: '星月秘仪杯', material: 'rainbow', variant: 'witch', level: 7, description: '以星火与月蚀征服七次远征，凝成巫女的终极秘仪。' }
+});
+
+export function getHeroTrophy(hero, trophy) {
+  if (!trophy || trophy.id !== 'rainbow') return trophy;
+  return FINAL_HERO_TROPHIES[hero] || trophy;
+}
+
 const EMPTY_PROGRESS = Object.freeze({ completedRuns: 0, bestInfiniteLevel: 0 });
 
 function normalizeProgress(value) {
@@ -86,7 +96,7 @@ export function createAscensionSystem({ heroes, storage = globalThis.localStorag
     return {
       saved: true,
       progress: getProgress(hero),
-      trophy: completedRuns <= TROPHY_TIERS.length ? TROPHY_TIERS[completedRuns - 1] : null
+      trophy: completedRuns <= TROPHY_TIERS.length ? getHeroTrophy(hero, TROPHY_TIERS[completedRuns - 1]) : null
     };
   }
 
