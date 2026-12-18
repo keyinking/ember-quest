@@ -314,14 +314,14 @@ async function chooseVisibleReward(page) {
 
 async function readJourneySnapshot(page) {
   return page.evaluate(() => {
-    const hp = document.querySelector('#hpTop')?.textContent?.match(/(\\d+)\\/(\\d+)/);
+    const hp = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
     const enemyTitle = document.querySelector('#enemyTitle')?.textContent || '';
     return {
       hero: document.querySelector('#characterLabel')?.textContent?.trim() || '',
       floor: Number(document.querySelector('#floorTop')?.textContent || 0),
       hp: hp ? Number(hp[1]) : 0,
       maxHp: hp ? Number(hp[2]) : 0,
-      gold: Number(document.querySelector('#goldTop')?.textContent?.match(/(\\d+)/)?.[1] || 0),
+      gold: Number(document.querySelector('#goldTop')?.textContent?.match(/(\d+)/)?.[1] || 0),
       potions: document.querySelectorAll('#potionInventory .potion-chip').length,
       enemyName: document.querySelector('#enemyName')?.textContent?.trim() || '',
       turns: Number(document.querySelector('#turnNo')?.textContent || 0),
