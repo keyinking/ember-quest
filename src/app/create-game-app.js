@@ -44,7 +44,7 @@ const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君�
 function fresh(hero){let h=HEROES[hero],ascensionLevel=ascensionSystem.getProgress(hero).completedRuns,modifiers=ascensionSystem.getRunModifiers(hero,h.hp,ascensionLevel);return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:modifiers.maxHp,maxHp:modifiers.maxHp,startingHandSize:modifiers.startingHandSize,ascensionLevel,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
 function refreshTitleMenu(){ui.refreshTitleMenu(hasSave())}
 const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
-function save(){saveService.save()}
+function save(){return saveService.save()}
 function hasSave(){return saveService.hasSave()}
 function load(){return saveService.load()}
 function saveAndQuit(){
@@ -206,7 +206,7 @@ bindGameEvents({
   continueRun:()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')},
   saveBtn:saveAndQuit,
   abandonRun:abandonRun,
-  loadBtn:()=>{if(load()){show('map');window.alert('存档读取成功。')}else window.alert('没有找到有效存档。')},
+  
   deckNode:deckView,
   endTurn:endTurn,
   drawPileBtn:()=>inspectPile('draw'),
