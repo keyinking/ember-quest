@@ -2,6 +2,15 @@
 
 const { expect } = require('@playwright/test');
 
+function parseIncomingDamage(intent = '') {
+  const matches = [
+    intent.match(/攻击\s*(\d+)\s*点/),
+    intent.match(/共\s*(\d+)\s*点/),
+    intent.match(/(?:王权焚击|冥府裁决|根脉抽击|月蚀根缚|陨星重击)\s*(\d+)\s*点/)
+  ];
+  return Math.max(0, ...matches.map(match => match ? Number(match[1]) : 0));
+}
+
 async function startPlayerRun(page, heroIndex, seed) {
   await page.addInitScript(({ initialSeed }) => {
     let state = initialSeed >>> 0;
@@ -303,7 +312,26 @@ async function chooseVisibleReward(page) {
   await cards.nth(bestIndex).click();
 }
 
-async function completeVisibleRouteNode(page) {
+async function readJourneySnapshot(page) {
+  return page.evaluate(() => {
+    const hp = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
+    const enemyTitle = document.querySelector('#enemyTitle')?.textContent || '';
+    return {
+      hero: document.querySelector('#characterLabel')?.textContent?.trim() || '',
+      floor: Number(document.querySelector('#floorTop')?.textContent || 0),
+      hp: hp ? Number(hp[1]) : 0,
+      maxHp: hp ? Number(hp[2]) : 0,
+      gold: Number(document.querySelector('#goldTop')?.textContent?.match(/(\d+)/)?.[1] || 0),
+      potions: document.querySelectorAll('#potionInventory .potion-chip').length,
+      enemyName: document.querySelector('#enemyName')?.textContent?.trim() || '',
+      turns: Number(document.querySelector('#turnNo')?.textContent || 0),
+      bossPhaseTwo: enemyTitle.includes('第二阶段'),
+      screen: document.body.dataset.screen || ''
+    };
+  });
+}
+
+async function completeVisibleRouteNode(page, telemetry = null) {
   await expect(page.locator('#map')).toHaveClass(/active/);
   const availableNodes = page.locator('#routeMap .route-node.available');
   const routeStats = await page.evaluate(() => {
@@ -334,12 +362,39 @@ async function completeVisibleRouteNode(page) {
   }
   await expect(node).toBeVisible();
   const nodeClass = (await node.getAttribute('class')) || '';
+  const before = telemetry ? await readJourneySnapshot(page) : null;
+  const nodeType = ['combat', 'elite', 'boss', 'rest', 'shop', 'event', 'treasure']
+    .find(type => nodeClass.includes(type)) || 'unknown';
   console.log('[journey] selecting route node: ' + nodeClass);
   await node.click();
 
   if (nodeClass.includes('combat') || nodeClass.includes('elite') || nodeClass.includes('boss')) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
+    const enemyName = await page.locator('#enemyName').textContent();
     await winBattleWithVisibleControls(page);
+    if (telemetry) {
+      const after = await readJourneySnapshot(page);
+      telemetry.nodes.push({
+        hero: before.hero,
+        floor: before.floor,
+        act: Math.ceil(before.floor / 15),
+        nodeType,
+        enemyName: enemyName?.trim() || after.enemyName,
+        turns: after.turns,
+        hpBefore: before.hp,
+        hpAfter: after.hp,
+        maxHp: after.maxHp,
+        netHpChange: after.hp - before.hp,
+        potionsBefore: before.potions,
+        potionsAfter: after.potions,
+        potionsUsed: Math.max(0, before.potions - after.potions),
+        goldBefore: before.gold,
+        goldAfter: after.gold,
+        goldChange: after.gold - before.gold,
+        bossPhaseTwo: after.bossPhaseTwo,
+        outcomeScreen: after.screen
+      });
+    }
     if (await isVictoryScreen(page)) return;
     console.log('[journey] battle won, selecting reward');
     await expect(page.locator('#reward')).toHaveClass(/active/);
@@ -387,13 +442,34 @@ async function completeVisibleRouteNode(page) {
     throw new Error('Unexpected route node class: ' + nodeClass);
   }
 
+  if (telemetry && !['combat', 'elite', 'boss'].includes(nodeType)) {
+    const after = await readJourneySnapshot(page);
+    telemetry.nodes.push({
+      hero: before.hero,
+      floor: before.floor,
+      act: Math.ceil(before.floor / 15),
+      nodeType,
+      hpBefore: before.hp,
+      hpAfter: after.hp,
+      maxHp: after.maxHp,
+      netHpChange: after.hp - before.hp,
+      potionsBefore: before.potions,
+      potionsAfter: after.potions,
+      potionsUsed: Math.max(0, before.potions - after.potions),
+      goldBefore: before.gold,
+      goldAfter: after.gold,
+      goldChange: after.gold - before.gold,
+      outcomeScreen: after.screen
+    });
+  }
+
   return nodeClass;
 }
 
-async function completeVisibleAct(page, actNumber) {
+async function completeVisibleAct(page, actNumber, telemetry = null) {
   for (let floor = 1; floor <= 15; floor += 1) {
     console.log('[journey] act ' + actNumber + ' floor ' + floor + ' starting');
-    await completeVisibleRouteNode(page);
+    await completeVisibleRouteNode(page, telemetry);
     console.log('[journey] act ' + actNumber + ' floor ' + floor + ' completed');
     if (floor < 15) await expect(page.locator('#map')).toHaveClass(/active/);
   }
@@ -414,5 +490,6 @@ module.exports = {
   completeVisibleAct,
   completeVisibleRouteNode,
   startPlayerRun,
-  winBattleWithVisibleControls
+  winBattleWithVisibleControls,
+  parseIncomingDamage
 };

@@ -9,7 +9,9 @@
     "format:check": "prettier --check .prettierrc.json eslint.config.js scripts/check-module-boundaries.cjs",
     "boundaries:check": "node scripts/check-module-boundaries.cjs",
     "quality:check": "npm run lint && npm run format:check && npm run boundaries:check",
-    "test:full": "FULL_GAMEPLAY=1 playwright test --grep @full-run"
+    "test:full": "FULL_GAMEPLAY=1 playwright test --grep @full-run",
+    "test:balance": "BALANCE_AUDIT=1 playwright test --grep @balance-run",
+    "test:balance:smoke": "BALANCE_AUDIT=1 playwright test --grep \"balance telemetry seed 20261217|balance telemetry seed 20261218\""
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
