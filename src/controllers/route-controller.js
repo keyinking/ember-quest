@@ -5,6 +5,7 @@ export function createRouteController({
   setActiveNode,
   routeRules,
   rewardSystem,
+  ascensionSystem,
   getNodeUI,
   getCombatController,
   getUI,
@@ -29,6 +30,14 @@ export function createRouteController({
       getById('routeNotice').textContent =
         '幕间休整：获得 50 金币，恢复 ' + healed + ' 点生命。新的区域已经开启。';
     } else if (progress.boss) {
+      const trophyResult = ascensionSystem?.recordVictory(current.hero);
+      current.victoryRecorded = true;
+      getUI()?.renderVictoryTrophy({
+        hero: current.hero,
+        trophy: trophyResult?.trophy || null,
+        progress: trophyResult?.progress || ascensionSystem?.getProgress(current.hero),
+        saved: trophyResult?.saved !== false
+      });
       save();
       getById('deathStats').textContent =
         '征服四幕 · 击败 ' + current.wins + ' 个敌人 · 剩余生命 ' + current.hp + '/' + current.maxHp;
