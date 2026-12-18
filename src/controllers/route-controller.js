@@ -19,6 +19,7 @@ export function createRouteController({
 
   function finishRouteNode() {
     const current = state();
+    if (current?.victoryRecorded) return;
     const activeNode = getActiveNode();
     if (!activeNode) return;
 
