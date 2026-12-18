@@ -216,7 +216,7 @@ export function createCombatController({
       getActiveNode()?.type === 'elite'
         ? '精英敌人拥有更高生命与攻击力。'
         : getActiveNode()?.type === 'boss'
-          ? '最终守关者现身！'
+          ? ({ash_king:'灰烬审判：每轮循环蓄力、攻击与衰弱诅咒。',moon_tree:'月蚀根脉：未被灼烧时会恢复生命；灼烧可阻止再生。',underworld_regent:'亡者敕令：防御时获得重甲与反击，攻击后压制你的能量。',star_titan:'星核过载：蓄力后发动重击，重击结束会暴露核心。'})[enemy.bossMechanic] || '最终守关者现身！'
           : '观察敌人的意图，规划你的出牌顺序。'
     ));
     save();
@@ -381,7 +381,8 @@ export function createCombatController({
       log(enemy.name + ' 采取防御，获得 ' + outcome.defenseGain + ' 点格挡。');
       effect('格挡 +' + outcome.defenseGain, 'blocked', 'enemyFighter');
     } else if (outcome.intent === 'charge') {
-      log(enemy.name + ' 正在蓄力，下一次攻击伤害提高 5 点。');
+      const bonus = enemy.behavior === 'boss' && enemy.bossMechanic === 'star_titan' ? 15 : enemy.behavior === 'boss' && enemy.bossMechanic === 'ash_king' ? 13 : 5;
+      log(enemy.name + ' 正在蓄力，下一次攻击伤害提高 ' + bonus + ' 点。');
       effect('蓄力', 'buff', 'enemyFighter');
     } else if (outcome.intent === 'flurry') {
       log(enemy.name + ' 连续扑击两次，共造成 ' + outcome.playerDamage + ' 点伤害。');
@@ -392,6 +393,10 @@ export function createCombatController({
       log(enemy.name + ' 施放衰弱诅咒：你下一回合造成的伤害降低 25%。');
       effect('衰弱诅咒', 'magic', 'playerArt');
     }
+
+    if (enemy.behavior === 'boss' && enemy.bossMechanic === 'moon_tree' && enemy.bossRegenerated > 0) log('月蚀根脉：未受到灼烧压制，恢复 ' + enemy.bossRegenerated + ' 点生命。');
+    if (enemy.behavior === 'boss' && enemy.bossMechanic === 'underworld_regent' && enemy.bossSuppressedEnergy) log('亡者敕令：下回合能量 -1。');
+    if (enemy.behavior === 'boss' && enemy.bossMechanic === 'star_titan' && enemy.intentType === 'attack' && enemy.vulnerable > 0) log('星核过载结束，核心暴露：星陨巨像陷入易伤。');
 
     if (outcome.defeated) {
       winBattle();
