@@ -35,6 +35,9 @@ test('ascension rules apply distinct hero penalties and award seven trophies bef
     for (let index = 0; index < 8; index += 1) {
       awards.push(system.recordVictory('knight'));
     }
+    const witchSystem = createAscensionSystem({ heroes: { witch: {} }, storage });
+    let witchFinalAward;
+    for (let index = 0; index < 7; index += 1) witchFinalAward = witchSystem.recordVictory('witch');
     return {
       initial: initial.completedRuns,
       knightPenalty,
@@ -43,6 +46,8 @@ test('ascension rules apply distinct hero penalties and award seven trophies bef
       witchFinalPenalty,
       trophyCount: TROPHY_TIERS.length,
       seventhAward: awards[6].trophy?.id,
+      seventhAwardName: awards[6].trophy?.name,
+      witchFinalAward: witchFinalAward.trophy, 
       eighthAward: awards[7].trophy,
       progress: system.getProgress('knight'),
       multiplierAtFirstEndless: system.getEnemyMultiplier(7),
@@ -56,7 +61,9 @@ test('ascension rules apply distinct hero penalties and award seven trophies bef
   expect(result.witchPenalty).toEqual({ maxHp: 54, startingHandSize: 4 });
   expect(result.witchFinalPenalty).toEqual({ maxHp: 54, startingHandSize: 3 });
   expect(result.trophyCount).toBe(7);
-  expect(result.seventhAward).toBe('rainbow');
+  expect(result.seventhAward).toBe('knight-rainbow');
+  expect(result.seventhAwardName).toBe('誓约圣杯');
+  expect(result.witchFinalAward).toMatchObject({ id: 'witch-rainbow', name: '星月秘仪杯', variant: 'witch' });
   expect(result.eighthAward).toBeNull();
   expect(result.progress).toMatchObject({
     completedRuns: 8,
