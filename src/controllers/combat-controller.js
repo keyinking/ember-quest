@@ -69,7 +69,10 @@ export function createCombatController({
           name: act.boss,
           hp: Math.round((150 + actIndex * 20) * ascensionScale),
           damage: Math.round((12 + actIndex * 2) * ascensionScale),
-          kind: act.bossKind
+          kind: act.bossKind,
+          behavior: 'boss',
+          bossMechanic: act.bossMechanic,
+          bossTurn: 0
         }
       : enemies[Math.floor(Math.random() * enemies.length)];
 
