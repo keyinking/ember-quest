@@ -62,6 +62,10 @@ function continueProfile(id){
  if(!profileService.setActive(id))return;
  activeProfile=profileService.get(id); selectedHero=activeProfile.hero;
  s=null;enemy=null;activeNode=null;combatController.resetLog();
+ if(profileService.hasStoredSave(id)&&!profileService.hasSave(id)){
+  window.alert('该角色的冒险存档无效或与角色不匹配。为避免覆盖数据，已停止继续操作。');
+  return;
+ }
  if(saveService.load()){
   if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复该角色的上次战斗。');}else show('map');
   return;
