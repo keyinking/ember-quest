@@ -104,14 +104,16 @@ async function chooseBestPlayableCard(page) {
 
     const effectiveIncoming = Math.max(0, state.incoming - block);
     const resultingHp = Math.min(state.playerMaxHp, state.playerHp + heal) - effectiveIncoming;
+    const threatRatio = state.incoming / Math.max(1, state.playerHp);
+    const blockWeight = threatRatio >= 0.6 ? 8 : threatRatio >= 0.4 ? 3 : 0.8;
     let score = damage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
     score += heal * healWeight;
-    score += Math.min(block, state.incoming) * 0.6;
+    score += Math.min(block, state.incoming) * blockWeight;
     if (damage >= state.enemyHp) score += 1000;
     if (resultingHp <= 0) score -= 10000;
-    else if (resultingHp <= 5) score -= 100;
-    else if (resultingHp <= 12) score -= 35;
-    else if (resultingHp <= 20) score -= 10;
+    else if (resultingHp <= 5) score -= 160;
+    else if (resultingHp <= 12) score -= 90;
+    else if (resultingHp <= 20) score -= 35;
 
     if (score > bestScore) {
       bestScore = score;
