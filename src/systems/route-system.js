@@ -26,11 +26,14 @@ function ensureNodeTypeVariety(types, localFloor, random) {
     : [5, 10].includes(localFloor)
       ? CHECKPOINT_NODE_TYPES
       : GENERAL_NODE_TYPES;
+  const selected = [];
 
-  return types.map((type, index) => {
-    if (!types.slice(0, index).includes(type)) return type;
-    const alternatives = allowed.filter(candidate => !types.slice(0, index).includes(candidate));
-    return alternatives[Math.floor(random() * alternatives.length)];
+  return types.map(type => {
+    const nextType = selected.includes(type)
+      ? allowed.filter(candidate => !selected.includes(candidate))[Math.floor(random() * allowed.filter(candidate => !selected.includes(candidate)).length)]
+      : type;
+    selected.push(nextType);
+    return nextType;
   });
 }
 
