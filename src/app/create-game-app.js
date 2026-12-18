@@ -1,5 +1,6 @@
 import { CARD, BASE_CARD_DATA, HEROES, ENEMIES } from '../data/game-data.js';
 import { createSaveService } from '../core/save-service.js';
+import { createProfileService } from '../core/profile-service.js';
 import { createAscensionSystem, TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTrophy } from '../systems/ascension-system.js';
 import { buildRoute, canSelectNode, completeNode } from '../systems/route-system.js';
 import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from '../systems/combat-rules.js';
@@ -37,15 +38,47 @@ function enemyArt(kind){
  const item=portraits[kind]||portraits.knight;
  return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
 }
-let s=null,enemy=null,selectedHero='knight',activeNode=null;
+let s=null,enemy=null,selectedHero='knight',activeNode=null,activeProfile=null,pendingProfileName='';
+const profileService=createProfileService({storage:window.localStorage,heroes:HEROES});
+profileService.migrateLegacy();
+function renderProfiles(){
+ const host=$('profileList'); if(!host)return;
+ const profiles=profileService.list(); host.innerHTML='';
+ if(!profiles.length){host.innerHTML='<p class="muted">暂无角色档案。创建角色后，冒险进度将保存在独立档案中。</p>';return;}
+ profiles.forEach(profile=>{
+  const hasRun=profileService.hasSave(profile.id),hero=HEROES[profile.hero];
+  const card=document.createElement('article'); card.className='profile-card';
+  card.innerHTML='<div class="profile-avatar">'+(profile.hero==='witch'?'✦':'⚔')+'</div><div class="profile-info"><b>'+profile.name.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</b><span>'+hero.name+' · '+(hasRun?'已有远征存档':'尚未开始远征')+'</span></div><button type="button" class="profile-continue">'+(hasRun?'继续冒险':'开始冒险')+'</button><button type="button" class="profile-delete menu-secondary" aria-label="删除 '+profile.name+' 档案">删除</button>';
+  card.querySelector('.profile-continue').addEventListener('click',()=>continueProfile(profile.id));
+  card.querySelector('.profile-delete').addEventListener('click',()=>deleteProfile(profile));
+  host.appendChild(card);
+ });
+}
+function openProfiles(){renderProfiles();show('profiles')}
+function beginProfileCreation(){const name=$('profileName').value.trim();if(!name){$('profileName').focus();$('profileHint').textContent='请先输入角色名称。';return;}pendingProfileName=name.slice(0,18);selectedHero='knight';nodeUI.characterSelect();}
+function continueProfile(id){
+ if(!profileService.setActive(id))return;
+ activeProfile=profileService.get(id); selectedHero=activeProfile.hero;
+ s=null;enemy=null;activeNode=null;combatController.resetLog();
+ if(saveService.load()){
+  if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复该角色的上次战斗。');}else show('map');
+  return;
+ }
+ if(profileService.hasStoredSave(id)){window.alert('该角色的冒险存档无法读取。为避免覆盖数据，已停止继续操作。');return;}
+ s=fresh(activeProfile.hero);s.currentLane=null;enemy=null;activeNode=null;combatController.resetLog();
+ if(!save()){window.alert('无法创建该角色的冒险存档，请检查浏览器本地存储。');return;}
+ show('map');
+}
+function deleteProfile(profile){if(!window.confirm('确定删除角色档案「'+profile.name+'」及其全部冒险存档？此操作无法撤销。'))return;profileService.remove(profile.id);if(activeProfile?.id===profile.id){activeProfile=null;s=null;enemy=null;activeNode=null;}renderProfiles();refreshTitleMenu();}
+
 const ascensionSystem = createAscensionSystem({ heroes: HEROES, storage: window.localStorage });
 const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜利获得金币与卡牌。'},elite:{icon:'✧',name:'精英战斗',desc:'高风险战斗，奖励更丰厚。'},rest:{icon:'♨',name:'营火',desc:'恢复生命或锻造卡牌。'},event:{icon:'✦',name:'随机事件',desc:'未知事件与抉择。'},shop:{icon:'⌘',name:'流浪商店',desc:'购买卡牌与补给。'},treasure:{icon:'◈',name:'宝箱',desc:'获得金币与珍贵奖励。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};
 const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',bossMechanic:'ash_king',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',bossMechanic:'moon_tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',bossMechanic:'underworld_regent',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',bossMechanic:'star_titan',hue:'#d5b36c'}];
 
 function fresh(hero){let h=HEROES[hero],ascensionLevel=ascensionSystem.getProgress(hero).completedRuns,modifiers=ascensionSystem.getRunModifiers(hero,h.hp,ascensionLevel);return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:modifiers.maxHp,maxHp:modifiers.maxHp,startingHandSize:modifiers.startingHandSize,ascensionLevel,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
-function refreshTitleMenu(){ui.refreshTitleMenu(hasSave())}
-const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
-function save(){return saveService.save()}
+function refreshTitleMenu(){ui.refreshTitleMenu(profileService.list().length>0)}
+const saveService = createSaveService({saveKey:()=>profileService.getSaveKey(activeProfile?.id),heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
+function save(){const ok=saveService.save();if(ok&&activeProfile)profileService.touch(activeProfile.id);return ok}
 function hasSave(){return saveService.hasSave()}
 function load(){return saveService.load()}
 function saveAndQuit(){
@@ -65,7 +98,15 @@ function abandonRun(){
 function show(id){return ui.show(id)}
 function updateTop(){return ui.updateTop()}
 function characterSelect(){nodeUI.characterSelect()}
-function start(){activeNode=null;enemy=null;combatController.resetLog();s=fresh(selectedHero);s.currentLane=null;save();show('map')}
+function start(){
+ if(!pendingProfileName){openProfiles();return;}
+ activeProfile=profileService.create(pendingProfileName,selectedHero);
+ if(!activeProfile){$('profileHint').textContent='角色档案创建失败，请检查名称和本地存储。';openProfiles();return;}
+ pendingProfileName='';$('profileName').value='';$('profileHint').textContent='';
+ activeNode=null;enemy=null;combatController.resetLog();s=fresh(selectedHero);s.currentLane=null;
+ if(!save()){window.alert('角色已创建，但冒险存档写入失败。请检查浏览器存储空间。');show('title');return;}
+ show('map');
+}
 
 const RELICS={emberHeart:{name:'余烬之心',desc:'每场战斗胜利后恢复 4 点生命。',icon:'♥'},ironAnchor:{name:'铁锚',desc:'每场战斗开始时获得 8 点格挡。',icon:'⚓'},firstLight:{name:'初光灯盏',desc:'每场战斗第一回合获得 1 点额外能量。',icon:'☼'},warDrum:{name:'战鼓',desc:'每打出 3 张攻击牌，获得 4 点格挡。',icon:'♬'},goldenCompass:{name:'黄金罗盘',desc:'获得金币时额外获得 5 枚金币。',icon:'✦'},bloodVial:{name:'鲜血圣杯',desc:'每场战斗胜利后恢复 2 点生命。',icon:'♜'},ashPendant:{name:'灰烬吊坠',desc:'战斗开始时抽 1 张牌。',icon:'◇'},merchantSeal:{name:'商人徽记',desc:'商店卡牌价格降低 15%。',icon:'▣'}};
 const POTIONS={fire:{name:'烈焰药水',desc:'对敌人造成 15 点伤害。',icon:'🔥'},guard:{name:'磐石药水',desc:'获得 12 点格挡。',icon:'🛡'},heal:{name:'生命药水',desc:'恢复 12 点生命。',icon:'✚'}};
@@ -205,9 +246,11 @@ bindGameEvents({
   trophyRoomBack:()=>show('title'),
   openTrophyRoomVictory:()=>show('trophies'),
   cardDexBack:()=>show('title'),
-  newRun:()=>{if(s&&!window.confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()},
+  newRun:openProfiles,
+  createProfile:beginProfileCreation,
+  profilesBack:()=>show('title'),
   confirmCharacter:start,
-  continueRun:()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')},
+  continueRun:openProfiles,
   saveBtn:saveAndQuit,
   abandonRun:abandonRun,
   
@@ -233,6 +276,7 @@ bindGameEvents({
  visibilitychange:()=>{if(document.visibilityState==='hidden')save()}
 });
 refreshTitleMenu();
-return Object.freeze({ start, show, save, load, hasSave });
+if(profileService.getActiveId())activeProfile=profileService.get(profileService.getActiveId());
+return Object.freeze({ start, show, save, load, hasSave, openProfiles });
 
 }

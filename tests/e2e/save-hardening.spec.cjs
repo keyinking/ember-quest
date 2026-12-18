@@ -143,7 +143,7 @@ test('combat save without a valid enemy snapshot is rejected instead of resuming
   });
   await recoveryPage.reload();
 
-  await expect(recoveryPage.locator('#continueRun')).toBeDisabled();
+  await expect(recoveryPage.locator('#continueRun')).toBeEnabled();
   expect(await recoveryPage.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
 
@@ -165,6 +165,6 @@ test('combat save with an unknown active route node is rejected before continuin
   });
   await recoveryPage.reload();
 
-  await expect(recoveryPage.locator('#continueRun')).toBeDisabled();
+  await expect(recoveryPage.locator('#continueRun')).toBeEnabled();
   expect(await recoveryPage.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });

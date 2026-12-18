@@ -8,6 +8,8 @@ test('hero selection and enemy types load painterly raster character portraits',
   await page.goto('/');
   expect(pageErrors).toEqual([]);
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await expect(page.locator('#characterChoices .character-art .character-portrait')).toHaveCount(2);
 
@@ -84,6 +86,8 @@ test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', 
   await page.goto('/');
   await expect(page.locator('#title')).toHaveClass(/active/);
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
@@ -134,6 +138,8 @@ test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', 
 test('combat exposes tactical energy and inspectable draw/discard piles; block expires between turns', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -183,9 +189,11 @@ test('game content data loads from the dedicated data module', async ({ page }) 
 test('save service persists and restores the active run without changing the save key', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   const before = await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('emberQuestSave_v2'));
+    const saved = JSON.parse(localStorage.getItem('emberQuestProfileSave_v1_' + localStorage.getItem('emberQuestActiveProfile_v1')));
     return { hasSave: window.EmberQuestDebug.hasSave(), hp: saved.game.hp, hero: saved.game.hero };
   });
   expect(before.hasSave).toBe(true);
@@ -360,6 +368,8 @@ test('full combat victory, reward selection and route progression complete in th
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -391,6 +401,8 @@ test('shop UI purchases cards, services and removes a card through injected doma
   page.on('dialog', dialog => dialog.accept());
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await page.evaluate(() => {
     const state = window.EmberQuestDebug.state;
@@ -422,6 +434,8 @@ test('shop UI purchases cards, services and removes a card through injected doma
 test('camp rest and forge screens update the run state through the UI controller', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await page.evaluate(() => {
     const debug = window.EmberQuestDebug;
@@ -443,6 +457,8 @@ test('random event choices render and apply an available outcome without page er
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await page.evaluate(() => {
     const state = window.EmberQuestDebug.state;
@@ -536,6 +552,8 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
 
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
@@ -594,6 +612,7 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   await page.reload();
   await expect(page.locator('#title')).toHaveClass(/active/);
   await page.locator('#continueRun').click();
+  await page.locator('.profile-continue').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
   expect(pageErrors).toEqual([]);
 });

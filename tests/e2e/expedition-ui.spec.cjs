@@ -9,6 +9,8 @@ test('expedition map and combat use separate focused screens on desktop and mobi
   await page.setViewportSize({ width: 1365, height: 900 });
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
 
   await expect(page.locator('#map')).toHaveClass(/active/);

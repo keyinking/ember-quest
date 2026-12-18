@@ -76,9 +76,11 @@ export function createSaveService({
     return Boolean(activeNode && activeNode.floor === state.routeStep + 1);
   }
 
+  function storageKey() { return typeof saveKey === 'function' ? saveKey() : saveKey; }
+
   function readPayload() {
     const targetStorage = storage || window.localStorage;
-    const payload = JSON.parse(targetStorage.getItem(saveKey));
+    const payload = JSON.parse(targetStorage.getItem(storageKey()));
     return payload && payload.version === 2 &&
       isValidGameState(payload.game) && canRestoreCombat(payload.game) ? payload : null;
   }
@@ -103,7 +105,7 @@ export function createSaveService({
 
     try {
       const targetStorage = storage || window.localStorage;
-      targetStorage.setItem(saveKey, JSON.stringify({ version: 2, game: state }));
+      targetStorage.setItem(storageKey(), JSON.stringify({ version: 2, game: state }));
       refreshTitleMenu();
       return true;
     } catch {
@@ -157,7 +159,7 @@ export function createSaveService({
   function clear() {
     try {
       const targetStorage = storage || window.localStorage;
-      targetStorage.removeItem(saveKey);
+      targetStorage.removeItem(storageKey());
       refreshTitleMenu();
       return true;
     } catch {

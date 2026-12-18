@@ -5,6 +5,8 @@ const { test, expect } = require('@playwright/test');
 test('save and quit returns to the title and Continue restores the same combat', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -19,6 +21,7 @@ test('save and quit returns to the title and Continue restores the same combat',
   await expect(page.locator('#title')).toHaveClass(/active/);
   await expect(page.locator('#continueRun')).toBeEnabled();
   await page.locator('#continueRun').click();
+  await page.locator('.profile-continue').click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
 
   const after = await page.evaluate(() => ({
@@ -32,6 +35,8 @@ test('save and quit returns to the title and Continue restores the same combat',
 test('combat does not expose a retreat action and abandon requires confirmation', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -46,8 +51,8 @@ test('combat does not expose a retreat action and abandon requires confirmation'
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#abandonRun').click();
   await expect(page.locator('#title')).toHaveClass(/active/);
-  await expect(page.locator('#continueRun')).toBeDisabled();
-  expect(await page.evaluate(() => localStorage.getItem('emberQuestSave_v2'))).toBeNull();
+  await expect(page.locator('#continueRun')).toBeEnabled();
+  expect(await page.evaluate(() => localStorage.getItem('emberQuestProfileSave_v1_' + localStorage.getItem('emberQuestActiveProfile_v1')))).toBeNull();
 });
 
 test('run lifecycle controls are hidden in the card encyclopedia and restored in the expedition', async ({ page }) => {
@@ -60,6 +65,8 @@ test('run lifecycle controls are hidden in the card encyclopedia and restored in
   await expect(page.locator('#abandonRun')).toHaveCSS('display', 'none');
   await page.locator('#cardDexBack').click();
   await page.locator('#newRun').click();
+  await page.locator('#profileName').fill('测试角色');
+  await page.locator('#createProfile').click();
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
   await expect(page.locator('#saveBtn')).toBeVisible();
