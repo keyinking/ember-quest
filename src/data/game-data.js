@@ -73,10 +73,10 @@ witch:{name:'焰语巫女',title:'灰烬的引路人',role:'法术 · 抽牌 · 
 };
 HEROES.knight.sleeve={name:'灰烬誓约',theme:'knight',crest:'✦',description:'黑铁、赤铜与守誓纹章'};
 HEROES.knight.archetypes=['壁垒','坚毅','反击','重击'];
-HEROES.knight.deck=['strike','strike','strike','knightShieldLine','guard','guard','guard','heavy','iron','sweep'];
+HEROES.knight.deck=['strike','strike','strike','strike','guard','guard','guard','heavy','iron','knightShieldLine'];
 HEROES.witch.sleeve={name:'月蚀秘仪',theme:'witch',crest:'☾',description:'深紫、星银与月蚀符文'};
 HEROES.witch.archetypes=['灼烧','灵魂','诅咒','秘仪'];
-HEROES.witch.deck=['strike','strike','guard','focus','focus','flame','witchKindle','drain','spark','spark'];
+HEROES.witch.deck=['strike','strike','guard','focus','focus','flame','flame','drain','spark','witchKindle'];
 const ENEMIES=[
 {name:'腐化树妖',hp:38,damage:7,kind:'tree',desc:'盘根错节的古树吞噬了森林的生机。'},
 {name:'灰烬狼',hp:32,damage:8,kind:'wolf',desc:'在火山灰中追逐猎物的凶兽。'},
