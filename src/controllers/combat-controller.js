@@ -129,10 +129,12 @@ export function createCombatController({
     if (result.blocked) effect('格挡 ' + result.blocked, 'block', 'enemyFighter');
     if (result.phaseChanged) {
       log(enemy.name + ' 进入第二阶段！攻击强化，行动模式改变。');
-      effect('第二阶段', 'buff', 'enemyFighter');
+      effect('第二阶段', 'phase', 'battleScene');
+      ui().playSound('phase');
     }
     if (result.hit) {
       effect('-' + result.hit, 'damage', 'enemyFighter');
+      ui().playSound('hit');
       const fighter = $('enemyFighter');
       fighter.classList.remove('shake');
       void fighter.offsetWidth;
@@ -367,6 +369,7 @@ export function createCombatController({
     }
 
     if (outcome.intent === 'attack') {
+      if (enemy.behavior === 'boss') ui().playSound('attack');
       const player = document.querySelector('.fighter.player');
       player.classList.remove('player-hit', 'player-guard');
       void player.offsetWidth;
@@ -386,6 +389,7 @@ export function createCombatController({
         if (outcome.counter.hit) effect('-' + outcome.counter.hit, 'damage', 'enemyFighter');
       }
     } else if (outcome.intent === 'defend') {
+      if (enemy.behavior === 'boss') ui().playSound('guard');
       log(enemy.name + ' 采取防御，获得 ' + outcome.defenseGain + ' 点格挡。');
       effect('格挡 +' + outcome.defenseGain, 'blocked', 'enemyFighter');
     } else if (outcome.intent === 'charge') {
