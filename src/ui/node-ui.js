@@ -34,7 +34,7 @@ function createNodeUI({
       const hero = heroes[id];
       const element = document.createElement('div');
       element.className = 'panel choice' + (id === getSelectedHero() ? ' selected' : '');
-      element.innerHTML = '<div class="character-art">' + heroArt(id) + '</div><div class="character-name">' + hero.name + '</div><div class="muted">' + hero.title + '</div><span class="tag">' + hero.role + '</span><p>' + hero.desc + '</p><p class="muted" style="font-size:12px">' + hero.passive + '</p><b class="gold">初始生命 ' + hero.hp + '</b>';
+      element.innerHTML = '<div class="character-art">' + heroArt(id) + '</div><div class="character-name">' + hero.name + '</div><div class="muted">' + hero.title + '</div><div class="hero-sleeve-preview sleeve-' + hero.sleeve.theme + '"><span class="sleeve-crest">' + hero.sleeve.crest + '</span><b>' + hero.sleeve.name + '卡套</b><small>' + hero.sleeve.description + '</small></div><span class="tag">' + hero.role + '</span><p>' + hero.desc + '</p><p class="muted" style="font-size:12px">' + hero.passive + '</p><b class="gold">初始生命 ' + hero.hp + '</b>';
       element.onclick = () => {
         setSelectedHero(id);
         characterSelect();
