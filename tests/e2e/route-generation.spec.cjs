@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 
-test('route generation offers at least two distinct node types on every choice floor', async ({ page }) => {
+test('route generation offers three distinct node types on every meaningful choice floor', async ({ page }) => {
   await page.goto('/');
   const results = await page.evaluate(async () => {
     const { buildRoute } = await import('/src/systems/route-system.js');
@@ -16,10 +16,8 @@ test('route generation offers at least two distinct node types on every choice f
       };
       const route = buildRoute({ random });
 
-      for (let index = 0; index < route.length; index++) {
-        const floor = route[index];
-        const localFloor = ((floor.floor - 1) % 15) + 1;
-        if (localFloor === 1 || localFloor === 15) continue;
+      for (const floor of route) {
+        if (floor.floor === 1 || floor.floor % 15 === 0) continue;
         summaries.push({
           seed,
           floor: floor.floor,
@@ -32,12 +30,12 @@ test('route generation offers at least two distinct node types on every choice f
     return summaries;
   });
 
-  expect(results).toHaveLength(128 * 13 * 4);
+  expect(results).toHaveLength(128 * 55);
   expect(results.every(result => result.nodeCount === 3)).toBe(true);
-  expect(results.filter(result => result.distinctTypes < 2)).toEqual([]);
+  expect(results.filter(result => result.distinctTypes !== 3)).toEqual([]);
 });
 
-test('generated routes preserve valid links and a path through all four acts', async ({ page }) => {
+test('every route node offers multiple meaningful next choices without unreachable nodes', async ({ page }) => {
   await page.goto('/');
   const results = await page.evaluate(async () => {
     const { buildRoute } = await import('/src/systems/route-system.js');
@@ -57,9 +55,18 @@ test('generated routes preserve valid links and a path through all four acts', a
         const previous = route[index].nodes;
         return floor.nodes.filter(node => !previous.some(source => source.links.includes(node.id))).map(node => node.id);
       });
+      const weakChoices = route.flatMap(floor => floor.nodes.flatMap(node => {
+        const expected = floor.floor === 60 ? 0 : floor.floor % 15 === 14 ? 1 : 2;
+        const targets = node.links.map(id => route[node.floor]?.nodes.find(target => target.id === id)).filter(Boolean);
+        const insufficient = expected === 0 ? node.links.length !== 0
+          : expected === 1 ? node.links.length !== 1
+            : node.links.length < 2;
+        const duplicateTypes = targets.length > 1 && new Set(targets.map(target => target.type)).size !== targets.length;
+        return insufficient || duplicateTypes ? [{ node: node.id, links: node.links, targetTypes: targets.map(target => target.type) }] : [];
+      }));
       const actBosses = route.filter(floor => floor.nodes.length === 1 && floor.nodes[0].type === 'boss').length;
 
-      summaries.push({ seed, invalidLinks, unreachable, actBosses });
+      summaries.push({ seed, invalidLinks, unreachable, weakChoices, actBosses });
     }
 
     return summaries;
@@ -67,5 +74,6 @@ test('generated routes preserve valid links and a path through all four acts', a
 
   expect(results.every(result => result.invalidLinks.length === 0)).toBe(true);
   expect(results.every(result => result.unreachable.length === 0)).toBe(true);
+  expect(results.every(result => result.weakChoices.length === 0)).toBe(true);
   expect(results.every(result => result.actBosses === 4)).toBe(true);
 });
