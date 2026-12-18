@@ -1,4 +1,39 @@
 /* Route generation and progression rules, independent from the DOM. */
+
+const GENERAL_NODE_TYPES = ['combat', 'rest', 'shop', 'event', 'treasure', 'elite'];
+const CHECKPOINT_NODE_TYPES = ['combat', 'rest', 'event', 'elite'];
+const PRE_BOSS_NODE_TYPES = ['combat', 'rest', 'elite'];
+
+function rollNodeType(localFloor, random) {
+  const roll = random();
+  if (localFloor === 14) {
+    return roll < 0.52 ? 'rest' : roll < 0.78 ? 'elite' : 'combat';
+  }
+  if ([5, 10].includes(localFloor)) {
+    return roll < 0.28 ? 'elite' : roll < 0.62 ? 'rest' : roll < 0.82 ? 'event' : 'combat';
+  }
+  return roll < 0.13 ? 'rest'
+    : roll < 0.25 ? 'shop'
+      : roll < 0.44 ? 'event'
+        : roll < 0.49 ? 'treasure'
+          : roll < 0.57 ? 'elite'
+            : 'combat';
+}
+
+function ensureNodeTypeVariety(types, localFloor, random) {
+  if (new Set(types).size > 1) return types;
+
+  const allowed = localFloor === 14
+    ? PRE_BOSS_NODE_TYPES
+    : [5, 10].includes(localFloor)
+      ? CHECKPOINT_NODE_TYPES
+      : GENERAL_NODE_TYPES;
+  const alternatives = allowed.filter(type => type !== types[0]);
+  const replacement = alternatives[Math.floor(random() * alternatives.length)];
+  const replacementLane = Math.floor(random() * types.length);
+  return types.map((type, index) => index === replacementLane ? replacement : type);
+}
+
 export function buildRoute({ random = Math.random } = {}) {
   const route = Array.from({ length: 60 }, (_, i) => ({ floor: i + 1, act: Math.floor(i / 15), nodes: [] }));
   for (let act = 0; act < 4; act++) {
@@ -15,14 +50,26 @@ export function buildRoute({ random = Math.random } = {}) {
         });
         lanes = next;
       }
-      const roll = random();
-      const type = local === 1 ? 'combat' : local === 14
-        ? (roll < 0.52 ? 'rest' : roll < 0.78 ? 'elite' : 'combat')
-        : [5, 10].includes(local)
-          ? (roll < 0.28 ? 'elite' : roll < 0.62 ? 'rest' : roll < 0.82 ? 'event' : 'combat')
-          : (roll < 0.13 ? 'rest' : roll < 0.25 ? 'shop' : roll < 0.44 ? 'event' : roll < 0.49 ? 'treasure' : roll < 0.57 ? 'elite' : 'combat');
+
       const row = route[base + local - 1];
-      lanes.forEach(lane => row.nodes.push({ id: (base + local) + '-' + lane, floor: base + local, act, lane, type, done: false, links: [] }));
+      const types = local === 1
+        ? ['combat', 'combat', 'combat']
+        : ensureNodeTypeVariety(
+          lanes.map(() => rollNodeType(local, random)),
+          local,
+          random
+        );
+
+      lanes.forEach((lane, index) => row.nodes.push({
+        id: (base + local) + '-' + lane,
+        floor: base + local,
+        act,
+        lane,
+        type: types[index],
+        done: false,
+        links: []
+      }));
+
       if (local > 1) {
         const previous = route[base + local - 2];
         previous.nodes.forEach((node, i) => {
