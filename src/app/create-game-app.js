@@ -209,6 +209,7 @@ bindGameEvents({
   
   deckNode:deckView,
   endTurn:endTurn,
+  soundToggle:()=>ui.toggleSound(),
   drawPileBtn:()=>inspectPile('draw'),
   discardPileBtn:()=>inspectPile('discard'),
   closePileModal:()=>{$('pileModal').hidden=true},
