@@ -40,13 +40,13 @@ async function chooseBestPlayableCard(page) {
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
     const flurry = intent.match(/共\s*(\d+)\s*点/);
-    const bossStrike = intent.match(/(?:重击|焚击|裁决|抽击|根缚)\s*(\d+)\s*点/);
-    const floor = Number(document.querySelector('#floorTop')?.textContent || 0);
-    const chargeEstimate = intent.match(/预计\s*(\d+)\s*点/);
-    const bossChargeBonus = intent.match(/下次攻击\s*\+(\d+)/);
-    const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
-    const bossBaseDamage = 12 + Math.floor((floor - 1) / 15) * 2;
-    const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
+      const bossStrike = intent.match(/(?:重击|焚击|裁决|抽击|根缚)\s*(\d+)\s*点/);
+      const floor = Number(document.querySelector('#floorTop')?.textContent || 0);
+      const chargeEstimate = intent.match(/预计\s*(\d+)\s*点/);
+      const bossChargeBonus = intent.match(/下次攻击\s*\+(\d+)/);
+      const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
+      const bossBaseDamage = 12 + Math.floor((floor - 1) / 15) * 2;
+      const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
