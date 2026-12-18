@@ -133,7 +133,7 @@ export function createCombatController({
   }
 
   function rollRewardCards(type) {
-    return rewardSystem.rollRewardCards(type);
+    return rewardSystem.rollRewardCards(type, state().hero);
   }
 
   function winBattle() {
