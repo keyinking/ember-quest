@@ -43,7 +43,7 @@ function createNodeUI({
         : '本次挑战：' + (id === 'knight' ? '初始生命 ' + modifiers.maxHp : '初始手牌 ' + modifiers.startingHandSize + ' 张');
       const element = document.createElement('div');
       element.className = 'panel choice' + (id === getSelectedHero() ? ' selected' : '');
-      element.innerHTML = '<div class="character-art">' + heroArt(id) + '</div><div class="character-name">' + hero.name + '</div><div class="muted">' + hero.title + '</div><div class="hero-sleeve-preview sleeve-' + hero.sleeve.theme + '"><span class="sleeve-crest">' + hero.sleeve.crest + '</span><b>' + hero.sleeve.name + '卡套</b><small>' + hero.sleeve.description + '</small></div><span class="tag">' + hero.role + '</span><p>' + hero.desc + '</p><p class="muted" style="font-size:12px">' + hero.passive + '</p><b class="gold">初始生命 ' + hero.hp + '</b>';
+      element.innerHTML = '<div class="character-art">' + heroArt(id) + '</div><div class="character-name">' + hero.name + '</div><div class="muted">' + hero.title + '</div><div class="hero-sleeve-preview sleeve-' + hero.sleeve.theme + '"><span class="sleeve-crest">' + hero.sleeve.crest + '</span><b>' + hero.sleeve.name + '卡套</b><small>' + hero.sleeve.description + '</small></div><span class="tag">' + hero.role + '</span><p>' + hero.desc + '</p><p class="muted" style="font-size:12px">' + hero.passive + '</p><div class="ascension-preview"><b>' + (rule?.title || '进阶试炼') + ' · 已通关 ' + progress.completedRuns + ' 次</b><small>' + challengePreview + '</small></div><b class="gold">基础生命 ' + hero.hp + '</b>';
       element.onclick = () => {
         setSelectedHero(id);
         characterSelect();
