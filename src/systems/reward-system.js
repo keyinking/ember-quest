@@ -27,7 +27,7 @@ export function createRewardSystem({ cards, relics, potions, random = Math.rando
       (kind === 'spell' && cards[id].type === '法术') ||
       (cards[id].rarity || 'common') === kind
     ));
-    if (!ids.length) ids = Object.keys(cards).filter(id => !cards[id].upgraded);
+    if (!ids.length) ids = Object.keys(cards).filter(id => !cards[id].upgraded && (!cards[id].hero || cards[id].hero === state.hero));
     const id = ids[Math.floor(random() * ids.length)];
     if (id) state.deck.push(id);
     return id;
