@@ -56,6 +56,8 @@ test('run lifecycle controls are hidden in the card encyclopedia and restored in
   await expect(page.locator('#cardDex')).toHaveClass(/active/);
   await expect(page.locator('#saveBtn')).toBeHidden();
   await expect(page.locator('#abandonRun')).toBeHidden();
+  await expect(page.locator('#saveBtn')).toHaveCSS('display', 'none');
+  await expect(page.locator('#abandonRun')).toHaveCSS('display', 'none');
   await page.locator('#cardDexBack').click();
   await page.locator('#newRun').click();
   await page.locator('#confirmCharacter').click();
