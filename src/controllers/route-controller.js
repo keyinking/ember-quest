@@ -123,13 +123,6 @@ export function createRouteController({
     finishRouteNode();
   }
 
-  function fleeCombat() {
-    const current = state();
-    current.combat = null;
-    save();
-    showScreen('map');
-  }
-
   return Object.freeze({
     selectRouteNode,
     finishRouteNode,
@@ -140,7 +133,6 @@ export function createRouteController({
     purchaseService,
     removeCard,
     chooseEvent,
-    leaveNode,
-    fleeCombat
+    leaveNode
   });
 }
