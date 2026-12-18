@@ -95,6 +95,8 @@ export function createCombatController({
       block: 0,
       baseDamage: enemy.damage,
       nextAttackBonus: 0,
+      energyPenalty: 0,
+      weakenedTurns: 0,
       burn: 0,
       vulnerable: 0
     });
@@ -363,11 +365,19 @@ export function createCombatController({
         if (outcome.counter.hit) effect('-' + outcome.counter.hit, 'damage', 'enemyFighter');
       }
     } else if (outcome.intent === 'defend') {
-      log(enemy.name + ' 采取防御，获得 9 点格挡。');
-      effect('格挡 +9', 'enemyFighter', 'blocked');
-    } else {
+      log(enemy.name + ' 采取防御，获得 ' + outcome.defenseGain + ' 点格挡。');
+      effect('格挡 +' + outcome.defenseGain, 'blocked', 'enemyFighter');
+    } else if (outcome.intent === 'charge') {
       log(enemy.name + ' 正在蓄力，下一次攻击伤害提高 5 点。');
-      effect('蓄力', 'enemyFighter', 'buff');
+      effect('蓄力', 'buff', 'enemyFighter');
+    } else if (outcome.intent === 'flurry') {
+      log(enemy.name + ' 连续扑击两次，共造成 ' + outcome.playerDamage + ' 点伤害。');
+    } else if (outcome.intent === 'entangle') {
+      log(enemy.name + ' 的根须缠绕造成 ' + outcome.playerDamage + ' 点伤害，并压制你下一回合 1 点能量。');
+      effect('能量压制', 'magic', 'playerArt');
+    } else if (outcome.intent === 'hex') {
+      log(enemy.name + ' 施放衰弱诅咒：你下一回合造成的伤害降低 25%。');
+      effect('衰弱诅咒', 'magic', 'playerArt');
     }
 
     if (outcome.defeated) {
@@ -386,7 +396,10 @@ export function createCombatController({
     combat.block = 0;
     log('回合结束：未保留的格挡已清除。');
     combat.turn++;
-    combat.energy = 3;
+    combat.energy = Math.max(1, 3 - (combat.energyPenalty || 0));
+    if (combat.energyPenalty) log('根须缠绕：本回合能量减少 ' + combat.energyPenalty + ' 点。');
+    combat.energyPenalty = 0;
+    if (combat.weakenedTurns > 0 && !outcome.hexApplied) combat.weakenedTurns--;
     combat.passiveUsed = false;
     combat.spellUsed = false;
     combat.counter = 0;
