@@ -1,6 +1,6 @@
 import { CARD, BASE_CARD_DATA, HEROES, ENEMIES } from '../data/game-data.js';
 import { createSaveService } from '../core/save-service.js';
-import { createAscensionSystem } from '../systems/ascension-system.js';
+import { createAscensionSystem, TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTrophy } from '../systems/ascension-system.js';
 import { buildRoute, canSelectNode, completeNode } from '../systems/route-system.js';
 import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from '../systems/combat-rules.js';
 import { createRewardSystem } from '../systems/reward-system.js';
@@ -136,6 +136,9 @@ ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
  heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
  getAscensionProgress:ascensionSystem.getProgress,
+ trophyTiers:TROPHY_TIERS,
+ ascensionRules:HERO_ASCENSION_RULES,
+ getHeroTrophy,
  relics:RELICS,potions:POTIONS,enemyArt,heroArt,svgArt,usePotion,playCard,selectRouteNode,buildRoute,canSelectNode
 });
 nodeUI = createNodeUI({
@@ -143,6 +146,7 @@ nodeUI = createNodeUI({
  getSelectedHero: () => selectedHero, setSelectedHero: id => { selectedHero = id; },
  getAscensionProgress:ascensionSystem.getProgress,
  getAscensionModifiers:ascensionSystem.getRunModifiers,
+ ascensionRules:HERO_ASCENSION_RULES,
  heroes: HEROES, cards: CARD, heroArt, svgArt, cardMarkup,
  isForgeable: forgeable,
  getUpgradeId: id => ({ strike: 'strikePlus', guard: 'guardPlus', heavy: 'heavyPlus', flame: 'flamePlus' })[id],
