@@ -21,6 +21,8 @@ test('every card has unique scalable art and supported effects', async ({ page }
       count: cards.length,
       uniqueArtCount: new Set(artIds).size,
       invalid: invalid.map(([id]) => id),
+      meteorRarity: CARD.meteor.rarity,
+      zeroCostDrawTwo: cards.filter(([, card]) => card.cost === 0 && card.draw >= 2).map(([id]) => id),
       heroes: Object.fromEntries(Object.entries(HEROES).map(([id, hero]) => [id, {
         sleeve: hero.sleeve,
         archetypes: hero.archetypes
@@ -34,6 +36,8 @@ test('every card has unique scalable art and supported effects', async ({ page }
   expect(result.heroes.witch.sleeve.name).toBeTruthy();
   expect(result.heroes.knight.archetypes.length).toBeGreaterThanOrEqual(3);
   expect(result.heroes.witch.archetypes.length).toBeGreaterThanOrEqual(3);
+  expect(result.meteorRarity).toBe('rare');
+  expect(result.zeroCostDrawTwo).toEqual([]);
 });
 
 test('card encyclopedia cards never overlap at desktop or mobile widths', async ({ page }) => {
@@ -41,6 +45,17 @@ test('card encyclopedia cards never overlap at desktop or mobile widths', async 
   await page.locator('#openCardDex').click();
   await expect(page.locator('#cardDex')).toHaveClass(/active/);
   await expect(page.locator('#dexCards .dex-card')).toHaveCount(await page.evaluate(() => Object.keys(window.EmberQuestDebug.data.CARD).length));
+  const artAudit = await page.locator('#dexCards .card-frame').evaluateAll(frames => ({
+    cardIds: frames.map(frame => frame.dataset.cardId),
+    validArt: frames.every(frame => {
+      const svg = frame.querySelector('svg.card-illustration');
+      return svg?.getAttribute('viewBox') === '0 0 220 190' && svg.querySelectorAll('path').length >= 2 && svg.querySelector('defs pattern');
+    }),
+    rarityFrames: frames.filter(frame => frame.classList.contains('rarity-rare')).length
+  }));
+  expect(new Set(artAudit.cardIds).size).toBe(artAudit.cardIds.length);
+  expect(artAudit.validArt).toBe(true);
+  expect(artAudit.rarityFrames).toBeGreaterThan(0);
 
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
