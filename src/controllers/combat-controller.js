@@ -19,7 +19,8 @@ export function createCombatController({
   document: documentRef,
   showScreen,
   save,
-  finishRouteNode
+  finishRouteNode,
+  getAscensionEnemyMultiplier = () => 1
 }) {
   const $ = getById;
   const document = documentRef;
@@ -66,8 +67,8 @@ export function createCombatController({
     let enemy = activeNode?.type === 'boss'
       ? {
           name: act.boss,
-          hp: 150 + actIndex * 48,
-          damage: 16 + actIndex * 4,
+          hp: Math.round((150 + actIndex * 48) * ascensionScale),
+          damage: Math.round((16 + actIndex * 4) * ascensionScale),
           kind: act.bossKind
         }
       : enemies[Math.floor(Math.random() * enemies.length)];
@@ -75,8 +76,8 @@ export function createCombatController({
     if (activeNode?.type !== 'boss') {
       enemy = {
         ...enemy,
-        hp: Math.round(enemy.hp * scale),
-        damage: Math.round(enemy.damage * scale)
+        hp: Math.round(enemy.hp * scale * ascensionScale),
+        damage: Math.round(enemy.damage * scale * ascensionScale)
       };
     }
     if (activeNode?.type === 'elite') {
