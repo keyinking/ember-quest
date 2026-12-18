@@ -101,3 +101,76 @@ test('battle UI explains enemy-specific intents instead of showing generic attac
   await page.locator('#hand .card').first().click();
   await expect(page.locator('#playerHp')).toContainText('生命 45/');
 });
+
+
+test('four act bosses have distinct telegraphed mechanics and counterplay', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.combatRules));
+  const result = await page.evaluate(() => {
+    const rules = window.EmberQuestDebug.combatRules;
+    const makeBoss = mechanic => ({
+      name: mechanic, behavior: 'boss', bossMechanic: mechanic, bossTurn: 0,
+      baseDamage: 10, damage: 10, hp: 100, maxHp: 100, block: 0,
+      burn: 0, vulnerable: 0, nextAttackBonus: 0
+    });
+    const plan = mechanic => {
+      const boss = makeBoss(mechanic);
+      return [rules.planEnemyIntent(boss), rules.planEnemyIntent(boss), rules.planEnemyIntent(boss)];
+    };
+
+    const king = makeBoss('ash_king');
+    rules.planEnemyIntent(king);
+    const kingCharge = rules.resolveEnemyTurn({
+      enemy: king, combat: { block: 0, counter: 0 }, playerHp: 60
+    });
+
+    const tree = makeBoss('moon_tree');
+    tree.hp = 70;
+    tree.burn = 1;
+    rules.planEnemyIntent(tree);
+    const treeBurn = rules.resolveEnemyTurn({
+      enemy: tree, combat: { block: 0, counter: 0, energyPenalty: 0 }, playerHp: 60
+    });
+    const treeWithoutBurn = makeBoss('moon_tree');
+    treeWithoutBurn.hp = 70;
+    rules.planEnemyIntent(treeWithoutBurn);
+    rules.resolveEnemyTurn({
+      enemy: treeWithoutBurn, combat: { block: 0, counter: 0, energyPenalty: 0 }, playerHp: 60
+    });
+
+    const regent = makeBoss('underworld_regent');
+    rules.planEnemyIntent(regent);
+    const regentGuard = rules.resolveEnemyTurn({
+      enemy: regent, combat: { block: 0, counter: 0 }, playerHp: 60
+    });
+    const titan = makeBoss('star_titan');
+    rules.planEnemyIntent(titan);
+    const titanCharge = rules.resolveEnemyTurn({
+      enemy: titan, combat: { block: 0, counter: 0 }, playerHp: 60
+    });
+
+    return {
+      cycles: {
+        king: plan('ash_king'),
+        tree: plan('moon_tree'),
+        regent: plan('underworld_regent'),
+        titan: plan('star_titan')
+      },
+      kingBonus: king.nextAttackBonus,
+      treeBurn: { burnDamage: treeBurn.burnDamage, hp: tree.hp },
+      treeRegen: { hp: treeWithoutBurn.hp, regenerated: treeWithoutBurn.bossRegenerated },
+      regent: { block: regent.block, counter: regent.counterDamage, intent: regentGuard.intent },
+      titanBonus: titan.nextAttackBonus
+    };
+  });
+
+  expect(result.cycles.king).toEqual(['charge', 'attack', 'hex']);
+  expect(result.cycles.tree).toEqual(['entangle', 'defend', 'attack']);
+  expect(result.cycles.regent).toEqual(['defend', 'attack', 'charge']);
+  expect(result.cycles.titan).toEqual(['charge', 'attack', 'charge']);
+  expect(result.kingBonus).toBe(13);
+  expect(result.treeBurn).toEqual({ burnDamage: 1, hp: 69 });
+  expect(result.treeRegen).toEqual({ hp: 77, regenerated: 7 });
+  expect(result.regent).toEqual({ block: 18, counter: 8, intent: 'defend' });
+  expect(result.titanBonus).toBe(15);
+});
