@@ -20,7 +20,8 @@ export function createCombatController({
   showScreen,
   save,
   finishRouteNode,
-  getAscensionEnemyMultiplier = () => 1
+  getAscensionEnemyMultiplier = () => 1,
+  buildSynergySystem
 }) {
   const $ = getById;
   const document = documentRef;
@@ -243,11 +244,14 @@ export function createCombatController({
     combat.energy -= card.cost;
     combat.hand.splice(index, 1);
     combat.discard.push(id);
-    const { damage, resonance } = calculateCardDamage({
+    const { damage: baseDamage, resonance } = calculateCardDamage({
       card,
       hero: current.hero,
       combat
     });
+    const synergy = buildSynergySystem?.getCardSynergy({ cardId: id, deck: current.deck, cards, combat }) || {};
+    const damage = baseDamage + (synergy.damageBonus || 0);
+    if (synergy.triggered?.length) log('构筑联动：' + synergy.triggered.join('、') + '。');
     if (resonance) {
       combat.spellUsed = true;
       log('余烬共鸣：法术伤害 +2。');
@@ -271,9 +275,9 @@ export function createCombatController({
       }
     }
     if (card.burn) {
-      enemy.burn = (enemy.burn || 0) + card.burn;
+      enemy.burn = (enemy.burn || 0) + card.burn + (synergy.burnBonus || 0);
       effect('灼烧 +' + card.burn, 'magic', 'enemyFighter');
-      log('施加 ' + card.burn + ' 点灼烧。');
+      log('施加 ' + (card.burn + (synergy.burnBonus || 0)) + ' 点灼烧。');
     }
     if (card.vulnerable) {
       enemy.vulnerable = Math.max(enemy.vulnerable || 0, card.vulnerable);
@@ -286,9 +290,9 @@ export function createCombatController({
       log('力量提高 ' + card.strength + ' 点。');
     }
     if (card.counter) {
-      combat.counter = Math.max(combat.counter || 0, card.counter);
+      combat.counter = Math.max(combat.counter || 0, card.counter + (synergy.counterBonus || 0));
       effect('反击架势', 'buff', 'playerArt');
-      log('进入反击架势。');
+      log('进入反击架势，反击 ' + combat.counter + ' 点伤害。');
     }
     if (card.type === '攻击') {
       combat.attackCount = (combat.attackCount || 0) + 1;
@@ -299,7 +303,7 @@ export function createCombatController({
       }
     }
     if (card.block) {
-      let amount = card.block;
+      let amount = card.block + (synergy.blockBonus || 0);
       if (current.hero === 'knight' && !combat.passiveUsed) {
         amount += 2;
         combat.passiveUsed = true;
@@ -310,12 +314,13 @@ export function createCombatController({
       log('获得 ' + amount + ' 点格挡。');
     }
     if (card.heal) {
-      const amount = Math.min(card.heal, current.maxHp - current.hp);
+      const amount = Math.min(card.heal + (synergy.healBonus || 0), current.maxHp - current.hp);
       current.hp += amount;
       effect('+' + amount, 'heal', 'playerArt');
       log('恢复 ' + amount + ' 点生命。');
     }
-    if (card.draw) drawCards(card.draw);
+    if (card.draw) drawCards(card.draw + (synergy.drawBonus || 0));
+    if (synergy.drawBonus) combat.synergyCycleUsed = true;
     if (enemy.hp <= 0) {
       setTimeout(winBattle, 240);
       return;
@@ -433,6 +438,7 @@ export function createCombatController({
     combat.passiveUsed = false;
     combat.spellUsed = false;
     combat.counter = 0;
+    combat.synergyCycleUsed = false;
     drawCards(5);
     planEnemyIntent();
     renderBattle();

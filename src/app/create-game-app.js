@@ -4,6 +4,7 @@ import { createAscensionSystem, TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTroph
 import { buildRoute, canSelectNode, completeNode } from '../systems/route-system.js';
 import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from '../systems/combat-rules.js';
 import { createRewardSystem } from '../systems/reward-system.js';
+import { createBuildSynergySystem } from '../systems/build-synergy-system.js';
 import { createEventPool } from '../systems/event-system.js';
 import { createGameUI } from '../ui/game-ui.js';
 import { renderCardArt } from '../ui/card-art.js';
@@ -69,6 +70,7 @@ function start(){activeNode=null;enemy=null;combatController.resetLog();s=fresh(
 const RELICS={emberHeart:{name:'余烬之心',desc:'每场战斗胜利后恢复 4 点生命。',icon:'♥'},ironAnchor:{name:'铁锚',desc:'每场战斗开始时获得 8 点格挡。',icon:'⚓'},firstLight:{name:'初光灯盏',desc:'每场战斗第一回合获得 1 点额外能量。',icon:'☼'},warDrum:{name:'战鼓',desc:'每打出 3 张攻击牌，获得 4 点格挡。',icon:'♬'},goldenCompass:{name:'黄金罗盘',desc:'获得金币时额外获得 5 枚金币。',icon:'✦'},bloodVial:{name:'鲜血圣杯',desc:'每场战斗胜利后恢复 2 点生命。',icon:'♜'},ashPendant:{name:'灰烬吊坠',desc:'战斗开始时抽 1 张牌。',icon:'◇'},merchantSeal:{name:'商人徽记',desc:'商店卡牌价格降低 15%。',icon:'▣'}};
 const POTIONS={fire:{name:'烈焰药水',desc:'对敌人造成 15 点伤害。',icon:'🔥'},guard:{name:'磐石药水',desc:'获得 12 点格挡。',icon:'🛡'},heal:{name:'生命药水',desc:'恢复 12 点生命。',icon:'✚'}};
 const rewardSystem=createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS});
+const buildSynergySystem=createBuildSynergySystem({cards:CARD});
 function grantRelic(){return rewardSystem.grantRelic(s)}
 function grantPotion(){return rewardSystem.grantPotion(s)}
 function renderRelics(){ui.renderRelics()}
