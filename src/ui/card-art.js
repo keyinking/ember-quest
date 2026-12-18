@@ -28,18 +28,19 @@ function hash(value) {
 }
 function motifFor(key) {
   const id = String(key).toLowerCase().replace(/^card-/, '');
-  if (/witch|moon|eclipse|oracle|comet|star|nova|meteor|astral/.test(id)) return /comet|meteor|nova/.test(id) ? 'comet' : /eclipse|moon/.test(id) ? 'moon' : 'rune';
-  if (/knight|aegis|rampart|bastion|shield|ward|guard|bulwark|armor/.test(id)) return /thorn|riposte|counter/.test(id) ? 'thorn' : /rampart|bastion/.test(id) ? 'fortress' : 'shield';
-  if (/hammer|heavy|crush|execution|force/.test(id)) return 'hammer';
+  if (/comet|meteor|nova|starfall/.test(id)) return 'comet';
+  if (/eclipse|moon/.test(id)) return 'moon';
+  if (/hammer|heavy|crush|execution|force|sundering/.test(id)) return 'hammer';
+  if (/thorn|riposte|counter/.test(id)) return 'thorn';
+  if (/rampart|bastion|aegis|shield|ward|guard|bulwark|armor|fortress/.test(id)) return /rampart|bastion|fortress/.test(id) ? 'fortress' : 'shield';
   if (/soul|drain|harvest|mend|siphon|phoenix/.test(id)) return 'soul';
-  if (/eye|focus|insight|study|trance|meditat|weakness|hex/.test(id)) return 'eye';
+  if (/eye|focus|insight|study|trance|meditat|weakness|hex|oracle/.test(id)) return 'eye';
   if (/rune|rhythm|sigil|brand/.test(id)) return 'rune';
-  if (/slash|sweep|riposte|duelist|strike|oathfire|warpath/.test(id)) return 'blade';
+  if (/slash|sweep|duelist|strike|oathfire|warpath/.test(id)) return 'blade';
   if (/spark|quick|cyclone|rain|fall/.test(id)) return 'spark';
   if (/flame|fire|inferno|ember|cinder|wildfire|kindle|flare/.test(id)) return 'flame';
-  if (/thorn|counter/.test(id)) return 'thorn';
   if (/crown|oath/.test(id)) return 'crown';
-  return 'rune';
+  return /^knight/.test(id) ? 'shield' : 'rune';
 }
 function paletteFor(id, motif) {
   if (/^card-knight/.test(id)) return PALETTES.knight;
