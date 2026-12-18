@@ -1,9 +1,9 @@
 /* Reward, shop, potion, relic and camp rules without DOM dependencies. */
 export function createRewardSystem({ cards, relics, potions, random = Math.random }) {
-  function rollRewardCards(type) {
+  function rollRewardCards(type, hero) {
     const pools = type === 'boss' ? ['rare', 'rare', 'uncommon'] : type === 'elite' ? ['uncommon', 'rare', 'uncommon'] : ['common', 'uncommon', 'common'];
     return pools.map(rarity => {
-      const ids = Object.keys(cards).filter(id => !cards[id].upgraded && (cards[id].rarity || 'common') === rarity);
+      const ids = Object.keys(cards).filter(id => !cards[id].upgraded && (!cards[id].hero || !hero || cards[id].hero === hero) && (cards[id].rarity || 'common') === rarity);
       return ids[Math.floor(random() * ids.length)];
     }).filter(Boolean);
   }
@@ -45,7 +45,7 @@ export function createRewardSystem({ cards, relics, potions, random = Math.rando
     return { earned, relicDrop, potionDrop: Boolean(potionDrop) };
   }
   function createShopStock(state) {
-    let stock = rollRewardCards('shop').concat(rollRewardCards('shop')).slice(0, 4);
+    let stock = rollRewardCards('shop', state.hero).concat(rollRewardCards('shop', state.hero)).slice(0, 4);
     if (stock.length < 4) stock = stock.concat(['meteor', 'riposte', 'ward', 'ashnova'].slice(0, 4 - stock.length));
     state.shopStock = stock.map((id, i) => ({
       id,
