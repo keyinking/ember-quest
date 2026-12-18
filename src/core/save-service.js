@@ -41,6 +41,8 @@ export function createSaveService({
         (!Array.isArray(state.relics) || !state.relics.every(id => typeof id === 'string'))) return false;
     if (state.potions !== undefined &&
         (!Array.isArray(state.potions) || !state.potions.every(id => typeof id === 'string'))) return false;
+    if (state.ascensionLevel !== undefined && (!Number.isSafeInteger(state.ascensionLevel) || state.ascensionLevel < 0)) return false;
+    if (state.startingHandSize !== undefined && (!Number.isInteger(state.startingHandSize) || state.startingHandSize < 1 || state.startingHandSize > 5)) return false;
     if (!isValidCombat(state.combat)) return false;
     if (state.activeNodeId !== undefined && state.activeNodeId !== null &&
         typeof state.activeNodeId !== 'string') return false;
@@ -116,6 +118,8 @@ export function createSaveService({
       if (!payload) return false;
 
       const state = payload.game;
+      state.ascensionLevel = Number.isSafeInteger(state.ascensionLevel) && state.ascensionLevel >= 0 ? state.ascensionLevel : 0;
+      state.startingHandSize = Number.isInteger(state.startingHandSize) && state.startingHandSize >= 1 && state.startingHandSize <= 5 ? state.startingHandSize : 5;
       state.relics = Array.isArray(state.relics) ? state.relics : [];
       state.potions = Array.isArray(state.potions) ? state.potions : [];
       if (state.routeVersion !== 7 || !isValidRoute(state.route)) {

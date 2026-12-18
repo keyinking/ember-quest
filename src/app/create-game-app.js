@@ -1,5 +1,6 @@
 import { CARD, BASE_CARD_DATA, HEROES, ENEMIES } from '../data/game-data.js';
 import { createSaveService } from '../core/save-service.js';
+import { createAscensionSystem, TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTrophy } from '../systems/ascension-system.js';
 import { buildRoute, canSelectNode, completeNode } from '../systems/route-system.js';
 import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from '../systems/combat-rules.js';
 import { createRewardSystem } from '../systems/reward-system.js';
@@ -36,10 +37,11 @@ function enemyArt(kind){
  return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
 }
 let s=null,enemy=null,selectedHero='knight',activeNode=null;
+const ascensionSystem = createAscensionSystem({ heroes: HEROES, storage: window.localStorage });
 const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜利获得金币与卡牌。'},elite:{icon:'✧',name:'精英战斗',desc:'高风险战斗，奖励更丰厚。'},rest:{icon:'♨',name:'营火',desc:'恢复生命或锻造卡牌。'},event:{icon:'✦',name:'随机事件',desc:'未知事件与抉择。'},shop:{icon:'⌘',name:'流浪商店',desc:'购买卡牌与补给。'},treasure:{icon:'◈',name:'宝箱',desc:'获得金币与珍贵奖励。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};
 const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',hue:'#d5b36c'}];
 
-function fresh(hero){let h=HEROES[hero];return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:h.hp,maxHp:h.hp,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
+function fresh(hero){let h=HEROES[hero],ascensionLevel=ascensionSystem.getProgress(hero).completedRuns,modifiers=ascensionSystem.getRunModifiers(hero,h.hp,ascensionLevel);return {hero:hero,floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:modifiers.maxHp,maxHp:modifiers.maxHp,startingHandSize:modifiers.startingHandSize,ascensionLevel,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
 function refreshTitleMenu(){ui.refreshTitleMenu(hasSave())}
 const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
 function save(){saveService.save()}
@@ -64,6 +66,7 @@ const routeController = createRouteController({
  getActiveNode:()=>activeNode,
  setActiveNode:value=>{activeNode=value},
  routeRules:{canSelectNode,completeNode},
+ ascensionSystem,
  rewardSystem,
  getNodeUI:()=>nodeUI,
  getCombatController:()=>combatController,
@@ -85,6 +88,7 @@ combatController = createCombatController({
  enemies:ENEMIES,
  acts:ACTS,
  relics:RELICS,
+ getAscensionEnemyMultiplier:ascensionSystem.getEnemyMultiplier,
  rewardSystem,
  combatRules:{shuffleCards,drawCards:drawCombatCards,planEnemyIntent:planCombatIntent,calculateCardDamage,applyDamage,resolveEnemyTurn},
  getUI:()=>ui,
@@ -131,11 +135,18 @@ const deckView=()=>ui.deckView();
 ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
  heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
+ getAscensionProgress:ascensionSystem.getProgress,
+ trophyTiers:TROPHY_TIERS,
+ ascensionRules:HERO_ASCENSION_RULES,
+ getHeroTrophy,
  relics:RELICS,potions:POTIONS,enemyArt,heroArt,svgArt,usePotion,playCard,selectRouteNode,buildRoute,canSelectNode
 });
 nodeUI = createNodeUI({
  document, window, getById: id => document.getElementById(id), getState: () => s,
  getSelectedHero: () => selectedHero, setSelectedHero: id => { selectedHero = id; },
+ getAscensionProgress:ascensionSystem.getProgress,
+ getAscensionModifiers:ascensionSystem.getRunModifiers,
+ ascensionRules:HERO_ASCENSION_RULES,
  heroes: HEROES, cards: CARD, heroArt, svgArt, cardMarkup,
  isForgeable: forgeable,
  getUpgradeId: id => ({ strike: 'strikePlus', guard: 'guardPlus', heavy: 'heavyPlus', flame: 'flamePlus' })[id],
@@ -161,6 +172,7 @@ Object.assign(debugApi, {
  rewards: Object.freeze({ createRewardSystem }),
  events: Object.freeze({ createEventPool }),
  save, load, hasSave, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
+ ascension: Object.freeze({ getProgress:ascensionSystem.getProgress, getRunModifiers:ascensionSystem.getRunModifiers, getEnemyMultiplier:ascensionSystem.getEnemyMultiplier }),
  nodeScreens: Object.freeze({ openShop: nodeUI.showShop, openCamp: nodeUI.showCamp, showForgeChoices: nodeUI.showForgeChoices, showRandomEvent: nodeUI.showRandomEvent })
 });
 window.EmberQuestDebug = Object.freeze(debugApi);
@@ -173,6 +185,9 @@ bindGameEvents({
   devSaveCard:saveDevCard,
   devNewCard:resetDevEditor,
   openCardDex:()=>{renderCardDex('all');show('cardDex')},
+  openTrophyRoom:()=>show('trophies'),
+  trophyRoomBack:()=>show('title'),
+  openTrophyRoomVictory:()=>show('trophies'),
   cardDexBack:()=>show('title'),
   newRun:()=>{if(s&&!window.confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()},
   confirmCharacter:start,

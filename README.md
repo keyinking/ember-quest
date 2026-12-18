@@ -61,6 +61,7 @@ Playwright 配置会启动本地静态 HTTP 服务，并在 Chromium 中执行 `
 - `emberQuestSave_v2`：玩家远征存档，继续使用 version 2 数据结构。
 - `emberQuestDevOverrides_v1`：开发者对内置卡牌的覆盖。
 - `emberQuestDevCustom_v1`：开发者自定义卡牌。
+- `emberQuestTrophies_v1`：各英雄独立的长期奖杯、进阶通关次数和无限挑战纪录。
 
 路线版本迁移由存档服务负责。若未来需要升级存档结构，必须增加显式迁移并保留旧存档读取测试。浏览器禁用或限制本地存储时，存档读写操作应安全失败，不应阻止应用模块初始化。
 
@@ -76,6 +77,8 @@ Playwright 覆盖：
 - 战斗、奖励、路线、存档、商店、营火和事件系统的规则级回归。
 
 运行全部测试：`npm test`。
+
+角色奖杯和进阶挑战的规则、数据键、惩罚与无限挑战机制见 [docs/ASCENSION_TROPHY_SYSTEM.md](docs/ASCENSION_TROPHY_SYSTEM.md)。
 
 ## GitHub Actions 与 Pages
 

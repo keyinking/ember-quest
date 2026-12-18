@@ -202,6 +202,47 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 @media(max-width:520px){.card-frame{min-height:238px;padding:8px 7px}.card-art{height:96px;min-height:96px}.card-desc{font-size:11px}.card-title{font-size:12px}.reward-card,.reward-card .card-frame{min-height:255px}.dex-card .card-frame{min-height:260px}.hero-sleeve-preview{padding:8px 5px}}
 
 
+.trophy-room{max-width:1120px;margin:auto}
+.trophy-hero{margin:18px 0;padding:18px;border:1px solid #695264;border-radius:12px;background:linear-gradient(145deg,#2b2130,#17141d)}
+.trophy-hero-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px}
+.trophy-hero-head h3{margin:0;color:var(--gold);font-size:20px}
+.trophy-hero-head p{margin:6px 0 0;color:var(--muted);font-size:12px}
+.trophy-hero-head strong{color:#f4d49b;font-size:20px;white-space:nowrap}
+.trophy-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.trophy-card{min-width:0;min-height:190px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;border:1px solid #554553;border-radius:9px;background:linear-gradient(160deg,#292331,#17141d);gap:5px}
+.trophy-art{height:105px;width:100%;display:grid;place-items:center}
+.trophy-art svg{height:100%;max-width:100%;filter:drop-shadow(0 5px 6px #0008)}
+.trophy-card b{font-size:12px;color:#f0dfc7}
+.trophy-card small{min-height:32px;font-size:10px;line-height:1.5;color:#a99ba9}
+.trophy-status{margin-top:auto;font-size:10px;color:#8f8493}
+.trophy-card.locked{filter:grayscale(1);opacity:.42;background:#1a1720}
+.trophy-card.unlocked{border-color:#a58a69;box-shadow:inset 0 0 18px #d5aa4a12,0 5px 14px #0004}
+.trophy-bronze{--trophy-light:#f0c08c;--trophy-main:#a96b3f;--trophy-dark:#5b3425}
+.trophy-silver{--trophy-light:#fff;--trophy-main:#aeb9c8;--trophy-dark:#596575}
+.trophy-gold{--trophy-light:#fff0a8;--trophy-main:#d6a632;--trophy-dark:#80521c}
+.trophy-jade{--trophy-light:#b7f5cb;--trophy-main:#3f9d70;--trophy-dark:#18513d}
+.trophy-ruby{--trophy-light:#ffb0b6;--trophy-main:#c53e55;--trophy-dark:#6b1c38}
+.trophy-diamond{--trophy-light:#e5fbff;--trophy-main:#75c8e2;--trophy-dark:#4772a8}
+.trophy-rainbow{--trophy-light:#fff;--trophy-main:#e7a9ff;--trophy-dark:#58d6e8}
+.trophy-rainbow.unlocked{border-color:#d7a4f5;box-shadow:0 0 20px #a45de855,inset 0 0 18px #e8b5ff20}
+.trophy-record{padding-top:12px;margin-top:14px;border-top:1px solid #574756;color:#b9aab8;font-size:12px}
+.trophy-record b{color:#f0d59f}
+.victory-trophy{max-width:230px;margin:16px auto}
+.victory-trophy .trophy-card{min-height:155px}
+.victory-trophy .trophy-art{height:88px}
+.victory-trophy p{color:#e5c58f;font-size:13px}
+@media(max-width:760px){.trophy-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.trophy-card{min-height:175px}}
+@media(max-width:420px){.trophy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trophy-hero{padding:12px}.trophy-card{min-height:165px}}
+
+.ascension-preview{margin:10px auto 8px;padding:9px 12px;max-width:360px;border:1px solid #705a68;border-radius:8px;background:#18141e;text-align:left}
+.ascension-preview b{display:block;color:#e6c28d;font-size:12px}
+.ascension-preview small{display:block;margin-top:4px;color:#b8a9b6;font-size:11px;line-height:1.5}
+
+.trophy-knight.trophy-rainbow{border-color:#d7a35d;background:linear-gradient(150deg,#34231f,#19151d)}
+.trophy-witch.trophy-rainbow{border-color:#9f83df;background:linear-gradient(150deg,#29203c,#17141f)}
+.trophy-knight.trophy-rainbow .trophy-status{color:#e7bb82}
+.trophy-witch.trophy-rainbow .trophy-status{color:#cbb2f6}
+
 /* Card encyclopedia layout: isolate catalogue cards from fixed-size combat hand cards. */
 #cardDex .dex-grid{align-items:stretch;grid-auto-rows:auto;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px}
 #cardDex .dex-card{width:100%;height:auto;min-height:0;min-width:0;flex:0 0 auto;align-self:stretch;overflow:visible}
@@ -220,12 +261,37 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
   #cardDex .dex-card .card-desc{font-size:11px}
 }
 
+/* Card art direction: engraved frames, legible rules text, and distinct combat schools. */
+.card-frame{isolation:isolate;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#51404a 0%,#28232e 42%,#171923 100%);border:2px solid #8d775f;box-shadow:inset 0 0 0 2px #100f17,inset 0 0 22px #0008,0 9px 20px #0009}
+.card-frame:before{content:"";position:absolute;z-index:1;inset:4px;border:1px solid #e7cda044;border-radius:9px;pointer-events:none;background:linear-gradient(135deg,#fff1 0%,transparent 22%,transparent 78%,#fff1 100%)}
+.card-frame:after{content:"";position:absolute;z-index:1;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#e8c58a88,transparent);pointer-events:none}
+.card-frame .card-title{position:relative;z-index:2;margin:5px 5px 2px;padding:6px 24px 7px;border-top:1px solid #d7bd8a55;border-bottom:1px solid #d7bd8a55;background:linear-gradient(90deg,transparent,#d4ae7620 18%,#d4ae7620 82%,transparent);font-size:14px;letter-spacing:.06em;color:#f6dfb6;text-shadow:0 2px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-frame .card-art{position:relative;z-index:0;height:137px;min-height:137px;margin:0 2px;border:1px solid #d5bb8a66;border-radius:7px;background:#171923;box-shadow:inset 0 0 18px #000b,0 3px 8px #0007;overflow:hidden}
+.card-frame .card-art svg{width:100%;height:100%;display:block;filter:saturate(1.12) contrast(1.06)}
+.card-frame .card-desc{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;min-height:43px;padding:6px 8px;border:1px solid #d7bd8a22;border-radius:6px;background:linear-gradient(110deg,#100f17aa,#29212acc,#100f17aa);font-size:12px;line-height:1.55;color:#f0e4d5;text-shadow:0 1px 2px #000}
+.card-frame .card-type{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;padding:6px 8px;border-top:1px solid #d7bd8a55;background:linear-gradient(90deg,#17141d,#29212b,#17141d);font-size:10px;letter-spacing:.08em}
+.card-frame .card-cost{z-index:3;width:34px;height:34px;border:2px solid #e8d6ad;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff8d7 0%,#c5a66a 42%,#77542f 78%,#38291f 100%);color:#201721;font-size:17px;text-shadow:0 1px #fff8;box-shadow:0 2px 9px #000b,0 0 0 2px #1a151b}
+.card-frame.card-attack .card-type{border-color:#b9674d77}
+.card-frame.card-skill .card-type{border-color:#6b9b9b77}
+.card-frame.card-spell .card-type{border-color:#9876bd77}
+.card-frame.rarity-common{border-color:#8f7862}
+.card-frame.rarity-common:after{background:linear-gradient(90deg,transparent,#c8a77b88,transparent)}
+.card-frame.rarity-uncommon{border-color:#6ca7b9;background:radial-gradient(ellipse at 50% 0%,#2e5260 0%,#202c38 46%,#171923 100%);box-shadow:inset 0 0 0 2px #101a1d,inset 0 0 24px #0b252b99,0 0 14px #63c8a533}
+.card-frame.rarity-uncommon:before{border-color:#a5e4e455}
+.card-frame.rarity-uncommon:after{background:linear-gradient(90deg,transparent,#9ee5e8,transparent)}
+.card-frame.rarity-rare{border-color:#d5ae63;background:radial-gradient(ellipse at 50% 0%,#5b452c 0%,#30272a 48%,#171923 100%);box-shadow:inset 0 0 0 2px #1b1510,inset 0 0 24px #3c260d99,0 0 17px #d8a84a33}
+.card-frame.rarity-rare:before{border-color:#ffe3a777}
+.card-frame.rarity-rare:after{height:4px;background:linear-gradient(90deg,transparent,#ffe4a8,transparent)}
+.card-frame.rarity-rare .card-title{color:#ffe5b3}
+.card-frame.rarity-uncommon .card-title{color:#d9f1ed}
+@media(max-width:520px){.card-frame .card-title{font-size:12px;padding:5px 22px}.card-frame .card-art{height:104px;min-height:104px}.card-frame .card-desc{font-size:11px;min-height:40px}}
 </style></head><body><div id="app">
 <header class="top" id="gameTop"><div class="brand">EMBER QUEST <small style="font-size:11px;color:#b6a4b0;letter-spacing:1px">余烬远征</small></div><div class="stats"><div class="stat">层数 <b id="floorTop">1</b></div><div class="stat">金币 <b id="goldTop">0</b></div><div class="stat">生命 <b id="hpTop">60/60</b></div></div><div><button id="saveBtn">保存</button> <button id="loadBtn">读取</button></div></header>
 <main>
-<section id="title" class="screen active title-screen"><div class="hero"><div class="title-copy"><div class="eyebrow">A ROGUELIKE CARD ADVENTURE</div><h1>余烬远征</h1><div class="title-rule"></div><p class="subtitle">在灰烬之中，寻找最后的火种。</p><p class="muted">单人 · 奇幻 · 卡牌冒险</p></div><div class="menu-side"><p class="menu-caption">MAIN MENU</p><div class="actions"><button id="newRun">开始游戏</button><button id="continueRun">继续游戏</button><button id="openCardDex" class="menu-secondary">卡牌图鉴</button><button id="openDeveloper" class="menu-secondary">开发者模式</button></div><p id="saveHint" class="muted"></p></div></div></section>
+<section id="title" class="screen active title-screen"><div class="hero"><div class="title-copy"><div class="eyebrow">A ROGUELIKE CARD ADVENTURE</div><h1>余烬远征</h1><div class="title-rule"></div><p class="subtitle">在灰烬之中，寻找最后的火种。</p><p class="muted">单人 · 奇幻 · 卡牌冒险</p></div><div class="menu-side"><p class="menu-caption">MAIN MENU</p><div class="actions"><button id="newRun">开始游戏</button><button id="continueRun">继续游戏</button><button id="openCardDex" class="menu-secondary">卡牌图鉴</button><button id="openTrophyRoom" class="menu-secondary">奖杯陈列室</button><button id="openDeveloper" class="menu-secondary">开发者模式</button></div><p id="saveHint" class="muted"></p></div></div></section>
 <section id="cardDex" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">卡牌图鉴</h2><p class="muted">浏览卡牌、稀有度与构筑方向，不影响当前远征。</p></div><button id="cardDexBack">返回主菜单</button></div><div class="dex-intro grid"><div class="panel"><b class="gold">力量与进攻</b><p class="muted">高伤害、重击与反击，快速压制敌人。</p></div><div class="panel"><b class="gold">防御与反击</b><p class="muted">格挡、护盾与攻防一体，寻找反击窗口。</p></div><div class="panel"><b class="gold">法术与余烬</b><p class="muted">直接伤害、爆发与特殊效果。</p></div><div class="panel"><b class="gold">续航与过牌</b><p class="muted">治疗、抽牌与资源循环，维持战斗节奏。</p></div></div><div class="dex-toolbar"><span id="dexCount" class="muted"></span><div class="dex-filters"><button data-dex-filter="all" class="active">全部</button><button data-dex-filter="common">普通</button><button data-dex-filter="uncommon">罕见</button><button data-dex-filter="rare">稀有</button></div></div><div id="dexCards" class="dex-grid"></div></div></section>
 <section id="developer" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">开发者模式</h2><p class="muted">创建卡牌、修改数值与稀有度。改动保存在当前浏览器。</p></div><button id="developerBack">返回主菜单</button></div><div class="dev-layout"><div class="panel dev-editor"><h3 class="gold">卡牌编辑器</h3><input id="devCardId" placeholder="卡牌 ID（新增时可留空）"><input id="devCardName" placeholder="卡牌名称"><textarea id="devCardDesc" rows="2" placeholder="卡牌描述"></textarea><div class="dev-fields"><label>能量<input id="devCost" type="number" min="0" max="5" value="1"></label><label>类型<select id="devType"><option>攻击</option><option>技能</option><option>能力</option><option>法术</option></select></label><label>稀有度<select id="devRarity"><option value="common">普通（白色）</option><option value="uncommon">罕见（蓝色）</option><option value="rare">稀有（金色）</option></select></label><label>伤害<input id="devDamage" type="number" min="0" max="999" value="0"></label><label>格挡<input id="devBlock" type="number" min="0" max="999" value="0"></label><label>抽牌<input id="devDraw" type="number" min="0" max="10" value="0"></label><label>治疗<input id="devHeal" type="number" min="0" max="999" value="0"></label><label>卡面<select id="devArt"><option>sword</option><option>hammer</option><option>shield</option><option>eye</option><option>fireball</option><option>soul</option><option>slash</option><option>rune</option><option>spark</option></select></label></div><div class="actions"><button id="devSaveCard">保存卡牌</button><button id="devNewCard" class="menu-secondary">新建卡牌</button></div><p id="devStatus" class="muted"></p></div><div class="dev-library"><h3 class="gold">卡牌库 <span id="devCardCount" class="muted"></span></h3><input id="devSearch" placeholder="搜索卡牌名称或 ID"><div id="devCardList" class="dev-card-list"></div></div></div></div></section>
+<section id="trophies" class="screen"><div class="panel trophy-room"><div class="battle-head"><div><h2 class="section-title">远征奖杯陈列室</h2><p class="muted">每位远征者独立收集七座奖杯。完成终极试炼后，无限挑战仍将继续。</p></div><button id="trophyRoomBack">返回主菜单</button></div><div id="trophyGallery"></div></div></section>
 <section id="characters" class="screen"><div class="panel"><h2 class="section-title">选择你的远征者</h2><p class="muted">两条道路，两种战斗哲学。角色决定初始生命、专属牌组与战斗节奏。</p><div class="grid" id="characterChoices"></div><div class="actions"><button id="confirmCharacter" disabled>以此角色开始远征</button></div></div></section>
 <section id="map" class="screen"><div class="panel route-panel">
 <div class="route-head"><div><h2 class="section-title" id="routeTitle">灰烬之径 · 第一幕</h2><div class="muted" id="routeSubtitle">被遗忘的王国</div><div class="muted" id="characterLabel"></div></div><div class="route-progress"><b id="routeProgress">准备启程</b><span id="bossDistance">Boss：还需 20 层</span><span id="eliteDistance">精英：第 6 层</span></div></div>
@@ -242,6 +308,6 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 <section id="camp" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">营火休整</h2><p class="muted">选择恢复生命，或从牌组中选择一张牌进行锻造。</p></div><button id="campBack">返回地图</button></div><div class="grid"><div class="panel choice"><h3 class="gold">休息</h3><p>恢复最大生命值的 30%。</p><button id="campRest">休息</button></div><div class="panel choice"><h3 class="gold">锻造</h3><p>选择一张可升级的卡牌，提升它的效果。</p><button id="campForge">选择卡牌锻造</button></div></div><div id="forgeChoices" class="grid" style="margin-top:18px"></div></div></section>
 <section id="shop" class="screen"><div class="panel"><div class="battle-head"><div><h2 class="section-title">流浪商店</h2><p class="muted">先挑选商品，再确认购买。金币只会在确认后扣除。</p><b class="gold" id="shopGold">金币：0</b></div><button id="shopBack">离开商店</button></div><h3 class="gold">卡牌货架</h3><div id="shopCards" class="grid"></div><div class="actions"><button id="shopBuySelected" disabled>选择一张卡牌后购买</button></div><h3 class="gold" style="margin-top:22px">补给与服务</h3><div id="shopServices" class="grid"></div></div></section>
 <section id="deck" class="screen"><div class="panel"><div class="battle-head"><h2 class="section-title">远征牌组</h2><button id="backMap">返回地图</button></div><div id="deckList" class="grid"></div></div></section>
-<section id="dead" class="screen"><div class="hero"><div style="font-size:60px">🕯️</div><h1 style="font-size:42px">远征终结</h1><p>火焰熄灭了，但传说仍会继续。</p><p id="deathStats"></p><div class="actions"><button id="restart">重新开始</button><button id="toTitle">返回主菜单</button></div></div></section>
+<section id="dead" class="screen"><div class="hero"><div style="font-size:60px">🕯️</div><h1 style="font-size:42px">远征终结</h1><p>火焰熄灭了，但传说仍会继续。</p><p id="deathStats"></p><div id="victoryTrophy"></div><div class="actions"><button id="restart">重新开始</button><button id="openTrophyRoomVictory" class="menu-secondary">查看奖杯</button><button id="toTitle">返回主菜单</button></div></div></section>
 </main><div class="footer"><span>EMBER QUEST · Build 3.0</span><span>存档仅保存在当前浏览器中</span></div></div>
 <script type="module" src="./src/main.js"></script></body></html>

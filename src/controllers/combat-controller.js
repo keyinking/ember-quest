@@ -19,7 +19,8 @@ export function createCombatController({
   document: documentRef,
   showScreen,
   save,
-  finishRouteNode
+  finishRouteNode,
+  getAscensionEnemyMultiplier = () => 1
 }) {
   const $ = getById;
   const document = documentRef;
@@ -59,13 +60,15 @@ export function createCombatController({
   function chooseEnemy() {
     const activeNode = getActiveNode();
     const floor = activeNode?.floor || 1;
-    const act = acts[Math.min(3, Math.floor((floor - 1) / 15))];
-    const scale = 1 + Math.floor((floor - 1) / 15) * 0.34;
+    const actIndex = Math.min(3, Math.floor((floor - 1) / 15));
+    const act = acts[actIndex];
+    const scale = 1 + actIndex * 0.15;
+    const ascensionScale = getAscensionEnemyMultiplier(state()?.ascensionLevel || 0);
     let enemy = activeNode?.type === 'boss'
       ? {
           name: act.boss,
-          hp: 150 + Math.floor(((floor - 1) / 15) * 48),
-          damage: 16 + Math.floor(((floor - 1) / 15) * 4),
+          hp: Math.round((150 + actIndex * 20) * ascensionScale),
+          damage: Math.round((12 + actIndex * 2) * ascensionScale),
           kind: act.bossKind
         }
       : enemies[Math.floor(Math.random() * enemies.length)];
@@ -73,16 +76,16 @@ export function createCombatController({
     if (activeNode?.type !== 'boss') {
       enemy = {
         ...enemy,
-        hp: Math.round(enemy.hp * scale),
-        damage: Math.round(enemy.damage * scale)
+        hp: Math.round(enemy.hp * scale * ascensionScale),
+        damage: Math.round(enemy.damage * scale * ascensionScale)
       };
     }
     if (activeNode?.type === 'elite') {
       enemy = {
         ...enemy,
         name: '精英 · ' + enemy.name,
-        hp: Math.round(enemy.hp * 1.8),
-        damage: Math.round(enemy.damage * 1.45)
+        hp: Math.round(enemy.hp * 1.6),
+        damage: Math.round(enemy.damage * 1.3)
       };
     }
 
@@ -203,7 +206,7 @@ export function createCombatController({
       counter: 0
     };
     resetLog();
-    drawCards(5);
+    drawCards(current.startingHandSize || 5);
     if (current.relics.includes('ashPendant')) drawCards(1);
     showScreen('battle');
     renderBattle();
