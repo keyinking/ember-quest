@@ -1,6 +1,14 @@
 name: Combat Balance Telemetry
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/e2e/balance-telemetry.spec.cjs'
+      - 'tests/helpers/player-journey.cjs'
+      - 'playwright.config.cjs'
+      - 'package.json'
+      - '.github/workflows/balance-audit.yml'
   pull_request:
     branches: [main]
     paths:
