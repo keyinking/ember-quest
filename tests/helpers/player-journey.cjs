@@ -41,14 +41,20 @@ async function chooseBestPlayableCard(page) {
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
     const flurry = intent.match(/共\s*(\d+)\s*点/);
     const bossStrike = intent.match(/(?:重击|焚击|裁决|抽击|根缚)\s*(\d+)\s*点/);
-    const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
+    const floor = Number(document.querySelector('#floorTop')?.textContent || 0);
+    const chargeEstimate = intent.match(/预计\s*(\d+)\s*点/);
+    const bossChargeBonus = intent.match(/下次攻击\s*\+(\d+)/);
+    const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
+    const bossBaseDamage = 12 + Math.floor((floor - 1) / 15) * 2;
+    const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
+    const 1666 = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
       energy: Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0),
-      floor: Number(document.querySelector('#floorTop')?.textContent || 0),
-      incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
+      floor,
+      incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0, chargedIncoming) - (playerBlock ? Number(playerBlock[1]) : 0))
     };
   });
 
@@ -147,13 +153,19 @@ async function useVisiblePotions(page) {
       const attack = intent.match(/攻击\s*(\d+)\s*点/);
       const flurry = intent.match(/共\s*(\d+)\s*点/);
     const bossStrike = intent.match(/(?:重击|焚击|裁决|抽击|根缚)\s*(\d+)\s*点/);
-      const block = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
+    const floor = Number(document.querySelector('#floorTop')?.textContent || 0);
+    const chargeEstimate = intent.match(/预计\s*(\d+)\s*点/);
+    const bossChargeBonus = intent.match(/下次攻击\s*\+(\d+)/);
+    const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
+    const bossBaseDamage = 12 + Math.floor((floor - 1) / 15) * 2;
+    const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
+      const 5833 = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
       return {
         hp: hp ? Number(hp[1]) : 0,
         maxHp: hp ? Number(hp[2]) : 0,
         enemyHp: enemy ? Number(enemy[1]) : 0,
-        incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0) - (block ? Number(block[1]) : 0)),
-        floor: Number(document.querySelector('#floorTop')?.textContent || 0),
+        incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0, chargedIncoming) - (block ? Number(block[1]) : 0)),
+        floor,
         potions: [...document.querySelectorAll('#potionInventory .potion-chip')].map(button => ({
           text: button.textContent || '',
           title: button.title || ''
