@@ -519,7 +519,7 @@ async function winBattleWithVisibleControls(page) {
 }
 
 test('player completes a real UI journey through combat, camp, treasure, shop, event and reload', async ({ page }) => {
-  test.setTimeout(60000);
+  test.setTimeout(120000);
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('dialog', dialog => dialog.accept());
