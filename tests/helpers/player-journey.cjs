@@ -40,6 +40,7 @@ async function chooseBestPlayableCard(page) {
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
     const flurry = intent.match(/共\s*(\d+)\s*点/);
+    const bossStrike = intent.match(/(?:重击|焚击|裁决|抽击|根缚)\s*(\d+)\s*点/);
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
@@ -47,7 +48,7 @@ async function chooseBestPlayableCard(page) {
       enemyHp: enemy ? Number(enemy[1]) : 0,
       energy: Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0),
       floor: Number(document.querySelector('#floorTop')?.textContent || 0),
-      incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
+      incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
     };
   });
 
@@ -145,12 +146,13 @@ async function useVisiblePotions(page) {
       const intent = document.querySelector('#intent')?.textContent || '';
       const attack = intent.match(/攻击\s*(\d+)\s*点/);
       const flurry = intent.match(/共\s*(\d+)\s*点/);
+    const bossStrike = intent.match(/(?:重击|焚击|裁决|抽击|根缚)\s*(\d+)\s*点/);
       const block = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
       return {
         hp: hp ? Number(hp[1]) : 0,
         maxHp: hp ? Number(hp[2]) : 0,
         enemyHp: enemy ? Number(enemy[1]) : 0,
-        incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0) - (block ? Number(block[1]) : 0)),
+        incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0) - (block ? Number(block[1]) : 0)),
         floor: Number(document.querySelector('#floorTop')?.textContent || 0),
         potions: [...document.querySelectorAll('#potionInventory .potion-chip')].map(button => ({
           text: button.textContent || '',
