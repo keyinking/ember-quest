@@ -93,7 +93,7 @@ import { TROPHY_TIERS, HERO_ASCENSION_RULES } from '../systems/ascension-system.
         const rule = HERO_ASCENSION_RULES[heroId];
         return '<section class="trophy-hero"><div class="trophy-hero-head"><div><h3>' + hero.name + ' · ' + (rule?.title || '进阶试炼') + '</h3><p>' + (rule?.description || '完成四幕远征，收集角色专属奖杯。') + '</p></div><strong>' + progress.unlockedTrophies + ' / 7</strong></div>' +
           '<div class="trophy-grid">' + TROPHY_TIERS.map((trophy, index) => trophyMarkup(trophy, index < progress.unlockedTrophies)).join('') + '</div>' +
-          '<div class="trophy-record">累计通关 <b>' + progress.completedRuns + '</b> 次 · 无限挑战最高纪录 <b>第 ' + progress.bestInfiniteLevel + ' 阶</b></div></section>';
+          '<div class="trophy-record">累计通关 <b>' + progress.completedRuns + '</b> 次 · 无限挑战最高纪录 <b>' + (progress.bestInfiniteLevel ? '第 ' + progress.bestInfiniteLevel + ' 阶' : '尚未开始') + '</b></div></section>';
       }).join('');
     }
 
