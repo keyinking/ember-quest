@@ -61,7 +61,7 @@ export function createCombatController({
     const floor = activeNode?.floor || 1;
     const actIndex = Math.min(3, Math.floor((floor - 1) / 15));
     const act = acts[actIndex];
-    const scale = 1 + actIndex * 0.34;
+    const scale = 1 + actIndex * 0.34;\n    const ascensionScale = getAscensionEnemyMultiplier(state()?.ascensionLevel || 0);
     let enemy = activeNode?.type === 'boss'
       ? {
           name: act.boss,
@@ -204,7 +204,7 @@ export function createCombatController({
       counter: 0
     };
     resetLog();
-    drawCards(5);
+    drawCards(current.startingHandSize || 5);
     if (current.relics.includes('ashPendant')) drawCards(1);
     showScreen('battle');
     renderBattle();
