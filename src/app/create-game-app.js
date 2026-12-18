@@ -88,6 +88,7 @@ combatController = createCombatController({
  enemies:ENEMIES,
  acts:ACTS,
  relics:RELICS,
+ getAscensionEnemyMultiplier:ascensionSystem.getEnemyMultiplier,
  rewardSystem,
  combatRules:{shuffleCards,drawCards:drawCombatCards,planEnemyIntent:planCombatIntent,calculateCardDamage,applyDamage,resolveEnemyTurn},
  getUI:()=>ui,
