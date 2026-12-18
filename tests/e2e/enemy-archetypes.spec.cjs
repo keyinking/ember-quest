@@ -174,3 +174,56 @@ test('four act bosses have distinct telegraphed mechanics and counterplay', asyn
   expect(result.regent).toEqual({ block: 18, counter: 8, intent: 'defend' });
   expect(result.titanBonus).toBe(15);
 });
+
+
+test('bosses transition at half health and use a distinct second-phase pattern', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.combatRules));
+  const result = await page.evaluate(() => {
+    const rules = window.EmberQuestDebug.combatRules;
+    const mechanics = ['ash_king', 'moon_tree', 'underworld_regent', 'star_titan'];
+    return mechanics.map(bossMechanic => {
+      const boss = {
+        name: bossMechanic, behavior: 'boss', bossMechanic, bossTurn: 0, bossPhase: 1,
+        baseDamage: 10, damage: 10, hp: 100, maxHp: 100, block: 0,
+        burn: 0, vulnerable: 0, nextAttackBonus: 0
+      };
+      const transition = rules.applyDamage(boss, 50);
+      const pattern = [
+        rules.planEnemyIntent(boss),
+        rules.planEnemyIntent(boss),
+        rules.planEnemyIntent(boss),
+        rules.planEnemyIntent(boss)
+      ];
+      return {
+        phase: boss.bossPhase,
+        phaseChanged: transition.phaseChanged,
+        baseDamage: boss.baseDamage,
+        pattern
+      };
+    });
+  });
+  expect(result).toEqual([
+    { phase: 2, phaseChanged: true, baseDamage: 12, pattern: ['charge', 'attack', 'attack', 'hex'] },
+    { phase: 2, phaseChanged: true, baseDamage: 12, pattern: ['attack', 'entangle', 'attack', 'defend'] },
+    { phase: 2, phaseChanged: true, baseDamage: 12, pattern: ['attack', 'defend', 'attack', 'charge'] },
+    { phase: 2, phaseChanged: true, baseDamage: 12, pattern: ['charge', 'attack', 'attack', 'charge'] }
+  ]);
+});
+
+test('boss phase is visible in the battle title and intent telegraph', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await page.evaluate(() => {
+    const enemy = window.EmberQuestDebug.enemy;
+    enemy.behavior = 'boss';
+    enemy.bossMechanic = 'ash_king';
+    enemy.bossPhase = 2;
+    enemy.intentType = 'charge';
+    window.EmberQuestDebug.renderBattle();
+  });
+  await expect(page.locator('#enemyTitle')).toContainText('第二阶段');
+  await expect(page.locator('#intent')).toContainText('第二阶段');
+});
