@@ -67,3 +67,34 @@ test('ascension rules apply distinct hero penalties and award seven trophies bef
   expect(result.multiplierAtFirstEndless).toBeCloseTo(1.05);
   expect(result.multiplierAtSecondEndless).toBeCloseTo(1.1);
 });
+
+test('repeated enemy charge cannot stack beyond ten bonus damage', async ({ page }) => {
+  await page.goto('/');
+  const bonus = await page.evaluate(() => {
+    const enemy = {
+      hp: 100,
+      block: 0,
+      vulnerable: 0,
+      burn: 0,
+      intentType: 'charge',
+      damage: 20,
+      nextAttackBonus: 0
+    };
+    const combat = { block: 0, counter: 0 };
+    for (let index = 0; index < 5; index += 1) {
+      window.EmberQuestDebug.combatRules.resolveEnemyTurn({ enemy, combat, playerHp: 50 });
+    }
+    return enemy.nextAttackBonus;
+  });
+  expect(bonus).toBe(10);
+});
+
+test('hero selection explains the next run penalty before starting an expedition', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await expect(page.locator('#characterChoices .ascension-preview')).toHaveCount(2);
+  await expect(page.locator('#characterChoices')).toContainText('血誓试炼');
+  await expect(page.locator('#characterChoices')).toContainText('秘仪试炼');
+  await expect(page.locator('#characterChoices')).toContainText('每次进阶降低 10 点最大生命');
+  await expect(page.locator('#characterChoices')).toContainText('每次进阶少抽 1 张初始手牌');
+});
