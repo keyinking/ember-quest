@@ -141,6 +141,8 @@ ui=createGameUI({
 nodeUI = createNodeUI({
  document, window, getById: id => document.getElementById(id), getState: () => s,
  getSelectedHero: () => selectedHero, setSelectedHero: id => { selectedHero = id; },
+ getAscensionProgress:ascensionSystem.getProgress,
+ getAscensionModifiers:ascensionSystem.getRunModifiers,
  heroes: HEROES, cards: CARD, heroArt, svgArt, cardMarkup,
  isForgeable: forgeable,
  getUpgradeId: id => ({ strike: 'strikePlus', guard: 'guardPlus', heavy: 'heavyPlus', flame: 'flamePlus' })[id],
