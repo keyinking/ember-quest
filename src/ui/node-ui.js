@@ -1,4 +1,5 @@
 /* UI controller for route-node screens. Domain mutations are injected as callbacks. */
+import { HERO_ASCENSION_RULES } from '../systems/ascension-system.js';
 function createNodeUI({
   document: documentRef,
   window: windowRef,
@@ -6,6 +7,8 @@ function createNodeUI({
   getState,
   getSelectedHero,
   setSelectedHero,
+  getAscensionProgress = () => ({ completedRuns: 0, unlockedTrophies: 0 }),
+  getAscensionModifiers = (hero, hp) => ({ maxHp: hp, startingHandSize: 5 }),
   heroes,
   cards,
   heroArt,
@@ -32,6 +35,12 @@ function createNodeUI({
     $('characterChoices').innerHTML = '';
     Object.keys(heroes).forEach(id => {
       const hero = heroes[id];
+      const progress = getAscensionProgress(id);
+      const modifiers = getAscensionModifiers(id, hero.hp, progress.completedRuns);
+      const rule = HERO_ASCENSION_RULES[id];
+      const challengePreview = progress.completedRuns === 0
+        ? '首次通关后生效：' + (rule?.description || '挑战难度提升。')
+        : '本次挑战：' + (id === 'knight' ? '初始生命 ' + modifiers.maxHp : '初始手牌 ' + modifiers.startingHandSize + ' 张');
       const element = document.createElement('div');
       element.className = 'panel choice' + (id === getSelectedHero() ? ' selected' : '');
       element.innerHTML = '<div class="character-art">' + heroArt(id) + '</div><div class="character-name">' + hero.name + '</div><div class="muted">' + hero.title + '</div><div class="hero-sleeve-preview sleeve-' + hero.sleeve.theme + '"><span class="sleeve-crest">' + hero.sleeve.crest + '</span><b>' + hero.sleeve.name + '卡套</b><small>' + hero.sleeve.description + '</small></div><span class="tag">' + hero.role + '</span><p>' + hero.desc + '</p><p class="muted" style="font-size:12px">' + hero.passive + '</p><b class="gold">初始生命 ' + hero.hp + '</b>';
