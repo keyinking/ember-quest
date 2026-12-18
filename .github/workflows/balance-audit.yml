@@ -1,6 +1,14 @@
 name: Combat Balance Telemetry
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/e2e/balance-telemetry.spec.cjs'
+      - 'tests/helpers/player-journey.cjs'
+      - 'playwright.config.cjs'
+      - 'package.json'
+      - '.github/workflows/balance-audit.yml'
   workflow_dispatch:
   schedule:
     - cron: '0 18 * * 0'
@@ -9,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: combat-balance-telemetry
+  group: combat-balance-telemetry-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -29,7 +37,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run static quality gates
         run: npm run quality:check
+      - name: Run one-seed telemetry smoke test
+        if: github.event_name == 'pull_request'
+        run: npm run test:balance:smoke
       - name: Run multi-seed balance telemetry
+        if: github.event_name != 'pull_request'
         run: npm run test:balance
       - name: Upload balance telemetry
         if: always()
