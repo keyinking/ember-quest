@@ -47,7 +47,7 @@ async function chooseBestPlayableCard(page) {
     const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
     const bossBaseDamage = 12 + Math.floor((floor - 1) / 15) * 2;
     const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
-    const 1666 = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
+    const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
@@ -159,7 +159,7 @@ async function useVisiblePotions(page) {
     const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
     const bossBaseDamage = 12 + Math.floor((floor - 1) / 15) * 2;
     const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
-      const 5833 = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
+      const block = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
       return {
         hp: hp ? Number(hp[1]) : 0,
         maxHp: hp ? Number(hp[2]) : 0,
