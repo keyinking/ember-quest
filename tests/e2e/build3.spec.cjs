@@ -524,11 +524,14 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('dialog', dialog => dialog.accept());
 
-  // Keep route generation reproducible while all gameplay actions remain normal UI interactions.
+  // Seed route generation so the first connected path includes every required node type.
+  // Gameplay actions below still use only visible player controls.
   await page.addInitScript(() => {
-    const typeRolls = new Map([[4, 0.05], [10, 0.47], [16, 0.2], [22, 0.5], [28, 0.3]]);
-    let index = 0;
-    Math.random = () => typeRolls.get(index++) ?? 0.2;
+    let state = 2;
+    Math.random = () => {
+      state = (state * 48271) % 2147483647;
+      return state / 2147483647;
+    };
   });
 
   await page.goto('/');
