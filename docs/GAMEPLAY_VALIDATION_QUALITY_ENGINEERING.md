@@ -27,7 +27,7 @@ This phase adds quality gates first, then expands player-visible coverage withou
 - Added a scheduled/manual GitHub Actions workflow for the full four-act suite.
 - No test in these new journeys uses `EmberQuestDebug` to force enemy HP, advance floors, or complete route nodes.
 
-The full four-act workflow must still pass on Actions before this acceptance criterion is considered complete.
+The full four-act workflow must still pass on Actions before this acceptance criterion is considered complete. Run it with `npm run test:full`; the dedicated Actions workflow runs this command on pushes to `quality/gameplay-validation-foundation`, on its daily schedule, and on manual dispatch. A successful run must show both hero journeys reaching the final `远征胜利` screen with no uncaught page errors.
 
 ### QE-3 — Hero, card, and relic coverage
 
