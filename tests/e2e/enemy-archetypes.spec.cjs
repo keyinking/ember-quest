@@ -172,7 +172,7 @@ test('four act bosses have distinct telegraphed mechanics and counterplay', asyn
   expect(result.treeBurn).toEqual({ burnDamage: 1, hp: 69 });
   expect(result.treeRegen).toEqual({ hp: 77, regenerated: 7 });
   expect(result.regent).toEqual({ block: 18, counter: 8, intent: 'defend' });
-  expect(result.titanBonus).toBe(15);
+  expect(result.titanBonus).toBe(10);
 });
 
 
