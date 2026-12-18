@@ -1,5 +1,5 @@
 /* DOM rendering facade. Game state and gameplay actions are injected by the application. */
-import { TROPHY_TIERS, HERO_ASCENSION_RULES } from '../systems/ascension-system.js';
+import { TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTrophy } from '../systems/ascension-system.js';
   function createGameUI({ document: documentRef, window: windowRef, getById, getState, getEnemy, heroes, cards, relics, potions, acts, nodeInfo, dexArchetype, enemyArt, heroArt, svgArt, usePotion, playCard, selectRouteNode, buildRoute, canSelectNode, getAscensionProgress = () => ({ unlockedTrophies: 0, bestInfiniteLevel: 0, completedRuns: 0, infiniteLevel: 0 }) }) {
     const document = documentRef;
     const window = windowRef;
@@ -75,12 +75,17 @@ import { TROPHY_TIERS, HERO_ASCENSION_RULES } from '../systems/ascension-system.
       const gradient = trophy.material === 'rainbow'
         ? '<linearGradient id="cup-' + trophy.id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5364"/><stop offset=".2" stop-color="#ffcf54"/><stop offset=".4" stop-color="#65d58a"/><stop offset=".6" stop-color="#57b8ed"/><stop offset=".8" stop-color="#a47bf2"/><stop offset="1" stop-color="#ff75c8"/></linearGradient>'
         : '<linearGradient id="cup-' + trophy.id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--trophy-light)"/><stop offset=".48" stop-color="var(--trophy-main)"/><stop offset="1" stop-color="var(--trophy-dark)"/></linearGradient>';
+      const emblem = trophy.variant === 'knight'
+        ? '<path d="M60 27 77 35v16c0 13-7 22-17 28-10-6-17-15-17-28V35z" fill="#fff9" stroke="#fff" stroke-width="2"/><path d="M60 38v27M50 51h20" stroke="#8d493e" stroke-width="4" stroke-linecap="round"/>'
+        : trophy.variant === 'witch'
+          ? '<path d="M69 28a25 25 0 1 0 0 50 21 21 0 1 1 0-50z" fill="#fff9" stroke="#fff" stroke-width="2"/><path d="m82 30 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#fff"/>'
+          : '<path d="m60 29 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff8" stroke="#fff" stroke-width="1"/>';
       return '<article class="trophy-card trophy-' + trophy.material + (unlocked ? ' unlocked' : ' locked') + '" aria-label="' + trophy.name + (unlocked ? ' 已获得' : ' 未解锁') + '">' +
         '<div class="trophy-art"><svg viewBox="0 0 120 132" role="img" aria-hidden="true"><defs>' + gradient + '</defs>' +
         '<path class="trophy-handle" d="M28 27H13v17c0 19 12 29 29 29M92 27h15v17c0 19-12 29-29 29" fill="none" stroke="url(#cup-' + trophy.id + ')" stroke-width="10" stroke-linecap="round"/>' +
         '<path d="M28 18h64v28c0 25-14 42-32 42S28 71 28 46z" fill="url(#cup-' + trophy.id + ')" stroke="#fff7" stroke-width="2"/>' +
         '<path d="M53 84h14v19H53zM40 103h40v9H40zM34 114h52v8H34z" fill="url(#cup-' + trophy.id + ')" stroke="#fff5" stroke-width="1"/>' +
-        '<path d="m60 29 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff8" stroke="#fff" stroke-width="1"/></svg></div>' +
+        emblem + '</svg></div>' +
         '<b>' + trophy.name + '</b><small>' + (unlocked ? trophy.description : '完成第 ' + trophy.level + ' 次四幕远征解锁') + '</small>' +
         '<span class="trophy-status">' + (unlocked ? '已收藏' : '尚未获得') + '</span></article>';
     }
@@ -92,7 +97,7 @@ import { TROPHY_TIERS, HERO_ASCENSION_RULES } from '../systems/ascension-system.
         const hero = HEROES[heroId], progress = getAscensionProgress(heroId);
         const rule = HERO_ASCENSION_RULES[heroId];
         return '<section class="trophy-hero"><div class="trophy-hero-head"><div><h3>' + hero.name + ' · ' + (rule?.title || '进阶试炼') + '</h3><p>' + (rule?.description || '完成四幕远征，收集角色专属奖杯。') + '</p></div><strong>' + progress.unlockedTrophies + ' / 7</strong></div>' +
-          '<div class="trophy-grid">' + TROPHY_TIERS.map((trophy, index) => trophyMarkup(trophy, index < progress.unlockedTrophies)).join('') + '</div>' +
+          '<div class="trophy-grid">' + TROPHY_TIERS.map((tier, index) => trophyMarkup(getHeroTrophy(heroId, tier), index < progress.unlockedTrophies)).join('') + '</div>' +
           '<div class="trophy-record">累计通关 <b>' + progress.completedRuns + '</b> 次 · 无限挑战最高纪录 <b>' + (progress.bestInfiniteLevel ? '第 ' + progress.bestInfiniteLevel + ' 阶' : '尚未开始') + '</b></div></section>';
       }).join('');
     }
