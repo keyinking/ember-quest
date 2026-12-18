@@ -140,7 +140,7 @@ function resolveEnemyTurn({ enemy, combat, playerHp }) {
 
   if (enemy.behavior === 'boss') {
     if (enemy.bossMechanic === 'ash_king' && enemy.intentType === 'charge') enemy.nextAttackBonus = Math.min(22, (enemy.nextAttackBonus || 0) + 8);
-    if (enemy.bossMechanic === 'moon_tree' && enemy.burn <= 0 && enemy.hp > 0) {
+    if (enemy.bossMechanic === 'moon_tree' && burnDamage === 0 && enemy.hp > 0) {
       const regeneration = Math.min(7, enemy.maxHp - enemy.hp);
       enemy.hp += regeneration;
       enemy.bossRegenerated = regeneration;
