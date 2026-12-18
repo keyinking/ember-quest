@@ -72,7 +72,8 @@ export function createCombatController({
           kind: act.bossKind,
           behavior: 'boss',
           bossMechanic: act.bossMechanic,
-          bossTurn: 0
+          bossTurn: 0,
+          bossPhase: 1
         }
       : enemies[Math.floor(Math.random() * enemies.length)];
 
@@ -126,6 +127,10 @@ export function createCombatController({
     const enemy = getEnemy();
     const result = applyDamage(enemy, amount);
     if (result.blocked) effect('格挡 ' + result.blocked, 'block', 'enemyFighter');
+    if (result.phaseChanged) {
+      log(enemy.name + ' 进入第二阶段！攻击强化，行动模式改变。');
+      effect('第二阶段', 'buff', 'enemyFighter');
+    }
     if (result.hit) {
       effect('-' + result.hit, 'damage', 'enemyFighter');
       const fighter = $('enemyFighter');
