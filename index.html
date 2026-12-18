@@ -201,6 +201,25 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 .hero-sleeve-banner div{flex:1}
 @media(max-width:520px){.card-frame{min-height:238px;padding:8px 7px}.card-art{height:96px;min-height:96px}.card-desc{font-size:11px}.card-title{font-size:12px}.reward-card,.reward-card .card-frame{min-height:255px}.dex-card .card-frame{min-height:260px}.hero-sleeve-preview{padding:8px 5px}}
 
+
+/* Card encyclopedia layout: isolate catalogue cards from fixed-size combat hand cards. */
+#cardDex .dex-grid{align-items:stretch;grid-auto-rows:auto;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px}
+#cardDex .dex-card{width:100%;height:auto;min-height:0;min-width:0;flex:0 0 auto;align-self:stretch;overflow:visible}
+#cardDex .dex-card .card-frame{width:100%;height:auto;min-height:300px;flex:1 0 auto;gap:8px}
+#cardDex .dex-card .card-title{white-space:normal;overflow-wrap:anywhere;padding-inline:25px}
+#cardDex .dex-card .card-art{height:128px;min-height:128px;flex:0 0 128px}
+#cardDex .dex-card .card-desc{min-height:44px;flex:1 0 auto;overflow-wrap:anywhere}
+#cardDex .dex-card .card-type{width:100%;margin-top:auto}
+#cardDex .dex-archetype{max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:650px){
+  #cardDex .dex-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #cardDex .dex-card{padding:0}
+  #cardDex .dex-card .card-frame{min-height:270px;padding:8px 7px}
+  #cardDex .dex-card .card-art{height:104px;min-height:104px;flex-basis:104px}
+  #cardDex .dex-card .card-title{font-size:12px;padding-inline:22px}
+  #cardDex .dex-card .card-desc{font-size:11px}
+}
+
 </style></head><body><div id="app">
 <header class="top" id="gameTop"><div class="brand">EMBER QUEST <small style="font-size:11px;color:#b6a4b0;letter-spacing:1px">余烬远征</small></div><div class="stats"><div class="stat">层数 <b id="floorTop">1</b></div><div class="stat">金币 <b id="goldTop">0</b></div><div class="stat">生命 <b id="hpTop">60/60</b></div></div><div><button id="saveBtn">保存</button> <button id="loadBtn">读取</button></div></header>
 <main>
