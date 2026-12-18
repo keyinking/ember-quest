@@ -171,7 +171,7 @@ function resolveEnemyTurn({ enemy, combat, playerHp }) {
       combat.energyPenalty = Math.max(combat.energyPenalty || 0, 1);
       enemy.bossSuppressedEnergy = true;
     } else enemy.bossSuppressedEnergy = false;
-    if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'charge') enemy.nextAttackBonus = Math.min(24, (enemy.nextAttackBonus || 0) + 10);
+    if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'charge') enemy.nextAttackBonus = Math.min(20, (enemy.nextAttackBonus || 0) + 5);
     else if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'attack' && (enemy.nextAttackBonus || 0) === 0) enemy.vulnerable = Math.max(enemy.vulnerable || 0, 2);
   }
 
