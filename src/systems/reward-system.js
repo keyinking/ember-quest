@@ -21,7 +21,7 @@ export function createRewardSystem({ cards, relics, potions, random = Math.rando
     return true;
   }
   function addRandomCard(state, kind) {
-    let ids = Object.keys(cards).filter(id => !cards[id].upgraded && (
+    let ids = Object.keys(cards).filter(id => !cards[id].upgraded && (!cards[id].hero || cards[id].hero === state.hero) && (
       (kind === 'attack' && cards[id].type === '攻击') ||
       (kind === 'skill' && cards[id].type === '技能') ||
       (kind === 'spell' && cards[id].type === '法术') ||
