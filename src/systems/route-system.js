@@ -1,44 +1,66 @@
 /* Route generation and progression rules, independent from the DOM. */
 
-const GENERAL_NODE_TYPES = ['combat', 'rest', 'shop', 'event', 'treasure', 'elite'];
-const CHECKPOINT_NODE_TYPES = ['combat', 'rest', 'event', 'elite'];
-const PRE_BOSS_NODE_TYPES = ['combat', 'rest', 'elite'];
+const NODE_TYPE_WEIGHTS = {
+  general: { combat: 0.43, rest: 0.13, shop: 0.12, event: 0.19, treasure: 0.05, elite: 0.08 },
+  checkpoint: { combat: 0.18, rest: 0.34, event: 0.2, elite: 0.28 },
+  preBoss: { combat: 0.22, rest: 0.52, elite: 0.26 }
+};
 
-function rollNodeType(localFloor, random) {
-  const roll = random();
-  if (localFloor === 14) {
-    return roll < 0.52 ? 'rest' : roll < 0.78 ? 'elite' : 'combat';
+function weightedPick(types, weights, random) {
+  const total = types.reduce((sum, type) => sum + weights[type], 0);
+  let roll = random() * total;
+  for (const type of types) {
+    roll -= weights[type];
+    if (roll < 0) return type;
   }
-  if ([5, 10].includes(localFloor)) {
-    return roll < 0.28 ? 'elite' : roll < 0.62 ? 'rest' : roll < 0.82 ? 'event' : 'combat';
-  }
-  return roll < 0.13 ? 'rest'
-    : roll < 0.25 ? 'shop'
-      : roll < 0.44 ? 'event'
-        : roll < 0.49 ? 'treasure'
-          : roll < 0.57 ? 'elite'
-            : 'combat';
+  return types[types.length - 1];
 }
 
-function ensureNodeTypeVariety(types, localFloor, random) {
-  if (new Set(types).size > 1) return types;
-
-  const allowed = localFloor === 14
-    ? PRE_BOSS_NODE_TYPES
+function rollDistinctNodeTypes(localFloor, random) {
+  const weights = localFloor === 14
+    ? NODE_TYPE_WEIGHTS.preBoss
     : [5, 10].includes(localFloor)
-      ? CHECKPOINT_NODE_TYPES
-      : GENERAL_NODE_TYPES;
-  const alternatives = allowed.filter(type => type !== types[0]);
-  const replacement = alternatives[Math.floor(random() * alternatives.length)];
-  const replacementLane = Math.floor(random() * types.length);
-  return types.map((type, index) => index === replacementLane ? replacement : type);
+      ? NODE_TYPE_WEIGHTS.checkpoint
+      : NODE_TYPE_WEIGHTS.general;
+  const remaining = Object.keys(weights);
+  const selected = [];
+
+  while (selected.length < 3) {
+    const type = weightedPick(remaining, weights, random);
+    selected.push(type);
+    remaining.splice(remaining.indexOf(type), 1);
+  }
+
+  return selected;
+}
+
+function connectRouteRows(previousNodes, nextNodes, random) {
+  previousNodes.forEach(source => {
+    const nearest = [...nextNodes].sort((a, b) =>
+      Math.abs(a.lane - source.lane) - Math.abs(b.lane - source.lane) ||
+      a.lane - b.lane
+    );
+    source.links = nearest.slice(0, 2).map(node => node.id);
+    if (nearest.length > 2 && random() < 0.28) source.links.push(nearest[2].id);
+  });
+
+  nextNodes.forEach(target => {
+    if (previousNodes.some(source => source.links.includes(target.id))) return;
+    const nearestSource = [...previousNodes].sort((a, b) =>
+      Math.abs(a.lane - target.lane) - Math.abs(b.lane - target.lane) ||
+      a.lane - b.lane
+    )[0];
+    nearestSource.links.push(target.id);
+  });
 }
 
 export function buildRoute({ random = Math.random } = {}) {
   const route = Array.from({ length: 60 }, (_, i) => ({ floor: i + 1, act: Math.floor(i / 15), nodes: [] }));
+
   for (let act = 0; act < 4; act++) {
     const base = act * 15;
     let lanes = [0, 2, 4];
+
     for (let local = 1; local <= 14; local++) {
       if (local > 1) {
         const next = [];
@@ -52,13 +74,9 @@ export function buildRoute({ random = Math.random } = {}) {
       }
 
       const row = route[base + local - 1];
-      const types = local === 1
+      const types = local === 1 && act === 0
         ? ['combat', 'combat', 'combat']
-        : ensureNodeTypeVariety(
-          lanes.map(() => rollNodeType(local, random)),
-          local,
-          random
-        );
+        : rollDistinctNodeTypes(local, random);
 
       lanes.forEach((lane, index) => row.nodes.push({
         id: (base + local) + '-' + lane,
@@ -71,17 +89,26 @@ export function buildRoute({ random = Math.random } = {}) {
       }));
 
       if (local > 1) {
-        const previous = route[base + local - 2];
-        previous.nodes.forEach((node, i) => {
-          node.links = [row.nodes[i].id];
-          if (i < row.nodes.length - 1 && random() < 0.55) node.links.push(row.nodes[i + 1].id);
-        });
+        connectRouteRows(route[base + local - 2].nodes, row.nodes, random);
       }
     }
-    route[base + 14].nodes = [{ id: (base + 15) + '-2', floor: base + 15, act, lane: 2, type: 'boss', done: false, links: [] }];
-    route[base + 13].nodes.forEach(node => { node.links = [route[base + 14].nodes[0].id]; });
+
+    route[base + 14].nodes = [{
+      id: (base + 15) + '-2',
+      floor: base + 15,
+      act,
+      lane: 2,
+      type: 'boss',
+      done: false,
+      links: []
+    }];
+    connectRouteRows(route[base + 13].nodes, route[base + 14].nodes, random);
   }
-  for (let act = 0; act < 3; act++) route[(act + 1) * 15 - 1].nodes[0].links = route[(act + 1) * 15].nodes.map(node => node.id);
+
+  for (let act = 0; act < 3; act++) {
+    connectRouteRows(route[(act + 1) * 15 - 1].nodes, route[(act + 1) * 15].nodes, random);
+  }
+
   return route;
 }
 
