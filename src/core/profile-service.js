@@ -34,6 +34,24 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
     try { return storage.getItem(saveKey(id)) !== null; } catch { return false; }
   }
 
+  function isValidRoute(route) {
+    if (!Array.isArray(route) || route.length !== 60) return false;
+    const idsByFloor = route.map((row, index) => {
+      if (!row || row.floor !== index + 1 || !Array.isArray(row.nodes) || row.nodes.length === 0) return null;
+      const ids = row.nodes.map(node => {
+        if (!node || typeof node.id !== 'string' || node.floor !== row.floor ||
+            typeof node.type !== 'string' || !Array.isArray(node.links) ||
+            !node.links.every(id => typeof id === 'string')) return null;
+        return node.id;
+      });
+      return ids.some(id => id === null) || new Set(ids).size !== ids.length ? null : ids;
+    });
+    if (idsByFloor.some(ids => ids === null)) return false;
+    return route.every((row, index) => row.nodes.every(node =>
+      node.links.every(id => index < route.length - 1 && idsByFloor[index + 1].includes(id))
+    ));
+  }
+
   function isUsableSave(profile, payload) {
     const game = payload?.game;
     if (!profile || !payload || payload.version !== 2 || !game || typeof game !== 'object' || Array.isArray(game)) return false;
@@ -59,7 +77,14 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
           !enemy || typeof enemy.name !== 'string' || !enemy.name ||
           !Number.isFinite(enemy.hp) || enemy.hp < 0 ||
           !Number.isFinite(enemy.maxHp) || enemy.maxHp <= 0 ||
-          enemy.hp > enemy.maxHp) return false;
+          enemy.hp > enemy.maxHp ||
+          !['attack', 'defend', 'charge', 'flurry', 'entangle', 'hex'].includes(enemy.intentType)) return false;
+      if (game.routeVersion === 7 && isValidRoute(game.route)) {
+        const activeNode = game.activeNodeId
+          ? game.route.flatMap(row => row.nodes).find(node => node.id === game.activeNodeId)
+          : null;
+        if (!activeNode || activeNode.floor !== game.routeStep + 1) return false;
+      }
     }
     return true;
   }
@@ -184,7 +209,7 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
         else storage.setItem(activeKey, previousActive);
         return null;
       }
-      storage.removeItem(legacySaveKey);
+      try { storage.removeItem(legacySaveKey); } catch { /* the migrated profile is already durable */ }
       return profile;
     } catch { return null; }
   }
