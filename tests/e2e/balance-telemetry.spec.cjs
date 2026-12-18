@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs/promises');
 const { test, expect } = require('@playwright/test');
 const { completeVisibleAct, startPlayerRun } = require('../helpers/player-journey.cjs');
 
@@ -91,8 +92,11 @@ test.describe('Multi-seed combat balance telemetry @balance-run', () => {
         const summary = summarizeRun(telemetry);
         const report = { ...summary, telemetry };
         console.log('[balance-audit] ' + JSON.stringify(summary));
+        const reportPath = testInfo.outputPath('balance-telemetry.json');
+        await fs.mkdir(testInfo.outputPath(), { recursive: true });
+        await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
         await testInfo.attach('balance-' + run.hero + '-' + run.seed + '.json', {
-          body: Buffer.from(JSON.stringify(report, null, 2)),
+          path: reportPath,
           contentType: 'application/json'
         });
       }
