@@ -46,9 +46,11 @@ function renderProfiles(){
  const profiles=profileService.list(); host.innerHTML='';
  if(!profiles.length){host.innerHTML='<p class="muted">暂无角色档案。创建角色后，冒险进度将保存在独立档案中。</p>';return;}
  profiles.forEach(profile=>{
-  const hasRun=profileService.hasSave(profile.id),hero=HEROES[profile.hero];
+  const hasRun=profileService.hasSave(profile.id),hasStored=profileService.hasStoredSave(profile.id),hero=HEROES[profile.hero];
+  const saveStatus=hasRun?'已有远征存档':hasStored?'存档异常，原数据已保留':'尚未开始远征';
+  const actionLabel=hasRun?'继续冒险':hasStored?'检查存档':'开始冒险';
   const card=document.createElement('article'); card.className='profile-card';
-  card.innerHTML='<div class="profile-avatar">'+(profile.hero==='witch'?'✦':'⚔')+'</div><div class="profile-info"><b>'+profile.name.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</b><span>'+hero.name+' · '+(hasRun?'已有远征存档':'尚未开始远征')+'</span></div><button type="button" class="profile-continue">'+(hasRun?'继续冒险':'开始冒险')+'</button><button type="button" class="profile-delete menu-secondary" aria-label="删除 '+profile.name+' 档案">删除</button>';
+  card.innerHTML='<div class="profile-avatar">'+(profile.hero==='witch'?'✦':'⚔')+'</div><div class="profile-info"><b>'+profile.name.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</b><span>'+hero.name+' · '+saveStatus+'</span></div><button type="button" class="profile-continue">'+actionLabel+'</button><button type="button" class="profile-delete menu-secondary" aria-label="删除 '+profile.name+' 档案">删除</button>';
   card.querySelector('.profile-continue').addEventListener('click',()=>continueProfile(profile.id));
   card.querySelector('.profile-delete').addEventListener('click',()=>deleteProfile(profile));
   host.appendChild(card);
