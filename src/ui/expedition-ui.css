@@ -153,7 +153,7 @@ main{padding-top:0}
   padding:10px 7% 15px;
   gap:clamp(10px,5vw,70px);
 }
-#battle .fighter-art{height:clamp(150px,25svh,245px);max-width:290px}
+#battle .fighter-art{height:clamp(190px,27svh,250px);max-width:290px}
 #battle .fighter-name{font-size:clamp(17px,2vw,22px);font-weight:700}
 #battle .health{height:11px;width:min(270px,92%)}
 #battle .intent{
