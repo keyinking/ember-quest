@@ -260,6 +260,31 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
   #cardDex .dex-card .card-title{font-size:12px;padding-inline:22px}
   #cardDex .dex-card .card-desc{font-size:11px}
 }
+
+/* Card art direction: engraved frames, legible rules text, and distinct combat schools. */
+.card-frame{isolation:isolate;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#51404a 0%,#28232e 42%,#171923 100%);border:2px solid #8d775f;box-shadow:inset 0 0 0 2px #100f17,inset 0 0 22px #0008,0 9px 20px #0009}
+.card-frame:before{content:"";position:absolute;z-index:1;inset:4px;border:1px solid #e7cda044;border-radius:9px;pointer-events:none;background:linear-gradient(135deg,#fff1 0%,transparent 22%,transparent 78%,#fff1 100%)}
+.card-frame:after{content:"";position:absolute;z-index:1;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#e8c58a88,transparent);pointer-events:none}
+.card-frame .card-title{position:relative;z-index:2;margin:5px 5px 2px;padding:6px 24px 7px;border-top:1px solid #d7bd8a55;border-bottom:1px solid #d7bd8a55;background:linear-gradient(90deg,transparent,#d4ae7620 18%,#d4ae7620 82%,transparent);font-size:14px;letter-spacing:.06em;color:#f6dfb6;text-shadow:0 2px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-frame .card-art{position:relative;z-index:0;height:137px;min-height:137px;margin:0 2px;border:1px solid #d5bb8a66;border-radius:7px;background:#171923;box-shadow:inset 0 0 18px #000b,0 3px 8px #0007;overflow:hidden}
+.card-frame .card-art svg{width:100%;height:100%;display:block;filter:saturate(1.12) contrast(1.06)}
+.card-frame .card-desc{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;min-height:43px;padding:6px 8px;border:1px solid #d7bd8a22;border-radius:6px;background:linear-gradient(110deg,#100f17aa,#29212acc,#100f17aa);font-size:12px;line-height:1.55;color:#f0e4d5;text-shadow:0 1px 2px #000}
+.card-frame .card-type{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;padding:6px 8px;border-top:1px solid #d7bd8a55;background:linear-gradient(90deg,#17141d,#29212b,#17141d);font-size:10px;letter-spacing:.08em}
+.card-frame .card-cost{z-index:3;width:34px;height:34px;border:2px solid #e8d6ad;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff8d7 0%,#c5a66a 42%,#77542f 78%,#38291f 100%);color:#201721;font-size:17px;text-shadow:0 1px #fff8;box-shadow:0 2px 9px #000b,0 0 0 2px #1a151b}
+.card-frame.card-attack .card-type{border-color:#b9674d77}
+.card-frame.card-skill .card-type{border-color:#6b9b9b77}
+.card-frame.card-spell .card-type{border-color:#9876bd77}
+.card-frame.rarity-common{border-color:#8f7862}
+.card-frame.rarity-common:after{background:linear-gradient(90deg,transparent,#c8a77b88,transparent)}
+.card-frame.rarity-uncommon{border-color:#6ca7b9;background:radial-gradient(ellipse at 50% 0%,#2e5260 0%,#202c38 46%,#171923 100%);box-shadow:inset 0 0 0 2px #101a1d,inset 0 0 24px #0b252b99,0 0 14px #63c8a533}
+.card-frame.rarity-uncommon:before{border-color:#a5e4e455}
+.card-frame.rarity-uncommon:after{background:linear-gradient(90deg,transparent,#9ee5e8,transparent)}
+.card-frame.rarity-rare{border-color:#d5ae63;background:radial-gradient(ellipse at 50% 0%,#5b452c 0%,#30272a 48%,#171923 100%);box-shadow:inset 0 0 0 2px #1b1510,inset 0 0 24px #3c260d99,0 0 17px #d8a84a33}
+.card-frame.rarity-rare:before{border-color:#ffe3a777}
+.card-frame.rarity-rare:after{height:4px;background:linear-gradient(90deg,transparent,#ffe4a8,transparent)}
+.card-frame.rarity-rare .card-title{color:#ffe5b3}
+.card-frame.rarity-uncommon .card-title{color:#d9f1ed}
+@media(max-width:520px){.card-frame .card-title{font-size:12px;padding:5px 22px}.card-frame .card-art{height:104px;min-height:104px}.card-frame .card-desc{font-size:11px;min-height:40px}}
 </style></head><body><div id="app">
 <header class="top" id="gameTop"><div class="brand">EMBER QUEST <small style="font-size:11px;color:#b6a4b0;letter-spacing:1px">余烬远征</small></div><div class="stats"><div class="stat">层数 <b id="floorTop">1</b></div><div class="stat">金币 <b id="goldTop">0</b></div><div class="stat">生命 <b id="hpTop">60/60</b></div></div><div><button id="saveBtn">保存</button> <button id="loadBtn">读取</button></div></header>
 <main>
