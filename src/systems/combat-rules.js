@@ -1,96 +1,143 @@
 /* Deterministic combat rules; DOM animation and presentation remain in the UI layer. */
-  function shuffleCards(cards, random = Math.random) {
-    const result = [...cards];
-    for (let i = result.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [result[i], result[j]] = [result[j], result[i]];
+function shuffleCards(cards, random = Math.random) {
+  const result = [...cards];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function drawCards(combat, count, random = Math.random) {
+  for (let i = 0; i < count; i++) {
+    if (combat.hand.length >= 10) break;
+    if (!combat.draw.length) {
+      combat.draw = shuffleCards(combat.discard, random);
+      combat.discard = [];
+      if (!combat.draw.length) break;
     }
-    return result;
+    combat.hand.push(combat.draw.pop());
+  }
+}
+
+function planEnemyIntent(enemy, random = Math.random) {
+  const roll = random();
+  const behavior = enemy.behavior;
+  if (behavior === 'root') {
+    enemy.intentType = roll < 0.32 ? 'entangle' : roll < 0.58 ? 'defend' : 'attack';
+  } else if (behavior === 'pack') {
+    enemy.intentType = roll < 0.42 ? 'flurry' : 'attack';
+  } else if (behavior === 'sentinel') {
+    enemy.intentType = roll < 0.42 ? 'defend' : roll < 0.68 ? 'charge' : 'attack';
+  } else if (behavior === 'hexer') {
+    enemy.intentType = roll < 0.38 ? 'hex' : roll < 0.64 ? 'charge' : 'attack';
+  } else if (enemy.kind === 'warlock' && roll < 0.35) {
+    enemy.intentType = 'charge';
+  } else if (roll < 0.22) {
+    enemy.intentType = 'defend';
+  } else if (roll < 0.38) {
+    enemy.intentType = 'charge';
+  } else {
+    enemy.intentType = 'attack';
   }
 
-  function drawCards(combat, count, random = Math.random) {
-    for (let i = 0; i < count; i++) {
-      if (combat.hand.length >= 10) break;
-      if (!combat.draw.length) {
-        combat.draw = shuffleCards(combat.discard, random);
-        combat.discard = [];
-        if (!combat.draw.length) break;
-      }
-      combat.hand.push(combat.draw.pop());
+  if (enemy.intentType === 'defend') {
+    enemy.damage = 0;
+  } else if (enemy.intentType === 'charge') {
+    enemy.damage = enemy.baseDamage;
+  } else if (enemy.intentType === 'flurry') {
+    enemy.damage = enemy.baseDamage * 2;
+  } else if (enemy.intentType === 'entangle') {
+    enemy.damage = Math.max(3, Math.ceil(enemy.baseDamage * 0.7));
+  } else if (enemy.intentType === 'hex') {
+    enemy.damage = 0;
+  } else {
+    enemy.damage = enemy.baseDamage + (enemy.nextAttackBonus || 0);
+    enemy.nextAttackBonus = 0;
+  }
+  return enemy.intentType;
+}
+
+function calculateCardDamage({ card, hero, combat }) {
+  let damage = card.damage || 0;
+  if (card.type === '攻击') damage += combat.strength || 0;
+  if (card.strengthMultiplier) damage += (combat.strength || 0) * card.strengthMultiplier;
+  const resonance = Boolean(damage && hero === 'witch' && !combat.spellUsed && card.type === '法术');
+  if (resonance) damage += 2;
+  if (combat.weakenedTurns > 0) damage = Math.floor(damage * 0.75);
+  return { damage, resonance, weakened: combat.weakenedTurns > 0 };
+}
+
+function applyDamage(enemy, amount) {
+  let damage = amount;
+  if (enemy.vulnerable > 0) damage = Math.ceil(damage * 1.5);
+  const blocked = Math.min(enemy.block, damage);
+  const hit = Math.max(0, damage - blocked);
+  enemy.block = Math.max(0, enemy.block - damage);
+  enemy.hp = Math.max(0, enemy.hp - hit);
+  return { blocked, hit, damage, defeated: enemy.hp <= 0 };
+}
+
+function resolveEnemyTurn({ enemy, combat, playerHp }) {
+  let burnDamage = 0;
+  if (enemy.burn > 0) {
+    burnDamage = enemy.burn;
+    enemy.hp = Math.max(0, enemy.hp - burnDamage);
+    enemy.burn = Math.max(0, enemy.burn - 3);
+    if (enemy.hp <= 0) {
+      return { burnDamage, playerHp, playerDamage: 0, blocked: 0, counter: null, defeated: true, defeatedByBurn: true, intent: enemy.intentType };
     }
   }
 
-  function planEnemyIntent(enemy, random = Math.random) {
-    const roll = random();
-    if (enemy.kind === 'warlock' && roll < 0.35) {
-      enemy.intentType = 'charge';
-      enemy.damage = 8;
-    } else if (roll < 0.22) {
-      enemy.intentType = 'defend';
-      enemy.damage = 0;
-    } else if (roll < 0.38) {
-      enemy.intentType = 'charge';
-      enemy.damage = enemy.baseDamage;
-    } else {
-      enemy.intentType = 'attack';
-      enemy.damage = enemy.baseDamage + (enemy.nextAttackBonus || 0);
-      enemy.nextAttackBonus = 0;
-    }
-    return enemy.intentType;
+  let playerDamage = 0;
+  let blocked = 0;
+  let defenseGain = 0;
+  let chargeGain = 0;
+  let energySnare = false;
+  let hexApplied = false;
+  let attacks = 0;
+
+  const absorbHit = incoming => {
+    const absorbed = Math.min(combat.block, incoming);
+    blocked += absorbed;
+    playerDamage += Math.max(0, incoming - absorbed);
+    combat.block = Math.max(0, combat.block - incoming);
+  };
+
+  if (enemy.intentType === 'attack') {
+    attacks = 1;
+    absorbHit(enemy.damage);
+  } else if (enemy.intentType === 'flurry') {
+    attacks = 2;
+    const firstHit = Math.ceil(enemy.damage / 2);
+    absorbHit(firstHit);
+    absorbHit(enemy.damage - firstHit);
+  } else if (enemy.intentType === 'entangle') {
+    attacks = 1;
+    absorbHit(enemy.damage);
+    combat.energyPenalty = Math.max(combat.energyPenalty || 0, 1);
+    energySnare = true;
+  } else if (enemy.intentType === 'hex') {
+    combat.weakenedTurns = Math.max(combat.weakenedTurns || 0, 1);
+    hexApplied = true;
+  } else if (enemy.intentType === 'defend') {
+    defenseGain = enemy.behavior === 'sentinel' ? 12 : 9;
+    enemy.block += defenseGain;
+    if (enemy.behavior === 'sentinel') enemy.counterDamage = 5;
+  } else if (enemy.intentType === 'charge') {
+    chargeGain = 5;
+    enemy.nextAttackBonus = Math.min(10, (enemy.nextAttackBonus || 0) + chargeGain);
   }
 
-  function calculateCardDamage({ card, hero, combat }) {
-    let damage = card.damage || 0;
-    if (card.type === '攻击') damage += combat.strength || 0;
-    if (card.strengthMultiplier) damage += (combat.strength || 0) * card.strengthMultiplier;
-    const resonance = Boolean(damage && hero === 'witch' && !combat.spellUsed && card.type === '法术');
-    if (resonance) damage += 2;
-    return { damage, resonance };
-  }
-
-  function applyDamage(enemy, amount) {
-    let damage = amount;
-    if (enemy.vulnerable > 0) damage = Math.ceil(damage * 1.5);
-    const blocked = Math.min(enemy.block, damage);
-    const hit = Math.max(0, damage - blocked);
-    enemy.block = Math.max(0, enemy.block - damage);
-    enemy.hp = Math.max(0, enemy.hp - hit);
-    return { blocked, hit, damage, defeated: enemy.hp <= 0 };
-  }
-
-  function resolveEnemyTurn({ enemy, combat, playerHp }) {
-    let burnDamage = 0;
-    if (enemy.burn > 0) {
-      burnDamage = enemy.burn;
-      enemy.hp -= burnDamage;
-      enemy.burn = Math.max(0, enemy.burn - 3);
-      if (enemy.hp <= 0) return { burnDamage, playerHp, playerDamage: 0, blocked: 0, counter: null, defeated: true, defeatedByBurn: true, intent: enemy.intentType };
-    }
-
-    let playerDamage = 0;
-    let blocked = 0;
-    let defenseGain = 0;
-    let chargeGain = 0;
-    if (enemy.intentType === 'attack') {
-      const incoming = enemy.damage;
-      blocked = Math.min(combat.block, incoming);
-      playerDamage = Math.max(0, incoming - combat.block);
-      combat.block = Math.max(0, combat.block - incoming);
-      playerHp -= playerDamage;
-    } else if (enemy.intentType === 'defend') {
-      defenseGain = 9;
-      enemy.block += defenseGain;
-    } else {
-      chargeGain = 5;
-      enemy.nextAttackBonus = Math.min(10, (enemy.nextAttackBonus || 0) + chargeGain);
-    }
-
-    const counter = enemy.intentType === 'attack' && combat.counter > 0 ? applyDamage(enemy, combat.counter) : null;
-    if (enemy.vulnerable > 0) enemy.vulnerable--;
-    return {
-      burnDamage, playerHp, playerDamage, blocked, defenseGain, chargeGain,
-      counter, defeated: enemy.hp <= 0, defeatedByBurn: false, intent: enemy.intentType
-    };
-  }
+  playerHp -= playerDamage;
+  const canCounter = ['attack', 'flurry', 'entangle'].includes(enemy.intentType);
+  const counter = canCounter && combat.counter > 0 ? applyDamage(enemy, combat.counter) : null;
+  if (enemy.vulnerable > 0) enemy.vulnerable--;
+  return {
+    burnDamage, playerHp, playerDamage, blocked, defenseGain, chargeGain,
+    energySnare, hexApplied, attacks, counter, defeated: enemy.hp <= 0,
+    defeatedByBurn: false, intent: enemy.intentType
+  };
+}
 
 export { shuffleCards, drawCards, planEnemyIntent, calculateCardDamage, applyDamage, resolveEnemyTurn };
