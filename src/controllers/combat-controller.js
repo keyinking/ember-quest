@@ -61,7 +61,7 @@ export function createCombatController({
     const floor = activeNode?.floor || 1;
     const actIndex = Math.min(3, Math.floor((floor - 1) / 15));
     const act = acts[actIndex];
-    const scale = 1 + actIndex * 0.34;
+    const scale = 1 + actIndex * 0.2;
     let enemy = activeNode?.type === 'boss'
       ? {
           name: act.boss,
