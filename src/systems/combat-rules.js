@@ -82,7 +82,7 @@
       enemy.block += defenseGain;
     } else {
       chargeGain = 5;
-      enemy.nextAttackBonus = (enemy.nextAttackBonus || 0) + chargeGain;
+      enemy.nextAttackBonus = Math.min(10, (enemy.nextAttackBonus || 0) + chargeGain);
     }
 
     const counter = enemy.intentType === 'attack' && combat.counter > 0 ? applyDamage(enemy, combat.counter) : null;
