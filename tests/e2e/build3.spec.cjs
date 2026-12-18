@@ -549,12 +549,13 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
 
   const visited = new Set();
   let purchasedCard = false;
-  for (let floor = 2; floor <= 12 && !(visited.has('rest') && visited.has('treasure') && visited.has('shop') && visited.has('event')); floor += 1) {
+  for (let floor = 2; floor <= 14 && (!(visited.has('rest') && visited.has('treasure') && visited.has('shop') && visited.has('event')) || !purchasedCard); floor += 1) {
     const availableNodes = page.locator('#routeMap .route-node.available');
     let node = availableNodes.first();
     for (let index = 0; index < await availableNodes.count(); index += 1) {
       const candidate = availableNodes.nth(index);
       const candidateClasses = (await candidate.getAttribute('class')) || '';
+      if (!visited.has('treasure') && candidateClasses.includes('shop')) continue;
       if (['rest', 'treasure', 'shop', 'event'].some(type => !visited.has(type) && candidateClasses.includes(type))) {
         node = candidate;
         break;
