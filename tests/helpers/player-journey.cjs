@@ -37,6 +37,7 @@ async function chooseBestPlayableCard(page) {
   const state = await page.evaluate(() => {
     const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
+    const enemyVulnerable = /易伤/.test(document.querySelector('#enemyTitle')?.textContent || '');
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
     const flurry = intent.match(/共\s*(\d+)\s*点/);
@@ -52,6 +53,7 @@ async function chooseBestPlayableCard(page) {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
+      enemyVulnerable,
       energy: Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0),
       floor,
       incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0, chargedIncoming) - (playerBlock ? Number(playerBlock[1]) : 0))
@@ -114,10 +116,11 @@ async function chooseBestPlayableCard(page) {
     const resultingHp = Math.min(state.playerMaxHp, state.playerHp + heal) - effectiveIncoming;
     const threatRatio = state.incoming / Math.max(1, state.playerHp);
     const blockWeight = threatRatio >= 0.65 ? 20 : threatRatio >= 0.4 ? 12 : 1.5;
-    let score = damage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
+    const effectiveDamage = damage * (state.enemyVulnerable ? 1.5 : 1);
+    let score = effectiveDamage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
     score += heal * healWeight;
     score += Math.min(block, state.incoming) * blockWeight;
-    if (damage >= state.enemyHp) score += 1000;
+    if (effectiveDamage >= state.enemyHp) score += 1000;
     if (resultingHp <= 0) score -= 10000;
     else if (resultingHp <= 5) score -= 160;
     else if (resultingHp <= 12) score -= 90;
