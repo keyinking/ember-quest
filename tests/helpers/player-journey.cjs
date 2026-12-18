@@ -158,7 +158,7 @@ async function useVisiblePotions(page) {
         maxHp: hp ? Number(hp[2]) : 0,
         enemyHp: enemy ? Number(enemy[1]) : 0,
         intent,
-        block: block ? Number(block[1]) : 0
+        block: block ? Number(block[1]) : 0,
         floor: Number(document.querySelector('#floorTop')?.textContent || 0),
         potions: [...document.querySelectorAll('#potionInventory .potion-chip')].map(button => ({
           text: button.textContent || '',
