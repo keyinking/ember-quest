@@ -211,6 +211,24 @@ test('bosses transition at half health and use a distinct second-phase pattern',
   ]);
 });
 
+
+test('boss phase transition does not repeat a charge already telegraphed in the transition turn', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.combatRules));
+  const result = await page.evaluate(() => {
+    const rules = window.EmberQuestDebug.combatRules;
+    const boss = {
+      behavior: 'boss', bossMechanic: 'star_titan', bossTurn: 3, bossPhase: 1,
+      intentType: 'charge', baseDamage: 18, damage: 18,
+      hp: 100, maxHp: 100, block: 0, burn: 0, vulnerable: 0, nextAttackBonus: 15
+    };
+    const transition = rules.applyDamage(boss, 50);
+    const nextIntent = rules.planEnemyIntent(boss);
+    return { phaseChanged: transition.phaseChanged, phase: boss.bossPhase, nextIntent, bossTurn: boss.bossTurn };
+  });
+  expect(result).toEqual({ phaseChanged: true, phase: 2, nextIntent: 'attack', bossTurn: 2 });
+});
+
 test('boss phase is visible in the battle title and intent telegraph', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
