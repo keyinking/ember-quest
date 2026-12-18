@@ -6,7 +6,7 @@ function parseIncomingDamage(intent = '') {
   const matches = [
     intent.match(/攻击\s*(\d+)\s*点/),
     intent.match(/共\s*(\d+)\s*点/),
-    intent.match(/(?:王权焚击|冥府裁决|根脉抽击|陨星重击)\s*(\d+)\s*点/)
+    intent.match(/(?:王权焚击|冥府裁决|根脉抽击|月蚀根缚|陨星重击)\s*(\d+)\s*点/)
   ];
   return Math.max(0, ...matches.map(match => match ? Number(match[1]) : 0));
 }
@@ -174,7 +174,7 @@ async function useVisiblePotions(page) {
       const bossFloor = state.floor % 15 === 0;
       const type = /生命药水/.test(text) ? 'heal' : /磐石药水/.test(text) ? 'guard' : /烈焰药水/.test(text) ? 'fire' : 'other';
       if (/生命药水/.test(text) && state.maxHp - state.hp >= 8 &&
-          (healthRatio <= (bossFloor ? 0.55 : 0.35) || state.incoming >= state.hp)) {
+          (healthRatio <= (bossFloor ? 0.4 : 0.35) || state.incoming >= state.hp)) {
         return { index, priority: 100, type };
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
