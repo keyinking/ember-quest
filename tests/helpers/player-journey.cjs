@@ -174,7 +174,7 @@ async function useVisiblePotions(page) {
       const bossFloor = state.floor % 15 === 0;
       const type = /生命药水/.test(text) ? 'heal' : /磐石药水/.test(text) ? 'guard' : /烈焰药水/.test(text) ? 'fire' : 'other';
       if (/生命药水/.test(text) && state.maxHp - state.hp >= 8 &&
-          (healthRatio <= (bossFloor ? 0.4 : 0.35) || state.incoming >= state.hp)) {
+          (healthRatio <= (bossFloor ? 0.25 : 0.35) || state.incoming >= state.hp)) {
         return { index, priority: 100, type };
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
