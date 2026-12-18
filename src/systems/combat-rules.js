@@ -23,7 +23,15 @@ function drawCards(combat, count, random = Math.random) {
 function planEnemyIntent(enemy, random = Math.random) {
   const roll = random();
   const behavior = enemy.behavior;
-  if (behavior === 'root') {
+  if (behavior === 'boss') {
+    enemy.bossTurn = (enemy.bossTurn || 0) + 1;
+    const turn = enemy.bossTurn;
+    if (enemy.bossMechanic === 'ash_king') enemy.intentType = turn % 3 === 1 ? 'charge' : turn % 3 === 2 ? 'attack' : 'hex';
+    else if (enemy.bossMechanic === 'moon_tree') enemy.intentType = turn % 3 === 1 ? 'entangle' : turn % 3 === 2 ? 'defend' : 'attack';
+    else if (enemy.bossMechanic === 'underworld_regent') enemy.intentType = turn % 3 === 1 ? 'defend' : turn % 3 === 2 ? 'attack' : 'charge';
+    else if (enemy.bossMechanic === 'star_titan') enemy.intentType = turn % 2 === 1 ? 'charge' : 'attack';
+    else enemy.intentType = roll < 0.3 ? 'defend' : roll < 0.6 ? 'charge' : 'attack';
+  } else if (behavior === 'root') {
     enemy.intentType = roll < 0.32 ? 'entangle' : roll < 0.58 ? 'defend' : 'attack';
   } else if (behavior === 'pack') {
     enemy.intentType = roll < 0.42 ? 'flurry' : 'attack';
@@ -121,12 +129,28 @@ function resolveEnemyTurn({ enemy, combat, playerHp }) {
     combat.weakenedTurns = Math.max(combat.weakenedTurns || 0, 1);
     hexApplied = true;
   } else if (enemy.intentType === 'defend') {
-    defenseGain = enemy.behavior === 'sentinel' ? 12 : 9;
+    defenseGain = enemy.behavior === 'boss' && enemy.bossMechanic === 'underworld_regent' ? 18 : enemy.behavior === 'sentinel' ? 12 : 9;
     enemy.block += defenseGain;
     if (enemy.behavior === 'sentinel') enemy.counterDamage = 5;
+    if (enemy.behavior === 'boss' && enemy.bossMechanic === 'underworld_regent') enemy.counterDamage = 8;
   } else if (enemy.intentType === 'charge') {
     chargeGain = 5;
     enemy.nextAttackBonus = Math.min(10, (enemy.nextAttackBonus || 0) + chargeGain);
+  }
+
+  if (enemy.behavior === 'boss') {
+    if (enemy.bossMechanic === 'ash_king' && enemy.intentType === 'charge') enemy.nextAttackBonus = Math.min(22, (enemy.nextAttackBonus || 0) + 8);
+    if (enemy.bossMechanic === 'moon_tree' && enemy.burn <= 0 && enemy.hp > 0) {
+      const regeneration = Math.min(7, enemy.maxHp - enemy.hp);
+      enemy.hp += regeneration;
+      enemy.bossRegenerated = regeneration;
+    } else enemy.bossRegenerated = 0;
+    if (enemy.bossMechanic === 'underworld_regent' && enemy.intentType === 'attack') {
+      combat.energyPenalty = Math.max(combat.energyPenalty || 0, 1);
+      enemy.bossSuppressedEnergy = true;
+    } else enemy.bossSuppressedEnergy = false;
+    if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'charge') enemy.nextAttackBonus = Math.min(24, (enemy.nextAttackBonus || 0) + 10);
+    else if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'attack' && (enemy.nextAttackBonus || 0) === 0) enemy.vulnerable = Math.max(enemy.vulnerable || 0, 2);
   }
 
   playerHp -= playerDamage;
