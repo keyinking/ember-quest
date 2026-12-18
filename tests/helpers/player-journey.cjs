@@ -370,6 +370,7 @@ async function completeVisibleRouteNode(page, telemetry = null) {
 
   if (nodeClass.includes('combat') || nodeClass.includes('elite') || nodeClass.includes('boss')) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
+    const enemyName = await page.locator('#enemyName').textContent();
     await winBattleWithVisibleControls(page);
     if (telemetry) {
       const after = await readJourneySnapshot(page);
@@ -378,7 +379,7 @@ async function completeVisibleRouteNode(page, telemetry = null) {
         floor: before.floor,
         act: Math.ceil(before.floor / 15),
         nodeType,
-        enemyName: before.enemyName || after.enemyName,
+        enemyName: enemyName?.trim() || after.enemyName,
         turns: after.turns,
         hpBefore: before.hp,
         hpAfter: after.hp,
