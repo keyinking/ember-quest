@@ -24,7 +24,7 @@ flamePlus:{name:'火球术+',cost:2,type:'法术',desc:'造成 19 点伤害。',
 };
 const EXTRA_CARDS={
 quickSlash:{name:'迅捷斩',cost:0,type:'攻击',desc:'造成 5 点伤害。',damage:5,art:'slash',rarity:'common'},shieldBash:{name:'盾击',cost:2,type:'攻击',desc:'造成 8 点伤害，获得 8 点格挡。',damage:8,block:8,art:'shield',rarity:'common'},battleTrance:{name:'战斗冥想',cost:1,type:'技能',desc:'抽 2 张牌。',draw:2,art:'eye',rarity:'uncommon'},crushingBlow:{name:'碎甲重击',cost:2,type:'攻击',desc:'造成 18 点伤害。',damage:18,art:'hammer',rarity:'uncommon'},fortify:{name:'坚壁',cost:1,type:'技能',desc:'获得 12 点格挡。',block:12,art:'shield',rarity:'common'},lastStand:{name:'背水一战',cost:3,type:'攻击',desc:'造成 28 点伤害。',damage:28,art:'sword',rarity:'rare'},doubleEdge:{name:'双刃斩',cost:1,type:'攻击',desc:'造成 7 点伤害，抽 1 张牌。',damage:7,draw:1,art:'slash',rarity:'uncommon'},emberJab:{name:'余烬刺击',cost:1,type:'法术',desc:'造成 8 点伤害。',damage:8,art:'spark',rarity:'common'},flare:{name:'炽焰',cost:1,type:'法术',desc:'造成 11 点伤害。',damage:11,art:'fireball',rarity:'uncommon'},inferno:{name:'炼狱',cost:2,type:'法术',desc:'造成 19 点伤害。',damage:19,art:'fireball',rarity:'rare'},soulSiphon:{name:'摄魂',cost:1,type:'法术',desc:'造成 5 点伤害，恢复 5 点生命。',damage:5,heal:5,art:'soul',rarity:'uncommon'},cinderRain:{name:'烬雨',cost:2,type:'法术',desc:'造成 16 点伤害。',damage:16,art:'spark',rarity:'uncommon'},arcaneGuard:{name:'奥术屏障',cost:1,type:'技能',desc:'获得 8 点格挡，抽 1 张牌。',block:8,draw:1,art:'rune',rarity:'uncommon'},meditate:{name:'静心',cost:0,type:'技能',desc:'抽 1 张牌。',draw:1,art:'eye',rarity:'common'},healingLight:{name:'治愈之光',cost:2,type:'技能',desc:'恢复 10 点生命。',heal:10,art:'soul',rarity:'uncommon'},guardianOath:{name:'守护誓约',cost:2,type:'技能',desc:'获得 18 点格挡。',block:18,art:'shield',rarity:'rare'},starfall:{name:'星陨',cost:2,type:'法术',desc:'造成 16 点伤害，抽 1 张牌。',damage:16,draw:1,art:'spark',rarity:'rare'},soulFlame:{name:'灵魂之火',cost:1,type:'法术',desc:'造成 9 点伤害，恢复 3 点生命。',damage:9,heal:3,art:'soul',rarity:'uncommon'},execution:{name:'处决',cost:3,type:'攻击',desc:'造成 32 点伤害。',damage:32,art:'hammer',rarity:'rare'},emberShield:{name:'灰烬壁垒',cost:2,type:'技能',desc:'获得 15 点格挡，恢复 3 点生命。',block:15,heal:3,art:'shield',rarity:'rare'},quickStudy:{name:'快速研习',cost:1,type:'技能',desc:'抽 3 张牌。',draw:3,art:'eye',rarity:'rare'},flameWave:{name:'烈焰波',cost:2,type:'法术',desc:'造成 14 点伤害并获得 6 点格挡。',damage:14,block:6,art:'fireball',rarity:'uncommon'},vitalStrike:{name:'汲命斩',cost:2,type:'攻击',desc:'造成 13 点伤害，恢复 6 点生命。',damage:13,heal:6,art:'sword',rarity:'rare'},runeArmor:{name:'符文铠甲',cost:1,type:'技能',desc:'获得 10 点格挡。',block:10,art:'rune',rarity:'uncommon'}
-};Object.keys(CARD).forEach(id=>{let r=CARD[id].rarity||'common';CARD[id].rarity=({epic:'rare',legendary:'rare',rare:'uncommon'})[r]||r});Object.assign(CARD,EXTRA_CARDS);Object.assign(CARD,{
+};Object.keys(CARD).forEach(id=>{let r=CARD[id].rarity||'common';CARD[id].rarity=({epic:'rare',legendary:'rare'})[r]||r});Object.assign(CARD,EXTRA_CARDS);Object.assign(CARD,{
 battleFervor:{name:'战意沸腾',cost:1,type:'技能',desc:'本场战斗获得 2 点力量。',strength:2,art:'hammer',rarity:'uncommon',archetype:'力量'},
 emberBrand:{name:'余烬烙印',cost:1,type:'法术',desc:'造成 6 点伤害，施加 5 点灼烧。',damage:6,burn:5,art:'fireball',rarity:'uncommon',archetype:'灼烧'},
 cinderTrap:{name:'灰烬陷阱',cost:2,type:'法术',desc:'施加 9 点灼烧。',burn:9,art:'spark',rarity:'rare',archetype:'灼烧'},
@@ -33,19 +33,19 @@ exposeWeakness:{name:'破绽洞察',cost:1,type:'技能',desc:'使敌人易伤 2
 riposteGuard:{name:'荆棘架势',cost:1,type:'技能',desc:'获得 10 点格挡，本回合受到攻击时反弹 5 点伤害。',block:10,counter:5,art:'shield',rarity:'uncommon',archetype:'格挡反击'},
 battleRhythm:{name:'战斗节奏',cost:1,type:'技能',desc:'获得 1 点力量，抽 1 张牌。',strength:1,draw:1,art:'rune',rarity:'rare',archetype:'力量/过牌'},
 soulHarvest:{name:'灵魂收割',cost:2,type:'法术',desc:'造成 12 点伤害，恢复 5 点生命。',damage:12,heal:5,art:'soul',rarity:'rare',archetype:'法术续航'},
-flameCyclone:{name:'焰流循环',cost:1,type:'法术',desc:'造成 7 点伤害，抽 2 张牌。',damage:7,draw:2,art:'spark',rarity:'rare',archetype:'抽牌循环'},
+flameCyclone:{name:'焰流循环',cost:1,type:'法术',desc:'造成 6 点伤害，抽 2 张牌。',damage:6,draw:2,art:'spark',rarity:'rare',archetype:'抽牌循环'},
 ashenBulwark:{name:'余烬壁垒',cost:2,type:'技能',desc:'获得 20 点格挡。',block:20,art:'shield',rarity:'rare',archetype:'格挡'},
 overwhelmingForce:{name:'势不可挡',cost:3,type:'攻击',desc:'造成 24 点伤害；每点力量额外增加 3 点伤害。',damage:24,strengthMultiplier:3,art:'hammer',rarity:'rare',archetype:'力量'},
 phoenixSpark:{name:'凤凰火种',cost:0,type:'法术',desc:'造成 4 点伤害，施加 3 点灼烧。',damage:4,burn:3,art:'fireball',rarity:'uncommon',archetype:'灼烧'},
-quickInsight:{name:'瞬息洞察',cost:0,type:'技能',desc:'抽 2 张牌。',draw:2,art:'eye',rarity:'uncommon',archetype:'抽牌循环'}
+quickInsight:{name:'瞬息洞察',cost:1,type:'技能',desc:'抽 2 张牌。',draw:2,art:'eye',rarity:'uncommon',archetype:'抽牌循环'}
 });Object.assign(CARD,{
   knightAegis:{name:'誓约壁垒',cost:1,type:'技能',desc:'获得 13 点格挡。',block:13,rarity:'uncommon',hero:'knight',archetype:'壁垒',},
-  knightRampart:{name:'城垣阵列',cost:2,type:'技能',desc:'获得 19 点格挡，抽 1 张牌。',block:19,draw:1,rarity:'rare',hero:'knight',archetype:'壁垒'},
+  knightRampart:{name:'城垣阵列',cost:2,type:'技能',desc:'获得 17 点格挡，抽 1 张牌。',block:17,draw:1,rarity:'rare',hero:'knight',archetype:'壁垒'},
   knightBastion:{name:'不破堡垒',cost:3,type:'技能',desc:'获得 27 点格挡。',block:27,rarity:'rare',hero:'knight',archetype:'壁垒'},
-  knightShieldLine:{name:'盾墙推进',cost:1,type:'攻击',desc:'造成 7 点伤害，获得 10 点格挡。',damage:7,block:10,rarity:'uncommon',hero:'knight',archetype:'壁垒'},
+  knightShieldLine:{name:'盾墙推进',cost:1,type:'攻击',desc:'造成 7 点伤害，获得 8 点格挡。',damage:7,block:8,rarity:'uncommon',hero:'knight',archetype:'壁垒'},
   knightIronWill:{name:'钢铁意志',cost:1,type:'技能',desc:'获得 1 点力量，获得 6 点格挡。',strength:1,block:6,rarity:'uncommon',hero:'knight',archetype:'坚毅'},
   knightOathfire:{name:'誓火淬刃',cost:1,type:'攻击',desc:'造成 10 点伤害，获得 1 点力量。',damage:10,strength:1,rarity:'rare',hero:'knight',archetype:'坚毅'},
-  knightWarpath:{name:'征战之路',cost:2,type:'攻击',desc:'造成 15 点伤害，获得 2 点力量。',damage:15,strength:2,rarity:'rare',hero:'knight',archetype:'坚毅'},
+  knightWarpath:{name:'征战之路',cost:2,type:'攻击',desc:'造成 13 点伤害，获得 1 点力量。',damage:13,strength:1,rarity:'rare',hero:'knight',archetype:'坚毅'},
   knightRiposte:{name:'镜面反击',cost:1,type:'技能',desc:'获得 8 点格挡，本回合反击 8 点伤害。',block:8,counter:8,rarity:'uncommon',hero:'knight',archetype:'反击'},
   knightThornCrown:{name:'荆棘王冠',cost:2,type:'技能',desc:'获得 13 点格挡，本回合反击 12 点伤害。',block:13,counter:12,rarity:'rare',hero:'knight',archetype:'反击'},
   knightDuelist:{name:'决斗誓言',cost:1,type:'攻击',desc:'造成 9 点伤害，抽 1 张牌。',damage:9,draw:1,rarity:'uncommon',hero:'knight',archetype:'反击'},
@@ -55,12 +55,12 @@ quickInsight:{name:'瞬息洞察',cost:0,type:'技能',desc:'抽 2 张牌。',dr
   witchWildfire:{name:'野火蔓延',cost:2,type:'法术',desc:'造成 9 点伤害，施加 11 点灼烧。',damage:9,burn:11,rarity:'rare',hero:'witch',archetype:'灼烧'},
   witchAshenSigil:{name:'灰烬秘印',cost:1,type:'法术',desc:'施加 8 点灼烧，抽 1 张牌。',burn:8,draw:1,rarity:'uncommon',hero:'witch',archetype:'灼烧'},
   witchCinderSoul:{name:'烬魂回响',cost:2,type:'法术',desc:'造成 12 点伤害，恢复 7 点生命。',damage:12,heal:7,rarity:'rare',hero:'witch',archetype:'灵魂'},
-  witchSoulMend:{name:'灵魂缝合',cost:1,type:'技能',desc:'恢复 9 点生命，抽 1 张牌。',heal:9,draw:1,rarity:'uncommon',hero:'witch',archetype:'灵魂'},
+  witchSoulMend:{name:'灵魂缝合',cost:1,type:'技能',desc:'恢复 7 点生命，抽 1 张牌。',heal:7,draw:1,rarity:'uncommon',hero:'witch',archetype:'灵魂'},
   witchMoonWell:{name:'月井祈愿',cost:2,type:'技能',desc:'恢复 15 点生命。',heal:15,rarity:'rare',hero:'witch',archetype:'灵魂'},
   witchHex:{name:'衰朽诅咒',cost:1,type:'技能',desc:'使敌人易伤 2 回合。',vulnerable:2,rarity:'uncommon',hero:'witch',archetype:'诅咒'},
   witchEclipse:{name:'蚀月咒',cost:2,type:'法术',desc:'造成 10 点伤害，使敌人易伤 2 回合。',damage:10,vulnerable:2,rarity:'rare',hero:'witch',archetype:'诅咒'},
-  witchOracle:{name:'星盘启示',cost:0,type:'技能',desc:'抽 2 张牌。',draw:2,rarity:'uncommon',hero:'witch',archetype:'秘仪'},
-  witchComet:{name:'彗星密语',cost:1,type:'法术',desc:'造成 8 点伤害，抽 2 张牌。',damage:8,draw:2,rarity:'rare',hero:'witch',archetype:'秘仪'},
+  witchOracle:{name:'星盘启示',cost:1,type:'技能',desc:'抽 2 张牌。',draw:2,rarity:'uncommon',hero:'witch',archetype:'秘仪'},
+  witchComet:{name:'彗星密语',cost:1,type:'法术',desc:'造成 6 点伤害，抽 2 张牌。',damage:6,draw:2,rarity:'rare',hero:'witch',archetype:'秘仪'},
   witchStarVeil:{name:'星纱护体',cost:1,type:'技能',desc:'获得 11 点格挡，抽 1 张牌。',block:11,draw:1,rarity:'uncommon',hero:'witch',archetype:'秘仪'},
   witchNova:{name:'群星坠落',cost:3,type:'法术',desc:'造成 27 点伤害。',damage:27,rarity:'rare',hero:'witch',archetype:'秘仪'}
 });
