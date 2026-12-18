@@ -2,7 +2,9 @@ name: Full Gameplay Validation
 
 on:
   push:
-    branches: [quality/gameplay-validation-foundation]
+    branches: [quality/gameplay-validation-foundation, feature/hero-trophy-ascension]
+  pull_request:
+    branches: [main]
   schedule:
     - cron: '0 18 * * *'
   workflow_dispatch:
