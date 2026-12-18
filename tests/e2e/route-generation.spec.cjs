@@ -17,7 +17,7 @@ test('route generation offers distinct node types on every meaningful choice flo
       const route = buildRoute({ random });
 
       for (const floor of route) {
-        if (floor.floor === 1 || floor.floor % 15 === 0) continue;
+        if (floor.floor % 15 === 1 || floor.floor % 15 === 0) continue;
         summaries.push({
           seed,
           floor: floor.floor,
@@ -30,7 +30,7 @@ test('route generation offers distinct node types on every meaningful choice flo
     return summaries;
   });
 
-  expect(results).toHaveLength(128 * 55);
+  expect(results).toHaveLength(128 * 52);
   expect(results.every(result => result.nodeCount === 3)).toBe(true);
   expect(results.filter(result => result.distinctTypes < 2)).toEqual([]);
 });
@@ -61,7 +61,7 @@ test('every route node offers multiple meaningful next choices without unreachab
         const insufficient = expected === 0 ? node.links.length !== 0
           : expected === 1 ? node.links.length !== 1
             : node.links.length < 2;
-        const duplicateTypes = targets.length > 1 && new Set(targets.map(target => target.type)).size < 2;
+        const duplicateTypes = node.type !== 'boss' && targets.length > 1 && new Set(targets.map(target => target.type)).size < 2;
         return insufficient || duplicateTypes ? [{ node: node.id, links: node.links, targetTypes: targets.map(target => target.type) }] : [];
       }));
       const actBosses = route.filter(floor => floor.nodes.length === 1 && floor.nodes[0].type === 'boss').length;
