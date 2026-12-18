@@ -1,5 +1,6 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
+const { winBattleWithVisibleControls: winBattleWithPlayerStrategy } = require('../helpers/player-journey.cjs');
 
 test('hero selection and enemy types load painterly raster character portraits', async ({ page }) => {
   const pageErrors = [];
@@ -495,27 +496,7 @@ test('route progression can complete all 60 floors and the final boss', async ({
 
 
 async function winBattleWithVisibleControls(page) {
-  for (let turn = 0; turn < 14; turn += 1) {
-    await expect(page.locator('#battle')).toHaveClass(/active/);
-    for (let card = 0; card < 6; card += 1) {
-      const playable = page.locator('#hand .card:not(.unplayable)');
-      if (await playable.count() === 0) break;
-      await playable.first().click();
-      await page.waitForTimeout(480);
-      if (await page.locator('#reward.active').count()) return;
-      if (await page.locator('#dead.active').count()) {
-        throw new Error('The player was defeated while using only visible combat controls.');
-      }
-    }
-    if (await page.locator('#reward.active').count()) return;
-    await page.locator('#endTurn').click();
-    await page.waitForTimeout(430);
-    if (await page.locator('#reward.active').count()) return;
-    if (await page.locator('#dead.active').count()) {
-      throw new Error('The player was defeated while using only visible combat controls.');
-    }
-  }
-  throw new Error('Combat did not reach the reward screen within 14 turns.');
+  await winBattleWithPlayerStrategy(page);
 }
 
 test('player completes a real UI journey through combat, camp, treasure, shop, event and reload', async ({ page }) => {
