@@ -35,3 +35,30 @@ test('every card has unique scalable art and supported effects', async ({ page }
   expect(result.heroes.knight.archetypes.length).toBeGreaterThanOrEqual(3);
   expect(result.heroes.witch.archetypes.length).toBeGreaterThanOrEqual(3);
 });
+
+test('card encyclopedia cards never overlap at desktop or mobile widths', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#openCardDex').click();
+  await expect(page.locator('#cardDex')).toHaveClass(/active/);
+  await expect(page.locator('#dexCards .dex-card')).toHaveCount(await page.evaluate(() => Object.keys(window.EmberQuestDebug.data.CARD).length));
+
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.waitForTimeout(80);
+    const layout = await page.locator('#dexCards .dex-card').evaluateAll(cards => cards.map(card => {
+      const rect = card.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+    }));
+    expect(layout.length).toBeGreaterThan(0);
+    for (let i = 0; i < layout.length; i++) {
+      expect(layout[i].width).toBeGreaterThan(100);
+      expect(layout[i].height).toBeGreaterThan(250);
+      for (let j = i + 1; j < layout.length; j++) {
+        const a = layout[i], b = layout[j];
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        expect(overlapX > 2 && overlapY > 2, `Cards ${i} and ${j} overlap at ${viewport.width}px`).toBe(false);
+      }
+    }
+  }
+});
