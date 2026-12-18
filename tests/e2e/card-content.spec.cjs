@@ -49,13 +49,27 @@ test('card encyclopedia cards never overlap at desktop or mobile widths', async 
     cardIds: frames.map(frame => frame.dataset.cardId),
     validArt: frames.every(frame => {
       const svg = frame.querySelector('svg.card-illustration');
-      return svg?.getAttribute('viewBox') === '0 0 220 190' && svg.querySelectorAll('path').length >= 2 && svg.querySelector('defs pattern');
+      return svg?.getAttribute('viewBox') === '0 0 220 190' && svg.querySelectorAll('path').length >= 2 && svg.querySelector('defs linearGradient') && svg.dataset.artScene && svg.dataset.artTheme;
     }),
     rarityFrames: frames.filter(frame => frame.classList.contains('rarity-rare')).length
   }));
   expect(new Set(artAudit.cardIds).size).toBe(artAudit.cardIds.length);
   expect(artAudit.validArt).toBe(true);
+  expect(new Set(await page.locator('#dexCards svg').evaluateAll(nodes => nodes.map(node => node.dataset.artScene))).size).toBeGreaterThan(8);
   expect(artAudit.rarityFrames).toBeGreaterThan(0);
+  await page.locator('[data-dex-filter="hero:knight"]').click();
+  const knightCards = await page.locator('#dexCards .dex-card').evaluateAll(nodes => nodes.map(node => node.dataset.hero));
+  expect(knightCards.length).toBeGreaterThan(0);
+  expect(new Set(knightCards)).toEqual(new Set(['knight']));
+  await page.locator('[data-dex-filter="hero:witch"]').click();
+  const witchCards = await page.locator('#dexCards .dex-card').evaluateAll(nodes => nodes.map(node => node.dataset.hero));
+  expect(witchCards.length).toBeGreaterThan(0);
+  expect(new Set(witchCards)).toEqual(new Set(['witch']));
+  await page.locator('[data-dex-filter="hero:neutral"]').click();
+  const neutralCards = await page.locator('#dexCards .dex-card').evaluateAll(nodes => nodes.map(node => node.dataset.hero));
+  expect(neutralCards.length).toBeGreaterThan(0);
+  expect(new Set(neutralCards)).toEqual(new Set(['neutral']));
+  await page.locator('[data-dex-filter="all"]').click();
 
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
