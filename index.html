@@ -168,6 +168,39 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 .pile-card{padding:12px;border:1px solid #594653;border-radius:8px;background:#1e1925}
 .pile-card b{display:block;color:#f1cf91}.pile-card small{display:block;color:#b9acba;margin-top:5px}
 @media(max-width:650px){.hand-wrap{padding:12px 9px}.hand{justify-content:flex-start;min-height:260px}.hand .card{flex-basis:142px;height:238px}.combat-footer{align-items:flex-start}.turn-actions{width:100%;justify-content:space-between}.combat-readout{gap:9px}}
+
+/* Unified card frame and hero-specific sleeve system */
+.card{position:relative;overflow:hidden;min-width:0;border:0;background:transparent;padding:0;display:flex;flex-direction:column;cursor:pointer;transition:transform .18s ease,filter .18s ease;isolation:isolate}
+.card:hover{transform:translateY(-5px);filter:brightness(1.08)}
+.card-frame{position:relative;display:flex;flex-direction:column;gap:7px;width:100%;height:100%;min-height:260px;padding:11px 10px 9px;border:2px solid #82705a;border-radius:13px;background:linear-gradient(155deg,#322b31 0%,#171923 72%);box-shadow:inset 0 0 0 2px #100f17,0 8px 18px #0008}
+.card-frame.rarity-uncommon{border-color:#6fa99b;background:linear-gradient(155deg,#233a3b,#171923 72%);box-shadow:inset 0 0 0 2px #101a1d,0 0 13px #63c8a533}
+.card-frame.rarity-rare{border-color:#c69a56;background:linear-gradient(155deg,#473526,#1b1a23 72%);box-shadow:inset 0 0 0 2px #21150e,0 0 17px #e8a84b44}
+.card-cost{position:absolute;z-index:2;top:8px;left:8px;width:31px;height:31px;display:grid;place-items:center;border-radius:50%;border:2px solid #d9c18d;background:radial-gradient(circle at 35% 25%,#e5f8f3,#3d8590 55%,#173440);color:#fff;font-weight:900;text-shadow:0 1px 3px #000;font-size:17px;box-shadow:0 2px 7px #0009}
+.card-title{font-size:clamp(12px,2vw,15px);font-weight:800;text-align:center;line-height:1.25;color:#f3dfb5;min-height:30px;padding:2px 24px 0;text-shadow:0 2px 4px #000}
+.card-art{width:100%;height:116px;min-height:116px;overflow:hidden;border-radius:7px;border:1px solid #b99b6a66;background:#171923}
+.card-illustration{display:block;width:100%;height:100%;object-fit:cover}
+.card-desc{font-size:12px;line-height:1.45;color:#eee2d1;text-align:center;margin:0;flex:1;min-height:40px}
+.card-type{display:flex;align-items:center;justify-content:space-between;gap:5px;border-top:1px solid #c7aa7744;padding-top:6px;font-size:10px;color:#cdbb9b}
+.card-type .rarity{font-size:10px}
+.reward-card{width:min(190px,42vw);min-height:280px}
+.reward-card .card-frame{min-height:280px}
+.dex-card{width:100%;min-width:0;cursor:default}
+.dex-card .card-frame{min-height:285px}
+.dex-archetype{margin:6px auto 0;padding:4px 9px;border:1px solid #b69a67;border-radius:20px;color:#e4c98d;font-size:11px}
+.deck-card{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:12px;padding:10px;border:1px solid #8d765355;border-radius:10px;background:#211f27}
+.deck-card-art{width:82px;height:72px;overflow:hidden;border-radius:7px}
+.deck-card-art .card-illustration{width:100%;height:100%}
+.hero-sleeve-preview,.hero-sleeve-banner{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border:1px solid;border-radius:10px;text-align:left}
+.hero-sleeve-preview{flex-direction:column;text-align:center;min-height:82px}
+.hero-sleeve-preview b,.hero-sleeve-banner b{display:block;font-size:13px;letter-spacing:.08em}
+.hero-sleeve-preview small,.hero-sleeve-banner small{display:block;font-size:11px;opacity:.8;margin-top:3px}
+.sleeve-crest{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;font-size:21px}
+.sleeve-knight{color:#f0c58a;border-color:#a66a48!important;background:linear-gradient(135deg,#38251f,#171923 75%)}
+.sleeve-witch{color:#d9c0f4;border-color:#8666a9!important;background:linear-gradient(135deg,#302341,#171923 75%)}
+.hero-sleeve-banner{grid-column:1/-1;min-height:62px}
+.hero-sleeve-banner div{flex:1}
+@media(max-width:520px){.card-frame{min-height:238px;padding:8px 7px}.card-art{height:96px;min-height:96px}.card-desc{font-size:11px}.card-title{font-size:12px}.reward-card,.reward-card .card-frame{min-height:255px}.dex-card .card-frame{min-height:260px}.hero-sleeve-preview{padding:8px 5px}}
+
 </style></head><body><div id="app">
 <header class="top" id="gameTop"><div class="brand">EMBER QUEST <small style="font-size:11px;color:#b6a4b0;letter-spacing:1px">余烬远征</small></div><div class="stats"><div class="stat">层数 <b id="floorTop">1</b></div><div class="stat">金币 <b id="goldTop">0</b></div><div class="stat">生命 <b id="hpTop">60/60</b></div></div><div><button id="saveBtn">保存</button> <button id="loadBtn">读取</button></div></header>
 <main>
