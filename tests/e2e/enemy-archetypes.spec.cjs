@@ -84,4 +84,20 @@ test('battle UI explains enemy-specific intents instead of showing generic attac
     }, { behavior, kind, intent });
     await expect(page.locator('#intent')).toContainText(label);
   }
+
+  await page.evaluate(() => {
+    const state = window.EmberQuestDebug.state;
+    const enemy = window.EmberQuestDebug.enemy;
+    enemy.behavior = 'sentinel';
+    enemy.counterDamage = 5;
+    enemy.hp = 100;
+    enemy.maxHp = 100;
+    state.hp = 50;
+    state.combat.hand = ['strike'];
+    state.combat.energy = 3;
+    window.EmberQuestDebug.renderBattle();
+  });
+  await expect(page.locator('#enemyTitle')).toContainText('反击 5');
+  await page.locator('#hand .card').first().click();
+  await expect(page.locator('#playerHp')).toContainText('生命 45/');
 });
