@@ -1,47 +1,68 @@
 /* Route generation and progression rules, independent from the DOM. */
 
-const NODE_TYPE_WEIGHTS = {
-  general: { combat: 0.43, rest: 0.13, shop: 0.12, event: 0.19, treasure: 0.05, elite: 0.08 },
-  checkpoint: { combat: 0.18, rest: 0.34, event: 0.2, elite: 0.28 },
-  preBoss: { combat: 0.22, rest: 0.52, elite: 0.26 }
-};
+const GENERAL_NODE_TYPES = ['combat', 'rest', 'shop', 'event', 'treasure', 'elite'];
+const CHECKPOINT_NODE_TYPES = ['combat', 'rest', 'event', 'elite'];
+const PRE_BOSS_NODE_TYPES = ['combat', 'rest', 'elite'];
 
-function weightedPick(types, weights, random) {
-  const total = types.reduce((sum, type) => sum + weights[type], 0);
-  let roll = random() * total;
-  for (const type of types) {
-    roll -= weights[type];
-    if (roll < 0) return type;
+function rollNodeType(localFloor, random) {
+  const roll = random();
+  if (localFloor === 14) {
+    return roll < 0.52 ? 'rest' : roll < 0.78 ? 'elite' : 'combat';
   }
-  return types[types.length - 1];
+  if ([5, 10].includes(localFloor)) {
+    return roll < 0.28 ? 'elite' : roll < 0.62 ? 'rest' : roll < 0.82 ? 'event' : 'combat';
+  }
+  return roll < 0.13 ? 'rest'
+    : roll < 0.25 ? 'shop'
+      : roll < 0.44 ? 'event'
+        : roll < 0.49 ? 'treasure'
+          : roll < 0.57 ? 'elite'
+            : 'combat';
 }
 
-function rollDistinctNodeTypes(localFloor, random) {
-  const weights = localFloor === 14
-    ? NODE_TYPE_WEIGHTS.preBoss
+function ensureNodeTypeVariety(types, localFloor, random) {
+  if (new Set(types).size > 1) return types;
+
+  const allowed = localFloor === 14
+    ? PRE_BOSS_NODE_TYPES
     : [5, 10].includes(localFloor)
-      ? NODE_TYPE_WEIGHTS.checkpoint
-      : NODE_TYPE_WEIGHTS.general;
-  const remaining = Object.keys(weights);
-  const selected = [];
-
-  while (selected.length < 3) {
-    const type = weightedPick(remaining, weights, random);
-    selected.push(type);
-    remaining.splice(remaining.indexOf(type), 1);
-  }
-
-  return selected;
+      ? CHECKPOINT_NODE_TYPES
+      : GENERAL_NODE_TYPES;
+  const alternatives = allowed.filter(type => type !== types[0]);
+  const replacement = alternatives[Math.floor(random() * alternatives.length)];
+  const replacementLane = Math.floor(random() * types.length);
+  return types.map((type, index) => index === replacementLane ? replacement : type);
 }
 
 function connectRouteRows(previousNodes, nextNodes, random) {
   previousNodes.forEach(source => {
-    const nearest = [...nextNodes].sort((a, b) =>
-      Math.abs(a.lane - source.lane) - Math.abs(b.lane - source.lane) ||
-      a.lane - b.lane
+    if (nextNodes.length === 1) {
+      source.links = [nextNodes[0].id];
+      return;
+    }
+
+    const pairs = [];
+    for (let first = 0; first < nextNodes.length; first += 1) {
+      for (let second = first + 1; second < nextNodes.length; second += 1) {
+        const a = nextNodes[first];
+        const b = nextNodes[second];
+        if (a.type === b.type) continue;
+        pairs.push({
+          nodes: [a, b],
+          distance: Math.abs(a.lane - source.lane) + Math.abs(b.lane - source.lane)
+        });
+      }
+    }
+
+    pairs.sort((a, b) =>
+      a.distance - b.distance ||
+      Math.min(a.nodes[0].lane, a.nodes[1].lane) - Math.min(b.nodes[0].lane, b.nodes[1].lane)
     );
-    source.links = nearest.slice(0, 2).map(node => node.id);
-    if (nearest.length > 2 && random() < 0.28) source.links.push(nearest[2].id);
+    const selected = pairs[0]?.nodes || nextNodes.slice(0, 2);
+    source.links = selected.map(node => node.id);
+
+    const remaining = nextNodes.find(node => !source.links.includes(node.id));
+    if (remaining && random() < 0.28) source.links.push(remaining.id);
   });
 
   nextNodes.forEach(target => {
@@ -76,7 +97,11 @@ export function buildRoute({ random = Math.random } = {}) {
       const row = route[base + local - 1];
       const types = local === 1 && act === 0
         ? ['combat', 'combat', 'combat']
-        : rollDistinctNodeTypes(local, random);
+        : ensureNodeTypeVariety(
+          lanes.map(() => rollNodeType(local, random)),
+          local,
+          random
+        );
 
       lanes.forEach((lane, index) => row.nodes.push({
         id: (base + local) + '-' + lane,
