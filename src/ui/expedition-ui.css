@@ -1,0 +1,306 @@
+/* Expedition-first presentation layer: map navigation and focused combat. */
+:root{
+  --expedition-ink:#100d16;
+  --expedition-panel:#201925;
+  --expedition-panel-soft:#2a202c;
+  --expedition-line:#705767;
+  --expedition-gold:#e9bd77;
+  --expedition-muted:#b7a9b8;
+}
+html{scroll-behavior:smooth}
+body[data-screen="map"],body[data-screen="battle"],body[data-screen="camp"],body[data-screen="shop"],body[data-screen="event"],body[data-screen="reward"]{
+  background:
+    radial-gradient(ellipse at 50% 0%,#503345 0%,#241b2a 40%,#100d16 82%);
+}
+#gameTop{
+  position:sticky;
+  top:0;
+  z-index:20;
+  width:min(1480px,100%);
+  margin:0 auto;
+  padding:9px 0;
+  border-bottom:1px solid #8a6a7044;
+  background:linear-gradient(180deg,#17121ded,#17121dcc);
+  backdrop-filter:blur(14px);
+}
+#gameTop .brand{font-size:18px;letter-spacing:3px;white-space:nowrap}
+#gameTop .stats{gap:7px}
+#gameTop .stat{min-width:76px;text-align:center;padding:5px 9px;background:#2b202dcc}
+#gameTop>div:last-child{display:flex;gap:7px}
+#gameTop button{padding:7px 11px;font-size:12px}
+main{padding-top:0}
+.screen.active{animation:expedition-enter .24s ease-out!important}
+@keyframes expedition-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+
+/* The route is the hub: readable map, clear act context, deliberate node choices. */
+#map.active{
+  min-height:calc(100svh - 76px);
+  padding:clamp(12px,2.5vh,24px) 0 24px;
+}
+#map .route-panel{
+  width:min(1080px,100%);
+  min-height:calc(100svh - 122px);
+  margin:0 auto;
+  padding:clamp(14px,2vw,24px);
+  display:flex;
+  flex-direction:column;
+  background:
+    radial-gradient(ellipse at 50% 18%,#50384955,transparent 58%),
+    linear-gradient(155deg,#2b2130f5,#17131ff7);
+  border-color:#816476;
+  box-shadow:0 24px 70px #0008,inset 0 1px #ffffff0b;
+}
+#map .route-head{align-items:center}
+#map .route-head .section-title{font-size:clamp(21px,3vw,30px);letter-spacing:1px}
+#map .route-progress{
+  min-width:180px;
+  padding:10px 14px;
+  text-align:right;
+  border:1px solid #795e6e;
+  border-radius:10px;
+  background:#17121c99;
+}
+#map .act-ribbon{margin:15px 0 5px}
+#map .route-legend{margin:8px 0 10px;padding:9px 2px;font-size:12px}
+#map .route-map{
+  flex:1;
+  min-height:480px;
+  max-height:min(66svh,760px);
+  padding:14px clamp(8px,2vw,24px) 22px;
+  border:1px solid #74586b;
+  border-radius:14px;
+  background:
+    radial-gradient(ellipse at 50% 48%,#4933468c,transparent 65%),
+    linear-gradient(180deg,#17131f,#241a29 48%,#17131f);
+  box-shadow:inset 0 0 50px #08060c88;
+  scrollbar-width:thin;
+}
+#map .route-stage{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  height:76px;
+  min-height:76px;
+  gap:clamp(2px,1vw,12px);
+  border-bottom:1px solid #ffffff0a;
+}
+#map .route-stage .route-node{
+  width:min(100%,124px);
+  min-height:52px;
+  padding:6px 4px;
+  border-radius:10px;
+  background:linear-gradient(150deg,#382b3bfa,#1a1521fa);
+  box-shadow:0 5px 12px #0005;
+  transition:transform .18s,border-color .18s,box-shadow .18s,opacity .18s;
+}
+#map .route-stage .route-node b{font-size:12px}
+#map .route-stage .route-node small{font-size:9px;line-height:1.2}
+#map .route-stage .route-node.available{
+  border-color:#f0c77e;
+  box-shadow:0 0 0 1px #f0c77e33,0 0 22px #e6bd7940,0 6px 15px #0008;
+}
+#map .route-stage .route-node.available:hover{transform:translateY(-3px) scale(1.04)}
+#map .route-stage .route-node.done{opacity:.72;border-color:#718b78}
+#map .route-stage .route-node.boss{background:linear-gradient(145deg,#653442,#241722);border-color:#d17a72}
+#map .route-current{
+  margin-top:12px;
+  padding:11px 14px;
+  border-radius:10px;
+  background:#17121ccc;
+}
+#map .route-actions{margin-top:10px}
+#map .route-notice:empty{display:none}
+
+/* Combat becomes a focused arena, with the hand always treated as the primary control. */
+#battle.active{
+  min-height:calc(100svh - 76px);
+  padding:12px 0 18px;
+  display:flex!important;
+  flex-direction:column;
+  gap:10px;
+  overflow:visible;
+}
+#battle .combat-topbar{
+  width:min(1240px,100%);
+  margin:0 auto;
+  padding:8px 14px;
+  align-items:center;
+  border:1px solid #705566;
+  border-radius:12px;
+  background:linear-gradient(110deg,#2d2130ed,#1b1622ed);
+  box-shadow:0 8px 24px #0005;
+}
+#battle .combat-topbar .section-title{margin:0 0 4px;font-size:clamp(19px,2.4vw,26px)}
+#battle .combat-readout{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#d5c6d2;font-size:12px}
+#battle .combat-readout b{color:#f2d39a;font-size:15px}
+#battle .energy-orbs{display:flex;gap:5px;margin-top:5px}
+#battle .energy-orb{width:10px;height:10px;border-radius:50%;background:#80d0dc;box-shadow:0 0 9px #73cbdc99}
+#battle .energy-orb.empty{background:#3c3542;box-shadow:inset 0 0 0 1px #817184}
+#battle .battle-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#battle .battle-tools .muted{font-size:11px}
+#battle .battle-tools button{padding:7px 10px;font-size:12px}
+#battle .battle-scene{
+  width:min(1240px,100%);
+  height:clamp(270px,39svh,410px);
+  min-height:270px;
+  margin:0 auto;
+  border-radius:16px;
+  border-color:#86616b;
+  box-shadow:0 16px 40px #0007,inset 0 -55px 80px #09070dcc;
+}
+#battle .combatants{
+  height:100%;
+  min-height:270px;
+  align-items:end;
+  padding:10px 7% 15px;
+  gap:clamp(10px,5vw,70px);
+}
+#battle .fighter-art{height:clamp(150px,25svh,245px);max-width:290px}
+#battle .fighter-name{font-size:clamp(17px,2vw,22px);font-weight:700}
+#battle .health{height:11px;width:min(270px,92%)}
+#battle .intent{
+  display:inline-block;
+  max-width:min(360px,100%);
+  margin-top:5px;
+  padding:5px 10px;
+  border:1px solid #b18a5d88;
+  border-radius:8px;
+  background:#17111bcc;
+  font-size:12px;
+  line-height:1.45;
+}
+#battle .relic-strip{
+  width:min(1240px,100%);
+  margin:0 auto;
+  padding:8px 12px;
+  gap:12px;
+  background:#201925e8;
+  border-color:#5d4a5d;
+}
+#battle .relic-strip>div{min-width:0}
+#battle .relic-strip>div>b{font-size:12px}
+#battle .relic-list,#battle .potion-list{gap:5px;margin-top:4px}
+#battle .relic-chip,#battle .potion-chip{padding:4px 8px;font-size:11px}
+#battle .hand-wrap{
+  width:min(1240px,100%);
+  margin:0 auto;
+  padding:10px 14px 12px;
+  border-radius:14px;
+  border-color:#796071;
+  background:linear-gradient(155deg,#2b2130f5,#17131ff7);
+  box-shadow:0 16px 36px #0007;
+}
+#battle .hand-wrap>.battle-head{margin:0;align-items:center}
+#battle .hand-wrap .section-title{font-size:17px}
+#battle .hand-wrap .muted{font-size:11px}
+#battle .hand{
+  min-height:0;
+  height:clamp(198px,27svh,250px);
+  align-items:flex-end;
+  justify-content:center;
+  gap:clamp(7px,1.2vw,14px);
+  padding:10px 8px 14px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:thin;
+}
+#battle .hand .card{
+  flex:0 0 clamp(132px,12vw,158px);
+  height:clamp(188px,25svh,226px);
+  border-radius:11px;
+  box-shadow:0 8px 20px #0009;
+}
+#battle .hand .card:hover{transform:translateY(-8px) scale(1.025)}
+#battle .hand .card-art{height:clamp(92px,12vh,116px)}
+#battle .hand .card-title{font-size:13px}
+#battle .hand .card-desc{font-size:11px;line-height:1.35}
+#battle .combat-footer{padding-top:3px}
+#battle .turn-actions{display:flex;align-items:center;gap:10px}
+#battle .end-turn-button{min-width:132px;padding:10px 16px;font-weight:700}
+#battle .log{max-height:42px;margin-top:5px;font-size:11px}
+#battle .pile-modal{z-index:40}
+
+/* Node scenes share a quiet frame, without exposing unrelated screens underneath. */
+#camp.active,#shop.active,#event.active,#reward.active,#deck.active{
+  min-height:calc(100svh - 76px);
+  padding:clamp(18px,5vh,52px) 0 28px;
+}
+#camp.active>.panel,#shop.active>.panel,#event.active>.panel,#reward.active>.panel,#deck.active>.panel{
+  width:min(1060px,100%);
+  margin:0 auto;
+  padding:clamp(16px,2.5vw,28px);
+  border-color:#74596c;
+  background:linear-gradient(155deg,#2b2130f5,#17131ff7);
+  box-shadow:0 22px 60px #0007;
+}
+#camp .grid,#shop .grid,#event .grid,#reward .grid{gap:14px}
+#camp .choice,#shop .shop-card,#event .event-choice{border-radius:12px;background:linear-gradient(150deg,#35283a,#1d1724)}
+#reward .reward-card{min-height:230px}
+#event .event-panel{max-width:960px}
+#deck .deck-card{padding:12px;border:1px solid #5d4a5d;border-radius:10px;background:#211a29}
+#battleLog:empty{display:none}
+
+@media(max-width:760px){
+  #app{padding:0 10px}
+  #gameTop{gap:7px;padding:7px 0;align-items:center}
+  #gameTop .brand{font-size:14px;letter-spacing:2px}
+  #gameTop .brand small{display:none}
+  #gameTop .stats{gap:4px}
+  #gameTop .stat{min-width:0;padding:4px 6px;font-size:11px}
+  #gameTop>div:last-child{gap:4px}
+  #gameTop button{padding:6px 7px;font-size:10px}
+  #map.active{padding-top:10px}
+  #map .route-panel{min-height:calc(100svh - 94px);padding:12px}
+  #map .route-head{gap:8px}
+  #map .route-progress{min-width:0;padding:7px 9px;text-align:left;font-size:11px}
+  #map .route-progress b{font-size:15px}
+  #map .route-legend{gap:7px;font-size:10px}
+  #map .route-map{min-height:420px;max-height:62svh;padding:10px 3px}
+  #map .route-stage{height:66px;min-height:66px;gap:1px}
+  #map .route-stage .route-node{width:100%;min-height:43px;padding:4px 1px;border-radius:7px}
+  #map .route-stage .route-node .node-icon{font-size:15px}
+  #map .route-stage .route-node b{font-size:9px}
+  #map .route-stage .route-node small{font-size:7px}
+  #map .route-current{padding:9px}
+  #battle.active{gap:7px;padding-top:8px}
+  #battle .combat-topbar{padding:7px 9px;gap:7px}
+  #battle .combat-topbar .section-title{font-size:18px}
+  #battle .combat-readout{gap:8px;font-size:10px}
+  #battle .battle-tools{gap:5px}
+  #battle .battle-tools .muted{display:none}
+  #battle .battle-tools button{font-size:10px;padding:6px 8px}
+  #battle .battle-scene{height:clamp(220px,31svh,290px);min-height:220px}
+  #battle .combatants{min-height:220px;padding:8px 2% 10px;gap:4px}
+  #battle .fighter-art{height:clamp(118px,19svh,165px)}
+  #battle .fighter-name{font-size:15px}
+  #battle .health{height:8px;margin:4px auto}
+  #battle .intent{font-size:10px;padding:4px 6px}
+  #battle .relic-strip{gap:6px;padding:6px 8px;margin:0 auto}
+  #battle .relic-chip,#battle .potion-chip{font-size:9px;padding:3px 5px}
+  #battle .hand-wrap{padding:8px 8px 9px}
+  #battle .hand-wrap .section-title{font-size:14px}
+  #battle .hand-wrap .battle-head>.muted{display:none}
+  #battle .hand{height:202px;min-height:0;justify-content:flex-start;gap:7px;padding:8px 3px 10px}
+  #battle .hand .card{flex-basis:126px;height:184px}
+  #battle .hand .card-art{height:88px}
+  #battle .hand .card-title{font-size:12px}
+  #battle .hand .card-desc{font-size:10px;padding:2px 6px}
+  #battle .card-type{font-size:9px;padding:3px}
+  #battle .combat-footer{gap:6px}
+  #battle .pile-controls{display:flex;gap:4px}
+  #battle .pile-controls button{padding:6px 7px;font-size:10px}
+  #battle .turn-actions{gap:6px}
+  #battle .turn-actions #energyLeft{display:none}
+  #battle .end-turn-button{min-width:100px;padding:8px 10px;font-size:12px}
+  #battle .log{max-height:34px;font-size:10px}
+  #camp.active,#shop.active,#event.active,#reward.active,#deck.active{padding-top:12px}
+}
+@media(max-width:390px){
+  #gameTop .stats .stat:first-child{display:none}
+  #battle .battle-scene{height:220px}
+  #battle .hand{height:190px}
+  #battle .hand .card{flex-basis:116px;height:176px}
+  #battle .hand .card-art{height:82px}
+}
+@media(prefers-reduced-motion:reduce){
+  .screen.active{animation:none!important}
+  #map .route-stage .route-node{transition:none}
+}
