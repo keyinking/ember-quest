@@ -4,9 +4,9 @@ const { expect } = require('@playwright/test');
 
 function parseIncomingDamage(intent = '') {
   const matches = [
-    intent.match(/攻击\\s*(\\d+)\\s*点/),
-    intent.match(/共\\s*(\\d+)\\s*点/),
-    intent.match(/(?:王权焚击|冥府裁决|根脉抽击|月蚀根缚|陨星重击)\\s*(\\d+)\\s*点/)
+    intent.match(/攻击\s*(\d+)\s*点/),
+    intent.match(/共\s*(\d+)\s*点/),
+    intent.match(/(?:王权焚击|冥府裁决|根脉抽击|月蚀根缚|陨星重击)\s*(\d+)\s*点/)
   ];
   return Math.max(0, ...matches.map(match => match ? Number(match[1]) : 0));
 }
