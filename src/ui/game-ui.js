@@ -14,7 +14,8 @@
     function rarityLabel(r) { return ({ common: '普通', uncommon: '罕见', rare: '稀有', epic: '稀有', legendary: '稀有' })[r || 'common']; }
     function cardMarkup(id) {
       const card = cards[id], rarity = card.rarity || 'common';
-      return '<div class="card-frame rarity-' + rarity + '"><div class="card-cost">' + card.cost + '</div><div class="card-title">' + card.name + '</div><div class="card-art">' + svgArt(card.art) + '</div><p class="card-desc">' + card.desc + '</p><div class="card-type"><span>' + card.type + '</span><span class="rarity rarity-' + rarity + '">' + rarityLabel(rarity) + '</span></div></div>';
+      const typeClass = ({ '攻击': 'attack', '技能': 'skill', '法术': 'spell' })[card.type] || 'other';
+      return '<div class="card-frame card-' + typeClass + ' rarity-' + rarity + '" data-card-id="' + id + '"><div class="card-cost" aria-label="能量消耗 ' + card.cost + '">' + card.cost + '</div><div class="card-title">' + card.name + '</div><div class="card-art" data-art="' + card.art + '">' + svgArt(card.art) + '</div><p class="card-desc">' + card.desc + '</p><div class="card-type"><span>' + card.type + '</span><span class="rarity rarity-' + rarity + '">' + rarityLabel(rarity) + '</span></div></div>';
     }
     function renderRelics() {
       const state = getState(), relicHost = $('relicInventory'), potionHost = $('potionInventory');
