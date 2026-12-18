@@ -59,13 +59,14 @@ export function createCombatController({
   function chooseEnemy() {
     const activeNode = getActiveNode();
     const floor = activeNode?.floor || 1;
-    const act = acts[Math.min(3, Math.floor((floor - 1) / 15))];
-    const scale = 1 + Math.floor((floor - 1) / 15) * 0.34;
+    const actIndex = Math.min(3, Math.floor((floor - 1) / 15));
+    const act = acts[actIndex];
+    const scale = 1 + actIndex * 0.34;
     let enemy = activeNode?.type === 'boss'
       ? {
           name: act.boss,
-          hp: 150 + Math.floor(((floor - 1) / 15) * 48),
-          damage: 16 + Math.floor(((floor - 1) / 15) * 4),
+          hp: 150 + actIndex * 48,
+          damage: 16 + actIndex * 4,
           kind: act.bossKind
         }
       : enemies[Math.floor(Math.random() * enemies.length)];
