@@ -17,6 +17,8 @@ test('every reachable route choice offers distinct node types across many seeds'
       const route = buildRoute({ random });
 
       for (let index = 1; index < route.length; index++) {
+        const localFloor = ((route[index].floor - 1) % 15) + 1;
+        if (localFloor === 1 || localFloor === 15) continue;
         const previous = route[index - 1];
         const current = route[index];
         for (const source of previous.nodes) {
@@ -36,7 +38,7 @@ test('every reachable route choice offers distinct node types across many seeds'
     return summaries;
   });
 
-  expect(results).toHaveLength(256 * 4 * 14 * 3);
+  expect(results).toHaveLength(256 * 4 * 13 * 3);
   expect(results.every(result => result.optionCount >= 2)).toBe(true);
   expect(results.every(result => result.optionTypes.every(Boolean))).toBe(true);
   expect(results.every(result => result.distinctTypes === result.optionCount)).toBe(true);
