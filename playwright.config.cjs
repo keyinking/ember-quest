@@ -4,7 +4,7 @@ const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: './tests/e2e',
   timeout: 15000,
-  grepInvert: process.env.FULL_GAMEPLAY ? undefined : /@full-run/,
+  grepInvert: process.env.FULL_GAMEPLAY ? undefined : process.env.BALANCE_AUDIT ? /@full-run/ : /@full-run|@balance-run/,
   expect: { timeout: 3000 },
   use: {
     baseURL: 'http://127.0.0.1:4173',

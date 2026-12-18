@@ -1,0 +1,63 @@
+name: Combat Balance Telemetry
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/e2e/balance-telemetry.spec.cjs'
+      - 'tests/helpers/player-journey.cjs'
+      - 'playwright.config.cjs'
+      - 'package.json'
+      - '.github/workflows/balance-audit.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/e2e/balance-telemetry.spec.cjs'
+      - 'tests/helpers/player-journey.cjs'
+      - 'playwright.config.cjs'
+      - 'package.json'
+      - '.github/workflows/balance-audit.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: combat-balance-telemetry-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  balance-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run static quality gates
+        run: npm run quality:check
+      - name: Run one-seed telemetry smoke test
+        if: github.event_name == 'pull_request'
+        run: npm run test:balance:smoke
+      - name: Run multi-seed balance telemetry
+        if: github.event_name != 'pull_request'
+        run: npm run test:balance
+      - name: Upload balance telemetry
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: combat-balance-telemetry
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 30

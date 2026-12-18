@@ -2,6 +2,15 @@
 
 const { expect } = require('@playwright/test');
 
+function parseIncomingDamage(intent = '') {
+  const matches = [
+    intent.match(/攻击\s*(\d+)\s*点/),
+    intent.match(/共\s*(\d+)\s*点/),
+    intent.match(/(?:王权焚击|冥府裁决|根脉抽击|月蚀根缚|陨星重击)\s*(\d+)\s*点/)
+  ];
+  return Math.max(0, ...matches.map(match => match ? Number(match[1]) : 0));
+}
+
 async function startPlayerRun(page, heroIndex, seed) {
   await page.addInitScript(({ initialSeed }) => {
     let state = initialSeed >>> 0;
@@ -16,8 +25,6 @@ async function startPlayerRun(page, heroIndex, seed) {
 
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileName').fill('测试角色');
-  await page.locator('#createProfile').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   const choices = page.locator('#characterChoices .choice');
   await expect(choices).toHaveCount(2);
@@ -39,28 +46,19 @@ async function chooseBestPlayableCard(page) {
   const state = await page.evaluate(() => {
     const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
-    const enemyVulnerable = /易伤/.test(document.querySelector('#enemyTitle')?.textContent || '');
     const intent = document.querySelector('#intent')?.textContent || '';
-    const attack = intent.match(/攻击\s*(\d+)\s*点/);
-    const flurry = intent.match(/共\s*(\d+)\s*点/);
-    const bossStrike = intent.match(/(?:重击|焚击|裁决|抽击|根缚)\s*(\d+)\s*点/);
-    const floor = Number(document.querySelector('#floorTop')?.textContent || 0);
-    const chargeEstimate = intent.match(/预计\s*(\d+)\s*点/);
-    const bossChargeBonus = intent.match(/下次攻击\s*\+(\d+)/);
-    const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
-    const bossBaseDamage = 14 + Math.floor((floor - 1) / 15) * 2;
-    const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
-      enemyVulnerable,
       energy: Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0),
-      floor,
-      incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0, chargedIncoming) - (playerBlock ? Number(playerBlock[1]) : 0))
+      floor: Number(document.querySelector('#floorTop')?.textContent || 0),
+        intent,
+        block: playerBlock ? Number(playerBlock[1]) : 0
     };
   });
+  state.incoming = Math.max(0, parseIncomingDamage(state.intent) - state.block);
 
   const cards = await playable.evaluateAll(elements => elements.map((element, index) => {
     const text = element.innerText;
@@ -83,7 +81,7 @@ async function chooseBestPlayableCard(page) {
   }));
 
   const healthRatio = state.playerMaxHp ? state.playerHp / state.playerMaxHp : 1;
-  const healWeight = healthRatio <= 0.3 ? 5 : healthRatio <= 0.5 ? 4 : healthRatio <= 0.75 ? 3 : 1;
+  const healWeight = healthRatio <= 0.3 ? 2 : healthRatio <= 0.5 ? 1.5 : healthRatio <= 0.75 ? 1 : 0.5;
 
   let bestScore = Number.NEGATIVE_INFINITY;
   let bestMask = 0;
@@ -116,19 +114,16 @@ async function chooseBestPlayableCard(page) {
 
     const effectiveIncoming = Math.max(0, state.incoming - block);
     const resultingHp = Math.min(state.playerMaxHp, state.playerHp + heal) - effectiveIncoming;
-    const survivableDamage = Math.max(8, state.playerHp - 8);
-    const requiredBlock = Math.max(0, state.incoming - survivableDamage);
-    const usefulBlock = Math.min(block, requiredBlock);
-    const excessBlock = Math.max(0, block - requiredBlock);
-    const effectiveDamage = damage * (state.enemyVulnerable ? 1.5 : 1);
-    let score = effectiveDamage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
+    const threatRatio = state.incoming / Math.max(1, state.playerHp);
+    const blockWeight = threatRatio >= 0.65 ? 20 : threatRatio >= 0.25 ? 8 : 1.5;
+    let score = damage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
     score += heal * healWeight;
-    score += usefulBlock * 20 - excessBlock * 1.5;
-    if (effectiveDamage >= state.enemyHp) score += 1000;
+    score += Math.min(block, state.incoming) * blockWeight;
+    if (damage >= state.enemyHp) score += 1000;
     if (resultingHp <= 0) score -= 10000;
-    else if (resultingHp <= 5) score -= 100;
-    else if (resultingHp <= 12) score -= 50;
-    else if (resultingHp <= 20) score -= 20;
+    else if (resultingHp <= 5) score -= 160;
+    else if (resultingHp <= 12) score -= 90;
+    else if (resultingHp <= 20) score -= 35;
 
     if (score > bestScore) {
       bestScore = score;
@@ -157,28 +152,21 @@ async function useVisiblePotions(page) {
       const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
       const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
       const intent = document.querySelector('#intent')?.textContent || '';
-      const attack = intent.match(/攻击\s*(\d+)\s*点/);
-      const flurry = intent.match(/共\s*(\d+)\s*点/);
-      const bossStrike = intent.match(/(?:重击|焚击|裁决|抽击|根缚)\s*(\d+)\s*点/);
-      const floor = Number(document.querySelector('#floorTop')?.textContent || 0);
-      const chargeEstimate = intent.match(/预计\s*(\d+)\s*点/);
-      const bossChargeBonus = intent.match(/下次攻击\s*\+(\d+)/);
-      const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
-      const bossBaseDamage = 12 + Math.floor((floor - 1) / 15) * 2;
-      const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
       const block = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
       return {
         hp: hp ? Number(hp[1]) : 0,
         maxHp: hp ? Number(hp[2]) : 0,
         enemyHp: enemy ? Number(enemy[1]) : 0,
-        incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0, chargedIncoming) - (block ? Number(block[1]) : 0)),
-        floor,
+        intent,
+        block: block ? Number(block[1]) : 0,
+        floor: Number(document.querySelector('#floorTop')?.textContent || 0),
         potions: [...document.querySelectorAll('#potionInventory .potion-chip')].map(button => ({
           text: button.textContent || '',
           title: button.title || ''
         }))
       };
     });
+    state.incoming = Math.max(0, parseIncomingDamage(state.intent) - state.block);
 
     const healthRatio = state.maxHp ? state.hp / state.maxHp : 1;
     const choices = state.potions.map((potion, index) => {
@@ -186,12 +174,12 @@ async function useVisiblePotions(page) {
       const bossFloor = state.floor % 15 === 0;
       const type = /生命药水/.test(text) ? 'heal' : /磐石药水/.test(text) ? 'guard' : /烈焰药水/.test(text) ? 'fire' : 'other';
       if (/生命药水/.test(text) && state.maxHp - state.hp >= 8 &&
-          (healthRatio <= (bossFloor ? 0.55 : 0.35) || state.incoming >= state.hp)) {
+          (healthRatio <= (bossFloor ? 0.25 : 0.35) || state.incoming >= state.hp)) {
         return { index, priority: 100, type };
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
           (state.incoming >= state.hp - 12 || (healthRatio <= 0.3 && state.incoming >= 12))) {
-        return { index, priority: 90, type };
+        return { index, priority: 110, type };
       }
       if (/烈焰药水/.test(text) &&
           (bossFloor || state.enemyHp <= 15)) {
@@ -295,51 +283,71 @@ async function chooseVisibleReward(page) {
     const vulnerable = value(/易伤\s*(\d+)/);
     const ratio = state.maxHp ? state.hp / state.maxHp : 1;
     return damage * 2.4 + burn * 2.2 + draw * 4.5 +
-      heal * (ratio <= 0.3 ? 5 : ratio <= 0.6 ? 3 : 1.5) +
-      block * (ratio <= 0.3 ? 4 : ratio <= 0.6 ? 2.5 : 1.5) +
+      heal * (ratio <= 0.3 ? 3.5 : ratio <= 0.6 ? 2 : 0.8) +
+      block * (ratio <= 0.3 ? 1.5 : ratio <= 0.6 ? 1 : 0.4) +
       strength * 8 + vulnerable * 8;
   }), health);
   const bestIndex = scores.indexOf(Math.max(...scores));
   await cards.nth(bestIndex).click();
 }
 
-async function completeVisibleRouteNode(page) {
-  await expect(page.locator('#map')).toHaveClass(/active/);
-  const availableNodes = page.locator('#routeMap .route-node.available');
-  const routeStats = await page.evaluate(() => {
+async function readJourneySnapshot(page) {
+  return page.evaluate(() => {
     const hp = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
+    const enemyTitle = document.querySelector('#enemyTitle')?.textContent || '';
     return {
+      hero: document.querySelector('#characterLabel')?.textContent?.trim() || '',
+      floor: Number(document.querySelector('#floorTop')?.textContent || 0),
       hp: hp ? Number(hp[1]) : 0,
-      maxHp: hp ? Number(hp[2]) : 1,
-      gold: Number(document.querySelector('#goldTop')?.textContent?.match(/(\d+)/)?.[1] || 0),
-      potions: document.querySelectorAll('#potionInventory .potion-chip').length
+      maxHp: hp ? Number(hp[2]) : 0,
+      gold: Number(document.querySelector('#goldTop')?.textContent || 0),
+      potions: document.querySelectorAll('#potionInventory .potion-chip').length,
+      enemyName: document.querySelector('#enemyName')?.textContent?.trim() || '',
+      turns: Number(document.querySelector('#turnNo')?.textContent || 0),
+      bossPhaseTwo: enemyTitle.includes('第二阶段'),
+      screen: document.body.dataset.screen || ''
     };
   });
-  let node = availableNodes.first();
-  let bestRouteScore = Number.NEGATIVE_INFINITY;
-  for (let index = 0; index < await availableNodes.count(); index += 1) {
-    const candidate = availableNodes.nth(index);
-    const classes = (await candidate.getAttribute('class')) || '';
-    let score = 10;
-    if (classes.includes('rest')) score = routeStats.maxHp - routeStats.hp >= 8 ? 120 + routeStats.maxHp - routeStats.hp : 5;
-    else if (classes.includes('shop')) score = routeStats.gold >= 35 && (routeStats.potions < 2 || routeStats.maxHp - routeStats.hp >= 8) ? 100 : 35;
-    else if (classes.includes('treasure')) score = 90;
-    else if (classes.includes('event')) score = 75;
-    else if (classes.includes('combat')) score = 20;
-    else if (classes.includes('elite')) score = 5;
-    if (score > bestRouteScore) {
-      bestRouteScore = score;
-      node = candidate;
-    }
-  }
+}
+
+async function completeVisibleRouteNode(page, telemetry = null) {
+  await expect(page.locator('#map')).toHaveClass(/active/);
+  const node = page.locator('#routeMap .route-node.available').first();
   await expect(node).toBeVisible();
   const nodeClass = (await node.getAttribute('class')) || '';
+  const before = telemetry ? await readJourneySnapshot(page) : null;
+  const nodeType = ['combat', 'elite', 'boss', 'rest', 'shop', 'event', 'treasure']
+    .find(type => nodeClass.includes(type)) || 'unknown';
   console.log('[journey] selecting route node: ' + nodeClass);
   await node.click();
 
   if (nodeClass.includes('combat') || nodeClass.includes('elite') || nodeClass.includes('boss')) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
+    const enemyName = await page.locator('#enemyName').textContent();
     await winBattleWithVisibleControls(page);
+    if (telemetry) {
+      const after = await readJourneySnapshot(page);
+      telemetry.nodes.push({
+        hero: before.hero,
+        floor: before.floor,
+        act: Math.ceil(before.floor / 15),
+        nodeType,
+        enemyName: enemyName?.trim() || after.enemyName,
+        turns: after.turns,
+        hpBefore: before.hp,
+        hpAfter: after.hp,
+        maxHp: after.maxHp,
+        netHpChange: after.hp - before.hp,
+        potionsBefore: before.potions,
+        potionsAfter: after.potions,
+        potionsUsed: Math.max(0, before.potions - after.potions),
+        goldBefore: before.gold,
+        goldAfter: after.gold,
+        goldChange: after.gold - before.gold,
+        bossPhaseTwo: after.bossPhaseTwo,
+        outcomeScreen: after.screen
+      });
+    }
     if (await isVictoryScreen(page)) return;
     console.log('[journey] battle won, selecting reward');
     await expect(page.locator('#reward')).toHaveClass(/active/);
@@ -387,13 +395,34 @@ async function completeVisibleRouteNode(page) {
     throw new Error('Unexpected route node class: ' + nodeClass);
   }
 
+  if (telemetry && !['combat', 'elite', 'boss'].includes(nodeType)) {
+    const after = await readJourneySnapshot(page);
+    telemetry.nodes.push({
+      hero: before.hero,
+      floor: before.floor,
+      act: Math.ceil(before.floor / 15),
+      nodeType,
+      hpBefore: before.hp,
+      hpAfter: after.hp,
+      maxHp: after.maxHp,
+      netHpChange: after.hp - before.hp,
+      potionsBefore: before.potions,
+      potionsAfter: after.potions,
+      potionsUsed: Math.max(0, before.potions - after.potions),
+      goldBefore: before.gold,
+      goldAfter: after.gold,
+      goldChange: after.gold - before.gold,
+      outcomeScreen: after.screen
+    });
+  }
+
   return nodeClass;
 }
 
-async function completeVisibleAct(page, actNumber) {
+async function completeVisibleAct(page, actNumber, telemetry = null) {
   for (let floor = 1; floor <= 15; floor += 1) {
     console.log('[journey] act ' + actNumber + ' floor ' + floor + ' starting');
-    await completeVisibleRouteNode(page);
+    await completeVisibleRouteNode(page, telemetry);
     console.log('[journey] act ' + actNumber + ' floor ' + floor + ' completed');
     if (floor < 15) await expect(page.locator('#map')).toHaveClass(/active/);
   }
@@ -414,5 +443,6 @@ module.exports = {
   completeVisibleAct,
   completeVisibleRouteNode,
   startPlayerRun,
-  winBattleWithVisibleControls
+  winBattleWithVisibleControls,
+  parseIncomingDamage
 };
