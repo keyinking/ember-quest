@@ -1,6 +1,6 @@
 /* DOM rendering facade. Game state and gameplay actions are injected by the application. */
-import { TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTrophy } from '../systems/ascension-system.js';
-  function createGameUI({ document: documentRef, window: windowRef, getById, getState, getEnemy, heroes, cards, relics, potions, acts, nodeInfo, dexArchetype, enemyArt, heroArt, svgArt, usePotion, playCard, selectRouteNode, buildRoute, canSelectNode, getAscensionProgress = () => ({ unlockedTrophies: 0, bestInfiniteLevel: 0, completedRuns: 0, infiniteLevel: 0 }) }) {
+
+  function createGameUI({ document: documentRef, window: windowRef, getById, getState, getEnemy, heroes, cards, relics, potions, acts, nodeInfo, dexArchetype, enemyArt, heroArt, svgArt, usePotion, playCard, selectRouteNode, buildRoute, canSelectNode, getAscensionProgress = () => ({ unlockedTrophies: 0, bestInfiniteLevel: 0, completedRuns: 0, infiniteLevel: 0 }), trophyTiers = [], ascensionRules = {}, getHeroTrophy = (hero, trophy) => trophy }) {
     const document = documentRef;
     const window = windowRef;
     const $ = getById;
@@ -8,6 +8,8 @@ import { TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTrophy } from '../systems/as
     const CARD = cards;
     const ACTS = acts;
     const NODE_INFO = nodeInfo;
+    const TROPHY_TIERS = trophyTiers;
+    const HERO_ASCENSION_RULES = ascensionRules;
 
     function rarityLabel(r) { return ({ common: '普通', uncommon: '罕见', rare: '稀有', epic: '稀有', legendary: '稀有' })[r || 'common']; }
     function cardMarkup(id) {
