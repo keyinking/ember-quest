@@ -179,7 +179,7 @@ async function useVisiblePotions(page) {
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
           (state.incoming >= state.hp - 12 || (healthRatio <= 0.3 && state.incoming >= 12))) {
-        return { index, priority: 90, type };
+        return { index, priority: 110, type };
       }
       if (/烈焰药水/.test(text) &&
           (bossFloor || state.enemyHp <= 15)) {
