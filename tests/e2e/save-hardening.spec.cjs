@@ -225,6 +225,8 @@ test('corrupt profile save is clearly marked and is never treated as a fresh emp
     const payload = JSON.parse(localStorage.getItem(key));
     payload.game.hero = 'witch';
     localStorage.setItem(key, JSON.stringify(payload));
+    // Prevent pagehide autosave from replacing the deliberately corrupted fixture.
+    window.EmberQuestDebug.state = null;
   }, key);
   await page.reload();
 
