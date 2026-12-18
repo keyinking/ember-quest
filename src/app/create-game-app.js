@@ -179,6 +179,7 @@ Object.defineProperties(debugApi, {
 });
 Object.assign(debugApi, {
  data: Object.freeze({ CARD, BASE_CARD_DATA, HEROES, ENEMIES }),
+ buildSynergies: Object.freeze(buildSynergySystem),
  route: Object.freeze({ buildRoute, canSelectNode, completeNode }),
  combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn }),
  rewards: Object.freeze({ createRewardSystem }),
