@@ -67,7 +67,7 @@ export function createCombatController({
     let enemy = activeNode?.type === 'boss'
       ? {
           name: act.boss,
-          hp: Math.round((150 + actIndex * 20) * ascensionScale),
+          hp: Math.round((150 + actIndex * 10) * ascensionScale),
           damage: Math.round((12 + actIndex * 2) * ascensionScale),
           kind: act.bossKind,
           behavior: 'boss',
