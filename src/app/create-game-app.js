@@ -66,7 +66,7 @@ function continueProfile(id){
  }
  if(profileService.hasStoredSave(id)){window.alert('该角色的冒险存档无法读取。为避免覆盖数据，已停止继续操作。');return;}
  s=fresh(activeProfile.hero);s.currentLane=null;enemy=null;activeNode=null;combatController.resetLog();
- if(!save())window.alert('无法创建该角色的冒险存档，本次游玩将无法保存。');show('map');return;
+ if(!save())window.alert('无法创建该角色的冒险存档，本次游玩将无法保存。');
  show('map');
 }
 function deleteProfile(profile){if(!window.confirm('确定删除角色档案「'+profile.name+'」及其全部冒险存档？此操作无法撤销。'))return;profileService.remove(profile.id);if(activeProfile?.id===profile.id){activeProfile=null;s=null;enemy=null;activeNode=null;}renderProfiles();refreshTitleMenu();}
