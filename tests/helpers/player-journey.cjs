@@ -292,7 +292,7 @@ async function chooseVisibleReward(page) {
     const ratio = state.maxHp ? state.hp / state.maxHp : 1;
     return damage * 2.4 + burn * 2.2 + draw * 4.5 +
       heal * (ratio <= 0.3 ? 5 : ratio <= 0.6 ? 3 : 1.5) +
-      block * (ratio <= 0.3 ? 5 : ratio <= 0.6 ? 3.5 : 2.8) +
+      block * (ratio <= 0.3 ? 4 : ratio <= 0.6 ? 2.5 : 1.5) +
       strength * 8 + vulnerable * 8;
   }), health);
   const bestIndex = scores.indexOf(Math.max(...scores));
