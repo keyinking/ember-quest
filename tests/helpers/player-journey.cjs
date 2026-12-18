@@ -37,9 +37,12 @@ async function chooseBestPlayableCard(page) {
   const state = await page.evaluate(() => {
     const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
-    const intent = document.querySelector('#intent')?.textContent || '';
-    const attack = intent.match(/攻击\s*(\d+)\s*点/);
-    const flurry = intent.match(/共\s*(\d+)\s*点/);
+    const intentElement = document.querySelector('#intent');
+    const intent = intentElement?.textContent || '';
+    const intentType = [...(intentElement?.classList || [])]
+      .find(className => className.startsWith('intent-'))?.slice(7);
+    const attack = ['attack', 'entangle'].includes(intentType) ? intent.match(/(\d+)\s*点/) : null;
+    const flurry = intentType === 'flurry' ? intent.match(/共\s*(\d+)\s*点/) : null;
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
@@ -142,9 +145,12 @@ async function useVisiblePotions(page) {
     const state = await page.evaluate(() => {
       const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
       const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
-      const intent = document.querySelector('#intent')?.textContent || '';
-      const attack = intent.match(/攻击\s*(\d+)\s*点/);
-      const flurry = intent.match(/共\s*(\d+)\s*点/);
+      const intentElement = document.querySelector('#intent');
+      const intent = intentElement?.textContent || '';
+      const intentType = [...(intentElement?.classList || [])]
+        .find(className => className.startsWith('intent-'))?.slice(7);
+      const attack = ['attack', 'entangle'].includes(intentType) ? intent.match(/(\d+)\s*点/) : null;
+      const flurry = intentType === 'flurry' ? intent.match(/共\s*(\d+)\s*点/) : null;
       const block = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
       return {
         hp: hp ? Number(hp[1]) : 0,
@@ -169,7 +175,9 @@ async function useVisiblePotions(page) {
         return { index, priority: 100, type };
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
-          (state.incoming >= state.hp - 12 || (healthRatio <= 0.3 && state.incoming >= 12))) {
+          (state.incoming >= state.hp - 12 ||
+            (healthRatio <= 0.3 && state.incoming >= 12) ||
+            (bossFloor && healthRatio <= 0.75 && state.incoming >= 18))) {
         return { index, priority: 90, type };
       }
       if (/烈焰药水/.test(text) &&
