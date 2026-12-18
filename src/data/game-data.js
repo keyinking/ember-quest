@@ -65,16 +65,16 @@ quickInsight:{name:'瞬息洞察',cost:0,type:'技能',desc:'抽 2 张牌。',dr
   witchNova:{name:'群星坠落',cost:3,type:'法术',desc:'造成 27 点伤害。',damage:27,rarity:'rare',hero:'witch',archetype:'秘仪'}
 });
 Object.keys(CARD).forEach(id=>{CARD[id].art='card-'+id;});
-HEROES.knight.sleeve={name:'灰烬誓约',theme:'knight',crest:'✦',description:'黑铁、赤铜与守誓纹章'};
-HEROES.knight.archetypes=['壁垒','坚毅','反击','重击'];
-HEROES.witch.sleeve={name:'月蚀秘仪',theme:'witch',crest:'☾',description:'深紫、星银与月蚀符文'};
-HEROES.witch.archetypes=['灼烧','灵魂','诅咒','秘仪'];
 
 const BASE_CARD_DATA=JSON.parse(JSON.stringify(CARD));
 const HEROES={
 knight:{name:'灰烬骑士',title:'不屈的守誓者',role:'近战 · 格挡 · 重击',hp:72,icon:'knight',desc:'以古老誓约守护残存的火种。擅长格挡、蓄势与高额单体伤害。',deck:['strike','strike','strike','strike','guard','guard','guard','heavy','iron','sweep'],passive:'坚守：每场战斗首次获得格挡时，额外获得 2 点格挡。'},
 witch:{name:'焰语巫女',title:'灰烬的引路人',role:'法术 · 抽牌 · 灼烧',hp:54,icon:'witch',desc:'聆听余烬深处的低语，将火焰与灵魂化为武器。擅长法术连击与灵活过牌。',deck:['strike','strike','guard','focus','focus','flame','flame','drain','spark','spark'],passive:'余烬共鸣：每回合第一张法术牌造成伤害时，额外造成 2 点伤害。'}
 };
+HEROES.knight.sleeve={name:'灰烬誓约',theme:'knight',crest:'✦',description:'黑铁、赤铜与守誓纹章'};
+HEROES.knight.archetypes=['壁垒','坚毅','反击','重击'];
+HEROES.witch.sleeve={name:'月蚀秘仪',theme:'witch',crest:'☾',description:'深紫、星银与月蚀符文'};
+HEROES.witch.archetypes=['灼烧','灵魂','诅咒','秘仪'];
 const ENEMIES=[
 {name:'腐化树妖',hp:38,damage:7,kind:'tree',desc:'盘根错节的古树吞噬了森林的生机。'},
 {name:'灰烬狼',hp:32,damage:8,kind:'wolf',desc:'在火山灰中追逐猎物的凶兽。'},
