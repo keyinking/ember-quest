@@ -99,6 +99,10 @@ function applyDamage(enemy, amount) {
     enemy.baseDamage += 2;
     enemy.damage = enemy.baseDamage + (enemy.nextAttackBonus || 0);
     enemy.block = 0;
+    // If the phase break happens during a telegraphed charge, that charge
+    // already belongs to the transition turn. Do not schedule a second
+    // consecutive charge when the phase-two pattern begins.
+    enemy.bossTurn = enemy.intentType === 'charge' ? 1 : 0;
     phaseChanged = true;
   }
   return { blocked, hit, damage, defeated: enemy.hp <= 0, phaseChanged };
@@ -167,7 +171,7 @@ function resolveEnemyTurn({ enemy, combat, playerHp }) {
       combat.energyPenalty = Math.max(combat.energyPenalty || 0, 1);
       enemy.bossSuppressedEnergy = true;
     } else enemy.bossSuppressedEnergy = false;
-    if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'charge') enemy.nextAttackBonus = Math.min(24, (enemy.nextAttackBonus || 0) + 10);
+    if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'charge') enemy.nextAttackBonus = Math.min(20, (enemy.nextAttackBonus || 0) + 5);
     else if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'attack' && (enemy.nextAttackBonus || 0) === 0) enemy.vulnerable = Math.max(enemy.vulnerable || 0, 2);
   }
 

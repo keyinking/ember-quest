@@ -21,17 +21,20 @@ function rollNodeType(localFloor, random) {
 }
 
 function ensureNodeTypeVariety(types, localFloor, random) {
-  if (new Set(types).size > 1) return types;
-
   const allowed = localFloor === 14
     ? PRE_BOSS_NODE_TYPES
     : [5, 10].includes(localFloor)
       ? CHECKPOINT_NODE_TYPES
       : GENERAL_NODE_TYPES;
-  const alternatives = allowed.filter(type => type !== types[0]);
-  const replacement = alternatives[Math.floor(random() * alternatives.length)];
-  const replacementLane = Math.floor(random() * types.length);
-  return types.map((type, index) => index === replacementLane ? replacement : type);
+  const selected = [];
+
+  return types.map(type => {
+    const nextType = selected.includes(type)
+      ? allowed.filter(candidate => !selected.includes(candidate))[Math.floor(random() * allowed.filter(candidate => !selected.includes(candidate)).length)]
+      : type;
+    selected.push(nextType);
+    return nextType;
+  });
 }
 
 export function buildRoute({ random = Math.random } = {}) {
@@ -73,8 +76,11 @@ export function buildRoute({ random = Math.random } = {}) {
       if (local > 1) {
         const previous = route[base + local - 2];
         previous.nodes.forEach((node, i) => {
-          node.links = [row.nodes[i].id];
-          if (i < row.nodes.length - 1 && random() < 0.55) node.links.push(row.nodes[i + 1].id);
+          const firstTarget = Math.max(0, i - 1);
+          const lastTarget = Math.min(row.nodes.length - 1, i + 1);
+          node.links = row.nodes
+            .slice(firstTarget, lastTarget + 1)
+            .map(target => target.id);
         });
       }
     }
