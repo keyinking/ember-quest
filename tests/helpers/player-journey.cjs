@@ -45,7 +45,7 @@ async function chooseBestPlayableCard(page) {
     const chargeEstimate = intent.match(/预计\s*(\d+)\s*点/);
     const bossChargeBonus = intent.match(/下次攻击\s*\+(\d+)/);
     const namedChargeBonus = intent.includes('余烬审判蓄力') ? 13 : intent.includes('王庭蓄势') ? 5 : 0;
-    const bossBaseDamage = 12 + Math.floor((floor - 1) / 15) * 2;
+    const bossBaseDamage = 14 + Math.floor((floor - 1) / 15) * 2;
     const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
