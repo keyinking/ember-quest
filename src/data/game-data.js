@@ -78,9 +78,9 @@ HEROES.witch.sleeve={name:'月蚀秘仪',theme:'witch',crest:'☾',description:'
 HEROES.witch.archetypes=['灼烧','灵魂','诅咒','秘仪'];
 HEROES.witch.deck=['strike','strike','guard','focus','focus','flame','flame','drain','spark','witchKindle'];
 const ENEMIES=[
-{name:'腐化树妖',hp:38,damage:7,kind:'tree',desc:'盘根错节的古树吞噬了森林的生机。'},
-{name:'灰烬狼',hp:32,damage:8,kind:'wolf',desc:'在火山灰中追逐猎物的凶兽。'},
-{name:'墓穴骑士',hp:48,damage:9,kind:'knight',desc:'沉睡王朝的铠甲中只剩执念。'},
-{name:'深渊术士',hp:42,damage:6,kind:'warlock',desc:'以禁忌咒文操纵黑焰。'}
+{name:'腐化树妖',hp:38,damage:7,kind:'tree',behavior:'root',desc:'盘根错节的古树吞噬了森林的生机；根须缠绕会压制你的下一回合能量。'},
+{name:'灰烬狼',hp:32,damage:8,kind:'wolf',behavior:'pack',desc:'在火山灰中追逐猎物的凶兽；会连续扑击，考验你的格挡分配。'},
+{name:'墓穴骑士',hp:48,damage:9,kind:'knight',behavior:'sentinel',desc:'沉睡王朝的铠甲中只剩执念；擅长架盾并以反击惩罚贸然进攻。'},
+{name:'深渊术士',hp:42,damage:6,kind:'warlock',behavior:'hexer',desc:'以禁忌咒文操纵黑焰；诅咒会削弱你下一回合的攻击。'}
 ];
 export { CARD, BASE_CARD_DATA, HEROES, ENEMIES };
