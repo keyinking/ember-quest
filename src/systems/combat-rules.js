@@ -99,6 +99,10 @@ function applyDamage(enemy, amount) {
     enemy.baseDamage += 2;
     enemy.damage = enemy.baseDamage + (enemy.nextAttackBonus || 0);
     enemy.block = 0;
+    // If the phase break happens during a telegraphed charge, that charge
+    // already belongs to the transition turn. Do not schedule a second
+    // consecutive charge when the phase-two pattern begins.
+    enemy.bossTurn = enemy.intentType === 'charge' ? 1 : 0;
     phaseChanged = true;
   }
   return { blocked, hit, damage, defeated: enemy.hp <= 0, phaseChanged };
