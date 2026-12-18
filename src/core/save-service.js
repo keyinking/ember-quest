@@ -154,5 +154,17 @@ export function createSaveService({
     } catch { return false; }
   }
 
-  return Object.freeze({ save, hasSave, load, isValidGameState });
+  function clear() {
+    try {
+      const targetStorage = storage || window.localStorage;
+      targetStorage.removeItem(saveKey);
+      refreshTitleMenu();
+      return true;
+    } catch {
+      onSaveError?.('storage-error');
+      return false;
+    }
+  }
+
+  return Object.freeze({ save, hasSave, load, clear, isValidGameState });
 }
