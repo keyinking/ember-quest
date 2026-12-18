@@ -35,7 +35,9 @@ test('ascension rules apply distinct hero penalties and award seven trophies bef
     for (let index = 0; index < 8; index += 1) {
       awards.push(system.recordVictory('knight'));
     }
-    const witchSystem = createAscensionSystem({ heroes: { witch: {} }, storage });
+    const witchValues = new Map();
+    const witchStorage = { getItem: key => witchValues.get(key) || null, setItem: (key, value) => witchValues.set(key, value) };
+    const witchSystem = createAscensionSystem({ heroes: { witch: {} }, storage: witchStorage });
     let witchFinalAward;
     for (let index = 0; index < 7; index += 1) witchFinalAward = witchSystem.recordVictory('witch');
     return {
