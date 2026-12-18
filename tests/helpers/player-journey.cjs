@@ -2,6 +2,15 @@
 
 const { expect } = require('@playwright/test');
 
+function parseIncomingDamage(intent = '') {
+  const matches = [
+    intent.match(/攻击\s*(\d+)\s*点/),
+    intent.match(/共\s*(\d+)\s*点/),
+    intent.match(/(?:王权焚击|冥府裁决|根脉抽击|陨星重击)\s*(\d+)\s*点/)
+  ];
+  return Math.max(0, ...matches.map(match => match ? Number(match[1]) : 0));
+}
+
 async function startPlayerRun(page, heroIndex, seed) {
   await page.addInitScript(({ initialSeed }) => {
     let state = initialSeed >>> 0;
@@ -38,8 +47,6 @@ async function chooseBestPlayableCard(page) {
     const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const intent = document.querySelector('#intent')?.textContent || '';
-    const attack = intent.match(/攻击\s*(\d+)\s*点/);
-    const flurry = intent.match(/共\s*(\d+)\s*点/);
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
@@ -47,9 +54,11 @@ async function chooseBestPlayableCard(page) {
       enemyHp: enemy ? Number(enemy[1]) : 0,
       energy: Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0),
       floor: Number(document.querySelector('#floorTop')?.textContent || 0),
-      incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
+        intent,
+        block: playerBlock ? Number(playerBlock[1]) : 0
     };
   });
+  state.incoming = Math.max(0, parseIncomingDamage(state.intent) - state.block);
 
   const cards = await playable.evaluateAll(elements => elements.map((element, index) => {
     const text = element.innerText;
@@ -143,14 +152,13 @@ async function useVisiblePotions(page) {
       const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
       const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
       const intent = document.querySelector('#intent')?.textContent || '';
-      const attack = intent.match(/攻击\s*(\d+)\s*点/);
-      const flurry = intent.match(/共\s*(\d+)\s*点/);
       const block = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
       return {
         hp: hp ? Number(hp[1]) : 0,
         maxHp: hp ? Number(hp[2]) : 0,
         enemyHp: enemy ? Number(enemy[1]) : 0,
-        incoming: Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0) - (block ? Number(block[1]) : 0)),
+        intent,
+        block: block ? Number(block[1]) : 0
         floor: Number(document.querySelector('#floorTop')?.textContent || 0),
         potions: [...document.querySelectorAll('#potionInventory .potion-chip')].map(button => ({
           text: button.textContent || '',
@@ -158,6 +166,7 @@ async function useVisiblePotions(page) {
         }))
       };
     });
+    state.incoming = Math.max(0, parseIncomingDamage(state.intent) - state.block);
 
     const healthRatio = state.maxHp ? state.hp / state.maxHp : 1;
     const choices = state.potions.map((potion, index) => {
@@ -434,5 +443,6 @@ module.exports = {
   completeVisibleAct,
   completeVisibleRouteNode,
   startPlayerRun,
-  winBattleWithVisibleControls
+  winBattleWithVisibleControls,
+  parseIncomingDamage
 };
