@@ -11,7 +11,7 @@ export function createSaveService({
       Number.isFinite(enemy.maxHp) && enemy.maxHp > 0 &&
       enemy.hp <= enemy.maxHp &&
       Number.isFinite(enemy.damage) && enemy.damage >= 0 &&
-      ['attack', 'defend', 'charge'].includes(enemy.intentType)
+      ['attack', 'defend', 'charge', 'flurry', 'entangle', 'hex'].includes(enemy.intentType)
     );
   }
 

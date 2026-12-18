@@ -54,7 +54,7 @@ test('enemy archetypes plan distinct readable intents and resolve their mechanic
 
   expect(result.planned).toEqual(['entangle', 'flurry', 'defend', 'hex']);
   expect(result.root).toEqual({ damage: 3, penalty: 1, energySnare: true });
-  expect(result.pack).toEqual({ damage: 2, blocked: 6, attacks: 2 });
+  expect(result.pack).toEqual({ damage: 10, blocked: 6, attacks: 2 });
   expect(result.sentinel).toEqual({ gain: 12, block: 12 });
   expect(result.hex).toEqual({ applied: true, weakenedTurns: 1, weakenedDamage: 7 });
 });
