@@ -73,26 +73,29 @@ test.describe('Multi-seed combat balance telemetry @balance-run', () => {
       page.on('dialog', dialog => dialog.accept());
 
       const telemetry = { hero: run.hero, seed: run.seed, nodes: [] };
-      await startPlayerRun(page, run.heroIndex, run.seed);
-      await expect(page.locator('#characterLabel')).toContainText(run.hero);
+      try {
+        await startPlayerRun(page, run.heroIndex, run.seed);
+        await expect(page.locator('#characterLabel')).toContainText(run.hero);
 
-      for (let act = 1; act <= 4; act += 1) {
-        await completeVisibleAct(page, act, telemetry);
+        for (let act = 1; act <= 4; act += 1) {
+          await completeVisibleAct(page, act, telemetry);
+        }
+
+        const summary = summarizeRun(telemetry);
+        expect(summary.completed).toBe(true);
+        expect(summary.nodes).toBe(60);
+        expect(summary.byAct.map(act => act.nodes)).toEqual([15, 15, 15, 15]);
+        expect(summary.byAct.every(act => act.boss?.nodeType === 'boss')).toBe(true);
+        expect(pageErrors).toEqual([]);
+      } finally {
+        const summary = summarizeRun(telemetry);
+        const report = { ...summary, telemetry };
+        console.log('[balance-audit] ' + JSON.stringify(summary));
+        await testInfo.attach('balance-' + run.hero + '-' + run.seed + '.json', {
+          body: Buffer.from(JSON.stringify(report, null, 2)),
+          contentType: 'application/json'
+        });
       }
-
-      const summary = summarizeRun(telemetry);
-      expect(summary.completed).toBe(true);
-      expect(summary.nodes).toBe(60);
-      expect(summary.byAct.map(act => act.nodes)).toEqual([15, 15, 15, 15]);
-      expect(summary.byAct.every(act => act.boss?.nodeType === 'boss')).toBe(true);
-      expect(pageErrors).toEqual([]);
-
-      const report = { ...summary, telemetry };
-      console.log('[balance-audit] ' + JSON.stringify(summary));
-      await testInfo.attach('balance-' + run.hero + '-' + run.seed + '.json', {
-        body: Buffer.from(JSON.stringify(report, null, 2)),
-        contentType: 'application/json'
-      });
     });
   }
 });
