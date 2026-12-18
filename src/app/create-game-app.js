@@ -133,7 +133,8 @@ const deckView=()=>ui.deckView();
 
 ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
- heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,\n getAscensionProgress:ascensionSystem.getProgress,
+ heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
+ getAscensionProgress:ascensionSystem.getProgress,
  relics:RELICS,potions:POTIONS,enemyArt,heroArt,svgArt,usePotion,playCard,selectRouteNode,buildRoute,canSelectNode
 });
 nodeUI = createNodeUI({
@@ -163,7 +164,8 @@ Object.assign(debugApi, {
  combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn }),
  rewards: Object.freeze({ createRewardSystem }),
  events: Object.freeze({ createEventPool }),
- save, load, hasSave, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,\n ascension: Object.freeze({ getProgress:ascensionSystem.getProgress, getRunModifiers:ascensionSystem.getRunModifiers, getEnemyMultiplier:ascensionSystem.getEnemyMultiplier }),
+ save, load, hasSave, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
+ ascension: Object.freeze({ getProgress:ascensionSystem.getProgress, getRunModifiers:ascensionSystem.getRunModifiers, getEnemyMultiplier:ascensionSystem.getEnemyMultiplier }),
  nodeScreens: Object.freeze({ openShop: nodeUI.showShop, openCamp: nodeUI.showCamp, showForgeChoices: nodeUI.showForgeChoices, showRandomEvent: nodeUI.showRandomEvent })
 });
 window.EmberQuestDebug = Object.freeze(debugApi);
@@ -175,7 +177,10 @@ bindGameEvents({
   developerBack:()=>show('title'),
   devSaveCard:saveDevCard,
   devNewCard:resetDevEditor,
-  openCardDex:()=>{renderCardDex('all');show('cardDex')},\n  openTrophyRoom:()=>show('trophies'),\n  trophyRoomBack:()=>show('title'),\n  openTrophyRoomVictory:()=>show('trophies'),
+  openCardDex:()=>{renderCardDex('all');show('cardDex')},
+  openTrophyRoom:()=>show('trophies'),
+  trophyRoomBack:()=>show('title'),
+  openTrophyRoomVictory:()=>show('trophies'),
   cardDexBack:()=>show('title'),
   newRun:()=>{if(s&&!window.confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()},
   confirmCharacter:start,
