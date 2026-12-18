@@ -47,6 +47,18 @@ const saveService = createSaveService({saveKey:SAVE_KEY,heroes:HEROES,buildRoute
 function save(){saveService.save()}
 function hasSave(){return saveService.hasSave()}
 function load(){return saveService.load()}
+function saveAndQuit(){
+ if(!s)return;
+ if(!save())return;
+ show('title');
+}
+function abandonRun(){
+ if(!s && !hasSave())return;
+ if(!window.confirm('放弃本次远征？当前角色、地图进度与战斗存档将被删除，已解锁的奖杯和永久记录不会受影响。'))return;
+ if(!saveService.clear())return;
+ s=null;enemy=null;activeNode=null;combatController.resetLog();
+ show('title');
+}
 
 
 function show(id){return ui.show(id)}
@@ -192,7 +204,8 @@ bindGameEvents({
   newRun:()=>{if(s&&!window.confirm('开始新远征将覆盖当前进度，确定吗？'))return;characterSelect()},
   confirmCharacter:start,
   continueRun:()=>{if(!load()){refreshTitleMenu();return}if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复上次战斗。')}else show('map')},
-  saveBtn:()=>{if(s){save();window.alert('存档已保存到当前浏览器。')}else window.alert('当前没有进行中的远征。')},
+  saveBtn:saveAndQuit,
+  abandonRun:abandonRun,
   loadBtn:()=>{if(load()){show('map');window.alert('存档读取成功。')}else window.alert('没有找到有效存档。')},
   deckNode:deckView,
   endTurn:endTurn,
@@ -203,7 +216,6 @@ bindGameEvents({
   campRest:routeController.restAtCamp,
   campForge:nodeUI.showForgeChoices,
   shopBack:routeController.leaveNode,
-  fleeBtn:()=>{if(window.confirm('确定撤退？本次战斗不会获得奖励。'))routeController.fleeCombat()},
   skipReward:()=>finishRouteNode(),
   backMap:()=>show('map'),
   restart:()=>characterSelect(),
