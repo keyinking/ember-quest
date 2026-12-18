@@ -160,7 +160,10 @@ test('combat save with an unknown active route node is rejected before continuin
 
   await expect(page.locator('#continueRun')).toBeEnabled();
   await page.locator('#continueRun').click();
-  await page.locator('.profile-continue').click();
+  const profile = page.locator('.profile-card').first();
+  await expect(profile).toContainText('存档异常，原数据已保留');
+  await expect(profile.locator('.profile-continue')).toHaveText('检查存档');
+  await profile.locator('.profile-continue').click();
   await expect(page.locator('#profiles')).toHaveClass(/active/);
   expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
