@@ -80,7 +80,7 @@ import { TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTrophy } from '../systems/as
         : trophy.variant === 'witch'
           ? '<path d="M69 28a25 25 0 1 0 0 50 21 21 0 1 1 0-50z" fill="#fff9" stroke="#fff" stroke-width="2"/><path d="m82 30 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#fff"/>'
           : '<path d="m60 29 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff8" stroke="#fff" stroke-width="1"/>';
-      return '<article class="trophy-card trophy-' + trophy.material + (unlocked ? ' unlocked' : ' locked') + '" aria-label="' + trophy.name + (unlocked ? ' 已获得' : ' 未解锁') + '">' +
+      return '<article class="trophy-card trophy-' + trophy.material + (trophy.variant ? ' trophy-' + trophy.variant : '') + (unlocked ? ' unlocked' : ' locked') + '" aria-label="' + trophy.name + (unlocked ? ' 已获得' : ' 未解锁') + '">' +
         '<div class="trophy-art"><svg viewBox="0 0 120 132" role="img" aria-hidden="true"><defs>' + gradient + '</defs>' +
         '<path class="trophy-handle" d="M28 27H13v17c0 19 12 29 29 29M92 27h15v17c0 19-12 29-29 29" fill="none" stroke="url(#cup-' + trophy.id + ')" stroke-width="10" stroke-linecap="round"/>' +
         '<path d="M28 18h64v28c0 25-14 42-32 42S28 71 28 46z" fill="url(#cup-' + trophy.id + ')" stroke="#fff7" stroke-width="2"/>' +
