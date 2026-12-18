@@ -1,0 +1,69 @@
+'use strict';
+const { test, expect } = require('@playwright/test');
+
+test('trophy room displays seven collectible trophies for each hero', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#openTrophyRoom').click();
+  await expect(page.locator('#trophies')).toHaveClass(/active/);
+  await expect(page.locator('.trophy-hero')).toHaveCount(2);
+  await expect(page.locator('.trophy-hero').nth(0).locator('.trophy-card')).toHaveCount(7);
+  await expect(page.locator('.trophy-hero').nth(1).locator('.trophy-card')).toHaveCount(7);
+  await expect(page.locator('.trophy-card.locked')).toHaveCount(14);
+  await expect(page.locator('#trophyGallery')).toContainText('灰烬骑士');
+  await expect(page.locator('#trophyGallery')).toContainText('焰语巫女');
+  expect(pageErrors).toEqual([]);
+});
+
+test('ascension rules apply distinct hero penalties and award seven trophies before endless records', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createAscensionSystem, TROPHY_TIERS } = await import('/src/systems/ascension-system.js');
+    const values = new Map();
+    const storage = {
+      getItem: key => values.get(key) || null,
+      setItem: (key, value) => values.set(key, value)
+    };
+    const system = createAscensionSystem({ heroes: { knight: {}, witch: {} }, storage });
+    const initial = system.getProgress('knight');
+    const knightPenalty = system.getRunModifiers('knight', 72, 1);
+    const knightFinalPenalty = system.getRunModifiers('knight', 72, 6);
+    const witchPenalty = system.getRunModifiers('witch', 54, 1);
+    const witchFinalPenalty = system.getRunModifiers('witch', 54, 6);
+    const awards = [];
+    for (let index = 0; index < 8; index += 1) {
+      awards.push(system.recordVictory('knight'));
+    }
+    return {
+      initial: initial.completedRuns,
+      knightPenalty,
+      knightFinalPenalty,
+      witchPenalty,
+      witchFinalPenalty,
+      trophyCount: TROPHY_TIERS.length,
+      seventhAward: awards[6].trophy?.id,
+      eighthAward: awards[7].trophy,
+      progress: system.getProgress('knight'),
+      multiplierAtFirstEndless: system.getEnemyMultiplier(7),
+      multiplierAtSecondEndless: system.getEnemyMultiplier(8)
+    };
+  });
+
+  expect(result.initial).toBe(0);
+  expect(result.knightPenalty).toEqual({ maxHp: 62, startingHandSize: 5 });
+  expect(result.knightFinalPenalty).toEqual({ maxHp: 12, startingHandSize: 5 });
+  expect(result.witchPenalty).toEqual({ maxHp: 54, startingHandSize: 4 });
+  expect(result.witchFinalPenalty).toEqual({ maxHp: 54, startingHandSize: 3 });
+  expect(result.trophyCount).toBe(7);
+  expect(result.seventhAward).toBe('rainbow');
+  expect(result.eighthAward).toBeNull();
+  expect(result.progress).toMatchObject({
+    completedRuns: 8,
+    unlockedTrophies: 7,
+    infiniteLevel: 1,
+    bestInfiniteLevel: 1
+  });
+  expect(result.multiplierAtFirstEndless).toBeCloseTo(1.05);
+  expect(result.multiplierAtSecondEndless).toBeCloseTo(1.1);
+});
