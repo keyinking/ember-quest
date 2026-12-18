@@ -284,7 +284,7 @@ async function chooseVisibleReward(page) {
 
 async function readJourneySnapshot(page) {
   return page.evaluate(() => {
-    const hp = document.querySelector('#hpTop')?.textContent?.match(/(\\d+)\\/(\\d+)/);
+    const hp = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
     const enemyTitle = document.querySelector('#enemyTitle')?.textContent || '';
     return {
       hero: document.querySelector('#characterLabel')?.textContent?.trim() || '',
