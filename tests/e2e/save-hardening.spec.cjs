@@ -71,6 +71,13 @@ test('corrupt primary save recovers the previous valid snapshot without overwrit
 
   await page.evaluate(key => {
     localStorage.setItem(key, '{broken-json');
+    // Simulate corruption performed while the application is not running.
+    // Otherwise the app's pagehide autosave would legitimately rewrite the
+    // primary snapshot before the reload and invalidate this recovery scenario.
+    window.addEventListener('pagehide', event => event.stopImmediatePropagation(), {
+      capture: true,
+      once: true
+    });
   }, key);
   await page.reload();
   await openActiveProfile(page);
