@@ -304,3 +304,63 @@ main{padding-top:0}
   .screen.active{animation:none!important}
   #map .route-stage .route-node{transition:none}
 }
+
+
+/* Desktop combat cards: expose complete rules text without clipping the hand. */
+@media (min-width: 900px) {
+  #battle .hand-wrap {
+    overflow: visible;
+  }
+  #battle .hand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: center;
+    align-content: flex-start;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    gap: 18px 14px;
+    padding: 18px 10px 24px;
+  }
+  #battle .hand > .card {
+    position: relative;
+    flex: 0 1 180px;
+    width: 180px;
+    min-width: 160px;
+    max-width: 196px;
+    height: 320px;
+    min-height: 0;
+    overflow: visible;
+    transform-origin: center bottom;
+    z-index: 1;
+  }
+  #battle .hand > .card .card-frame {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    gap: 6px;
+  }
+  #battle .hand > .card .card-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #battle .hand > .card .card-art {
+    flex: 0 0 108px;
+    height: 108px;
+    min-height: 108px;
+  }
+  #battle .hand > .card .card-desc {
+    flex: 1 1 auto;
+    min-height: 56px;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  #battle .hand > .card:hover,
+  #battle .hand > .card:focus-visible {
+    z-index: 30;
+    transform: translateY(-10px) scale(1.035);
+    filter: brightness(1.1);
+  }
+}
