@@ -109,9 +109,9 @@
     }
     function refreshTitleMenu(hasSave) {
       const button = $('continueRun');
-      if (!button) return;
-      button.disabled = !hasSave;
-      $('saveHint').textContent = hasSave ? '已检测到本地冒险存档 · 进度自动保存' : '暂无冒险存档 · 开始游戏后自动保存';
+      if (button) button.disabled = !hasSave;
+      const hint = $('saveHint');
+      if (hint) hint.textContent = hasSave ? '已检测到本地冒险存档 · 进度自动保存' : '暂无冒险存档 · 开始游戏后自动保存';
     }
     function setSaveHint(message) { $('saveHint').textContent = message; }
     function show(id){const s=getState();document.querySelectorAll('main .screen').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-hidden','true')});const target=$(id);if(!target)throw new Error('Unknown screen: '+id);target.classList.add('active');target.setAttribute('aria-hidden','false');const runControlsVisible=['map','battle','reward','event','camp','shop','deck'].includes(id);$('saveBtn').hidden=!runControlsVisible;$('abandonRun').hidden=!runControlsVisible;$('gameTop').style.display=id==='title'?'none':'flex';document.querySelector('.footer').style.display=id==='title'?'none':'flex';document.body.dataset.screen=id;updateTop();window.scrollTo({top:0,left:0,behavior:'instant'});if(id==='trophies'){renderTrophyRoom()}if(id==='map'){renderRouteMap();$('mapHp').textContent='生命 '+s.hp+'/'+s.maxHp;$('characterLabel').textContent=HEROES[s.hero].name+' · '+HEROES[s.hero].role}}
