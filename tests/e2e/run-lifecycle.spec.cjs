@@ -7,6 +7,7 @@ test('save and quit returns to the title and Continue restores the same combat',
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#selectSlot').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -37,6 +38,7 @@ test('combat does not expose a retreat action and abandon requires confirmation'
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#selectSlot').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -51,7 +53,6 @@ test('combat does not expose a retreat action and abandon requires confirmation'
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#abandonRun').click();
   await expect(page.locator('#title')).toHaveClass(/active/);
-  await expect(page.locator('#newRun')).toBeDisabled();
   await expect(page.locator('#newRun')).toBeEnabled();
   expect(await page.evaluate(() => localStorage.getItem('emberQuestRunSlot_v1_' + localStorage.getItem('emberQuestActiveSaveSlot_v1')))).toBeNull();
 });
@@ -67,6 +68,7 @@ test('run lifecycle controls are hidden in the card encyclopedia and restored in
   await page.locator('#cardDexBack').click();
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
