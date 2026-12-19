@@ -13,7 +13,9 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
     return ids.map((id, index) => {
       const payload = readPayload(id);
       const game = payload?.game;
-      return { id, name: labels[index], hero: game?.hero || null, createdAt: payload?.createdAt || null, updatedAt: payload?.updatedAt || null, occupied: Boolean(payload) };
+      let stored = false;
+      try { stored = storage.getItem(key(id)) !== null; } catch {}
+      return { id, name: labels[index], hero: game?.hero || null, createdAt: payload?.createdAt || null, updatedAt: payload?.updatedAt || null, occupied: stored, valid: Boolean(payload) };
     });
   }
   function get(id) { return list().find(slot => slot.id === id) || null; }
