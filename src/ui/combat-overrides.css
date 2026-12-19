@@ -193,3 +193,5 @@
   #battle .vitality-hud { width:min(100%,230px); padding:6px 7px; }
   #battle .vitality-hud .hp-label { font-size:12px; }
 }
+
+/* HUD revision checkpoint: all layered vitality styles are included in this revision. */
