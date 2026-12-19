@@ -1,5 +1,4 @@
 /* Mobile-first interaction layer. Loaded after the legacy and expedition styles. */
-:root{--mobile-safe-bottom:env(safe-area-inset-bottom,0px)}
 html,body{max-width:100%;overflow-x:hidden}
 body{-webkit-text-size-adjust:100%;overscroll-behavior-x:none}
 button,input,select,textarea{font:inherit}
