@@ -58,7 +58,7 @@ export function createProfileController({
 
     if (saveService.load()) {
       const state = getState();
-      if (state.combat && getEnemy()) {
+      if (state.combat?.enemy) {
         getCombatController().resetLog();
         showScreen('battle');
         getCombatController().renderBattle();
