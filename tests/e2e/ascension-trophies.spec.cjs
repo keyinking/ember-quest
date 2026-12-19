@@ -101,8 +101,7 @@ test('repeated enemy charge cannot stack beyond ten bonus damage', async ({ page
 test('hero selection explains the next run penalty before starting an expedition', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileName').fill('测试角色');
-  await page.locator('#createProfile').click();
+  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await expect(page.locator('#characterChoices .ascension-preview')).toHaveCount(2);
   await expect(page.locator('#characterChoices')).toContainText('血誓试炼');
   await expect(page.locator('#characterChoices')).toContainText('秘仪试炼');
