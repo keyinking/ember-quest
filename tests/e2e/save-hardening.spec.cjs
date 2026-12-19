@@ -6,6 +6,7 @@ async function createCharacter(page) {
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#selectSlot').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
 }
 
@@ -20,6 +21,7 @@ async function getActiveSaveKey(page) {
 async function openActiveProfile(page) {
   await page.locator('#newRun').click();
   await page.locator('.profile-card').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#selectSlot').click();
 }
 
@@ -115,6 +117,7 @@ test('browser storage write failures do not prevent starting or navigating the g
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
