@@ -14,18 +14,25 @@ test('hero selection and enemy types load painterly raster character portraits',
   await expect(page.locator('#characterChoices .character-art .character-portrait')).toHaveCount(2);
 
   const heroPortraits = await page.locator('#characterChoices .character-art .character-portrait').evaluateAll(nodes =>
-    nodes.map(node => ({
-      className: node.className,
-      label: node.getAttribute('aria-label'),
-      background: getComputedStyle(node).backgroundImage,
-      position: getComputedStyle(node).backgroundPosition
-    }))
+    nodes.map(node => {
+      const image = node.querySelector('.character-sprite-image');
+      return {
+        className: node.className,
+        label: node.getAttribute('aria-label'),
+        src: image?.getAttribute('src'),
+        complete: image?.complete,
+        naturalWidth: image?.naturalWidth,
+        naturalHeight: image?.naturalHeight,
+        width: node.getBoundingClientRect().width,
+        height: node.getBoundingClientRect().height
+      };
+    })
   );
   expect(heroPortraits.map(item => item.className)).toEqual([
     'character-portrait portrait-hero-knight',
     'character-portrait portrait-hero-witch'
   ]);
-  expect(heroPortraits.every(item => item.background.includes('character-sprite.svg') && item.label)).toBe(true);
+  expect(heroPortraits.every(item => item.src === './assets/characters/character-sprite.svg' && item.complete && item.naturalWidth === 420 && item.naturalHeight === 280 && item.label && item.width > 150 && item.height > 150)).toBe(true);
 
   const enemyPortraits = await page.evaluate(() => {
     const kinds = ['tree', 'wolf', 'knight', 'warlock'];
@@ -35,12 +42,17 @@ test('hero selection and enemy types load painterly raster character portraits',
       host.innerHTML = window.EmberQuestDebug.enemyArt(kind);
       const node = host.firstElementChild;
       document.body.appendChild(host);
+      const image = node.querySelector('.character-sprite-image');
       const result = {
         kind,
         className: node.className,
         label: node.getAttribute('aria-label'),
-        background: getComputedStyle(node).backgroundImage,
-        position: getComputedStyle(node).backgroundPosition
+        src: image?.getAttribute('src'),
+        complete: image?.complete,
+        naturalWidth: image?.naturalWidth,
+        naturalHeight: image?.naturalHeight,
+        width: node.getBoundingClientRect().width,
+        height: node.getBoundingClientRect().height
       };
       host.remove();
       return result;
@@ -52,7 +64,7 @@ test('hero selection and enemy types load painterly raster character portraits',
     'character-portrait portrait-enemy-knight',
     'character-portrait portrait-warlock'
   ]);
-  expect(enemyPortraits.every(item => item.background.includes('character-sprite.svg') && item.label)).toBe(true);
+  expect(enemyPortraits.every(item => item.src === './assets/characters/character-sprite.svg' && item.complete && item.naturalWidth === 420 && item.naturalHeight === 280 && item.label && item.width > 150 && item.height > 150)).toBe(true);
 
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
@@ -60,20 +72,27 @@ test('hero selection and enemy types load painterly raster character portraits',
   await expect(page.locator('#playerArt .character-portrait')).toHaveCount(1);
   await expect(page.locator('#enemyArt .character-portrait')).toHaveCount(1);
 
-  const renderedPortraits = await page.evaluate(() => ({
-    player: {
-      background: getComputedStyle(document.querySelector('#playerArt .character-portrait')).backgroundImage,
-      width: document.querySelector('#playerArt .character-portrait').getBoundingClientRect().width,
-      height: document.querySelector('#playerArt .character-portrait').getBoundingClientRect().height
-    },
-    enemy: {
-      background: getComputedStyle(document.querySelector('#enemyArt .character-portrait')).backgroundImage,
-      width: document.querySelector('#enemyArt .character-portrait').getBoundingClientRect().width,
-      height: document.querySelector('#enemyArt .character-portrait').getBoundingClientRect().height
-    }
-  }));
-  expect(renderedPortraits.player.background).toContain('character-sprite.svg');
-  expect(renderedPortraits.enemy.background).toContain('character-sprite.svg');
+  const renderedPortraits = await page.evaluate(() => {
+    const read = selector => {
+      const node = document.querySelector(selector + ' .character-portrait');
+      const image = node?.querySelector('.character-sprite-image');
+      return {
+        src: image?.currentSrc,
+        complete: image?.complete,
+        naturalWidth: image?.naturalWidth,
+        naturalHeight: image?.naturalHeight,
+        width: node?.getBoundingClientRect().width,
+        height: node?.getBoundingClientRect().height
+      };
+    };
+    return { player: read('#playerArt'), enemy: read('#enemyArt') };
+  });
+  for (const portrait of Object.values(renderedPortraits)) {
+    expect(portrait.src).toContain('/assets/characters/character-sprite.svg');
+    expect(portrait.complete).toBe(true);
+    expect(portrait.naturalWidth).toBe(420);
+    expect(portrait.naturalHeight).toBe(280);
+  }
   expect(renderedPortraits.player.height).toBeGreaterThan(180);
   expect(renderedPortraits.enemy.height).toBeGreaterThan(180);
   expect(pageErrors).toEqual([]);
