@@ -190,6 +190,30 @@ export function createSaveService({
     } catch { return false; }
   }
 
+  function inspect() {
+    try {
+      const payload = JSON.parse((storage || window.localStorage).getItem(storageKey()) || 'null');
+      const game = payload?.game || null;
+      const activeNode = game?.activeNodeId
+        ? game.route?.flatMap(row => row.nodes || []).find(node => node.id === game.activeNodeId) || null
+        : null;
+      return {
+        payloadExists: Boolean(payload),
+        payloadVersion: payload?.version ?? null,
+        gameValid: Boolean(game && isValidGameState(game)),
+        routeValid: Boolean(game && isValidRoute(game.route)),
+        combatValid: Boolean(game && isValidCombat(game.combat)),
+        activeNodeId: game?.activeNodeId ?? null,
+        activeNodeFloor: activeNode?.floor ?? null,
+        routeStep: game?.routeStep ?? null,
+        routeVersion: game?.routeVersion ?? null,
+        enemyIntent: game?.combat?.enemy?.intentType ?? null
+      };
+    } catch (error) {
+      return { error: error.message };
+    }
+  }
+
   function clear() {
     try {
       const targetStorage = storage || window.localStorage;
@@ -204,5 +228,5 @@ export function createSaveService({
     }
   }
 
-  return Object.freeze({ save, hasSave, load, clear, isValidGameState });
+  return Object.freeze({ save, hasSave, load, clear, isValidGameState, inspect });
 }
