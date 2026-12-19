@@ -87,6 +87,17 @@ test('corrupt primary save recovers the previous valid snapshot without overwrit
   }), key);
   expect(storedAfterRecovery.primary).toBe('{broken-json');
   expect(JSON.parse(storedAfterRecovery.backup).game.gold).toBe(17);
+
+  const saveAfterRecovery = await page.evaluate(() => {
+    window.EmberQuestDebug.state.gold = 42;
+    return window.EmberQuestDebug.save();
+  });
+  expect(saveAfterRecovery).toBe(true);
+  const afterNewSave = await page.evaluate(key => ({
+    primary: JSON.parse(localStorage.getItem(key)).game.gold,
+    backup: JSON.parse(localStorage.getItem(key + '.backup')).game.gold
+  }), key);
+  expect(afterNewSave).toEqual({ primary: 42, backup: 17 });
 });
 
 test('interrupted combat restores the enemy, active node and current turn after reload', async ({ page }) => {
