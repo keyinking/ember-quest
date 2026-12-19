@@ -83,17 +83,19 @@ export function createSaveService({
       isValidGameState(payload.game) && canRestoreCombat(payload.game));
   }
 
+  let restoredFromBackup = false;
+
   function readPayload() {
     const targetStorage = storage || window.localStorage;
     const primaryKey = storageKey();
     let primary = null;
     try { primary = JSON.parse(targetStorage.getItem(primaryKey) || 'null'); } catch {}
-    if (isValidPayload(primary)) return primary;
+    if (isValidPayload(primary)) return { payload: primary, source: 'primary' };
 
     // A malformed primary must not prevent attempting the last known-good snapshot.
     let backup = null;
     try { backup = JSON.parse(targetStorage.getItem(primaryKey + '.backup') || 'null'); } catch {}
-    return isValidPayload(backup) ? backup : null;
+    return isValidPayload(backup) ? { payload: backup, source: 'backup' } : null;
   }
 
   function hasSave() {
@@ -118,13 +120,25 @@ export function createSaveService({
       const targetStorage = storage || window.localStorage;
       const primaryKey = storageKey();
       let previous = null;
-      try { previous = JSON.parse(targetStorage.getItem(primaryKey) || 'null'); } catch {}
+      let primaryExists = false;
+      try {
+        const rawPrimary = targetStorage.getItem(primaryKey);
+        primaryExists = rawPrimary !== null;
+        previous = JSON.parse(rawPrimary || 'null');
+      } catch {}
+      const backupPayload = (() => {
+        try { return JSON.parse(targetStorage.getItem(primaryKey + '.backup') || 'null'); } catch { return null; }
+      })();
+      // Lifecycle handlers can fire while a page is reloading. Do not let stale
+      // in-memory state overwrite a recoverable backup before the player loads it.
+      if (primaryExists && !isValidPayload(previous) && isValidPayload(backupPayload) && !restoredFromBackup) {
+        return false;
+      }
       if (isValidPayload(previous)) {
         targetStorage.setItem(primaryKey + '.backup', JSON.stringify(previous));
       }
-      // If the primary is corrupt, preserve the existing backup and replace only
-      // the primary with the newly validated in-memory state.
       targetStorage.setItem(primaryKey, JSON.stringify({ version: 2, game: state }));
+      restoredFromBackup = false;
       refreshTitleMenu();
       return true;
     } catch {
@@ -135,10 +149,11 @@ export function createSaveService({
 
   function load() {
     try {
-      const payload = readPayload();
-      if (!payload) return false;
+      const result = readPayload();
+      if (!result) return false;
+      restoredFromBackup = result.source === 'backup';
 
-      const state = payload.game;
+      const state = result.payload.game;
       state.ascensionLevel = Number.isSafeInteger(state.ascensionLevel) && state.ascensionLevel >= 0 ? state.ascensionLevel : 0;
       state.startingHandSize = Number.isInteger(state.startingHandSize) && state.startingHandSize >= 1 && state.startingHandSize <= 5 ? state.startingHandSize : 5;
       state.relics = Array.isArray(state.relics) ? state.relics : [];
