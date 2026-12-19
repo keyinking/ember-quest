@@ -18,6 +18,7 @@ test('save and quit returns to the title and Continue restores the same combat',
   }));
 
   await page.locator('#saveBtn').click();
+  console.log('SAVE_DIAGNOSTICS', await page.evaluate(() => window.EmberQuestDebug.inspectSave()));
   await expect(page.locator('#title')).toHaveClass(/active/);
   await expect(page.locator('#newRun')).toBeEnabled();
   await page.locator('#newRun').click();
