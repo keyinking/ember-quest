@@ -1,0 +1,10 @@
+/* Static game configuration. Keep balance and presentation metadata out of the application composition root. */
+export const NODE_INFO={combat:{icon:'⚔',name:'普通战斗',desc:'普通战斗，胜利获得金币与卡牌。'},elite:{icon:'✧',name:'精英战斗',desc:'高风险战斗，奖励更丰厚。'},rest:{icon:'♨',name:'营火',desc:'恢复生命或锻造卡牌。'},event:{icon:'✦',name:'随机事件',desc:'未知事件与抉择。'},shop:{icon:'⌘',name:'流浪商店',desc:'购买卡牌与补给。'},treasure:{icon:'◈',name:'宝箱',desc:'获得金币与珍贵奖励。'},boss:{icon:'☠',name:'幕末守关者',desc:'击败守关者，完成本幕远征。'}};
+
+export const ACTS=[{name:'灰烬之径',subtitle:'被遗忘的王国',boss:'灰烬君王',bossKind:'warlock',bossMechanic:'ash_king',hue:'#d58b65'},{name:'月蚀圣林',subtitle:'沉睡的古老森林',boss:'月蚀古树',bossKind:'tree',bossMechanic:'moon_tree',hue:'#83ad8a'},{name:'幽冥王庭',subtitle:'亡者的冠冕',boss:'冥府执政官',bossKind:'knight',bossMechanic:'underworld_regent',hue:'#9c88c8'},{name:'星陨神殿',subtitle:'世界尽头的神谕',boss:'星陨巨像',bossKind:'warlock',bossMechanic:'star_titan',hue:'#d5b36c'}];
+
+export const RELICS={emberHeart:{name:'余烬之心',desc:'每场战斗胜利后恢复 4 点生命。',icon:'♥'},ironAnchor:{name:'铁锚',desc:'每场战斗开始时获得 8 点格挡。',icon:'⚓'},firstLight:{name:'初光灯盏',desc:'每场战斗第一回合获得 1 点额外能量。',icon:'☼'},warDrum:{name:'战鼓',desc:'每打出 3 张攻击牌，获得 4 点格挡。',icon:'♬'},goldenCompass:{name:'黄金罗盘',desc:'获得金币时额外获得 5 枚金币。',icon:'✦'},bloodVial:{name:'鲜血圣杯',desc:'每场战斗胜利后恢复 2 点生命。',icon:'♜'},ashPendant:{name:'灰烬吊坠',desc:'战斗开始时抽 1 张牌。',icon:'◇'},merchantSeal:{name:'商人徽记',desc:'商店卡牌价格降低 15%。',icon:'▣'}};
+
+export const POTIONS={fire:{name:'烈焰药水',desc:'对敌人造成 15 点伤害。',icon:'🔥'},guard:{name:'磐石药水',desc:'获得 12 点格挡。',icon:'🛡'},heal:{name:'生命药水',desc:'恢复 12 点生命。',icon:'✚'}};
+
+export const DEX_ARCHETYPE={strike:'力量/进攻',heavy:'力量/进攻',strikePlus:'力量/进攻',heavyPlus:'力量/进攻',riposte:'防御反击',guard:'防御/格挡',guardPlus:'防御/格挡',ward:'防御/格挡',sweep:'攻防一体',iron:'防御/过牌',focus:'过牌/循环',flame:'法术爆发',flamePlus:'法术爆发',spark:'法术/低费',meteor:'法术爆发',ashnova:'法术/过牌',soulstorm:'法术/过牌',worldfire:'法术终结',drain:'法术/续航',phoenix:'法术/续航',battleFervor:'力量成长',emberBrand:'灼烧持续伤害',cinderTrap:'灼烧持续伤害',infernalBrand:'灼烧爆发',exposeWeakness:'易伤/过牌',riposteGuard:'格挡反击',battleRhythm:'力量/过牌',soulHarvest:'法术续航',flameCyclone:'抽牌循环',ashenBulwark:'高额格挡',overwhelmingForce:'力量终结',phoenixSpark:'灼烧低费',quickInsight:'抽牌循环'};
