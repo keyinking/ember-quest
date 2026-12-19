@@ -5,8 +5,10 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
   const key = id => 'emberQuestRunSlot_v1_' + id;
   function readPayload(id) {
     try {
-      const value = JSON.parse(storage.getItem(key(id)) || 'null');
-      return value && value.version === 2 && value.game && heroes[value.game.hero] ? value : null;
+      const primary = JSON.parse(storage.getItem(key(id)) || 'null');
+      if (primary && primary.version === 2 && primary.game && heroes[primary.game.hero]) return primary;
+      const backup = JSON.parse(storage.getItem(key(id) + '.backup') || 'null');
+      return backup && backup.version === 2 && backup.game && heroes[backup.game.hero] ? backup : null;
     } catch { return null; }
   }
   function list() {
