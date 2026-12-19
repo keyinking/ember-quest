@@ -28,7 +28,7 @@ function heroArt(kind){
   witch:['portrait-hero-witch','焰语巫女']
  };
  const item=portraits[kind]||portraits.knight;
- return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image" src="./assets/characters/character-sprite.svg" alt="" aria-hidden="true"></div>';
 }
 function enemyArt(kind){
  const portraits={
@@ -38,7 +38,7 @@ function enemyArt(kind){
   warlock:['portrait-warlock','深渊术士']
  };
  const item=portraits[kind]||portraits.knight;
- return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image" src="./assets/characters/character-sprite.svg" alt="" aria-hidden="true"></div>';
 }
 let s=null,enemy=null,selectedHero='knight',activeNode=null,activeProfile=null,selectedSlotId='',highlightedSlotId='';
 const profileService=createProfileService({storage:window.localStorage,heroes:HEROES});
