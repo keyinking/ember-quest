@@ -1,0 +1,16 @@
+/* Extracted from index.html without changing declarations or cascade order. */
+#cardDex .dex-toolbar{align-items:flex-end}
+#cardDex .dex-filter-groups{display:grid;gap:9px;min-width:0}
+#cardDex .dex-filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#cardDex .dex-filter-row>b{min-width:42px;color:#d6bd98;font-size:12px;letter-spacing:.08em}
+#cardDex .dex-filters button{min-height:32px}
+#cardDex .dex-filters button[data-dex-filter^="hero:"]{border-color:#806c83}
+#cardDex .dex-card-meta{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:auto;padding-top:8px}
+#cardDex .dex-owner{font-size:10px;letter-spacing:.04em;border:1px solid #a77c55;border-radius:12px;padding:3px 8px;color:#f2d3a0;background:#30251e}
+#cardDex .hero-card-witch .dex-owner{border-color:#a98ad0;color:#e4d3ff;background:#28203b}
+#cardDex .hero-card-knight .dex-owner{border-color:#bd805a;color:#ffd4a6;background:#35231f}
+#cardDex .hero-card-neutral .dex-owner{border-color:#78a9a5;color:#c8ece2;background:#1e3034}
+#cardDex .dex-archetype{font-size:10px;color:#b8a9ba}
+#cardDex .card-frame .card-art{height:148px;min-height:148px}
+#cardDex .card-frame .card-art svg{filter:saturate(1.22) contrast(1.1)}
+@media(max-width:650px){#cardDex .dex-filter-row{align-items:flex-start}#cardDex .dex-filter-row>b{padding-top:8px}#cardDex .dex-filters{flex:1}#cardDex .dex-filters button{padding:6px 9px;font-size:11px}#cardDex .card-frame .card-art{height:112px;min-height:112px}}
