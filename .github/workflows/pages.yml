@@ -37,9 +37,40 @@ jobs:
             playwright-report/
           if-no-files-found: ignore
           retention-days: 14
+
+  full-gameplay:
+    # Full four-act runs are intentionally separate from fast browser regression.
+    # They run on main pushes and manual dispatches, not on every pull request.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run both heroes through all four acts
+        run: npm run test:full
+      - name: Upload full gameplay diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-gameplay-diagnostics
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
   deploy:
     if: github.event_name != 'pull_request'
-    needs: test
+    needs: [test, full-gameplay]
     # Never interrupt an in-progress Pages deployment. A newer successful
     # run may replace an older pending deployment, but cannot cancel the active one.
     concurrency:
