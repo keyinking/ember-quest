@@ -13,6 +13,11 @@ test('hero selection and enemy types load painterly raster character portraits',
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await expect(page.locator('#characterChoices .character-art .character-portrait')).toHaveCount(2);
 
+  await page.waitForFunction(() => [...document.querySelectorAll('#characterChoices .character-art .character-portrait')].every(node => {
+    const image = node.querySelector('.character-sprite-image');
+    return image?.complete && image.naturalWidth === 420 && image.naturalHeight === 280;
+  }));
+
   const heroPortraits = await page.locator('#characterChoices .character-art .character-portrait').evaluateAll(nodes =>
     nodes.map(node => {
       const image = node.querySelector('.character-sprite-image');
