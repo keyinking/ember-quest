@@ -614,7 +614,7 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   await page.reload();
   await expect(page.locator('#title')).toHaveClass(/active/);
   await page.locator('#continueRun').click();
-  await page.locator('.profile-continue').click();
+  await page.locator('#profileList .profile-card.occupied .profile-continue').first().click();
   await expect(page.locator('#map')).toHaveClass(/active/);
   expect(pageErrors).toEqual([]);
 });
