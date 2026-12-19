@@ -20,7 +20,7 @@ test('save and quit returns to the title and Continue restores the same combat',
   await expect(page.locator('#title')).toHaveClass(/active/);
   await expect(page.locator('#continueRun')).toBeEnabled();
   await page.locator('#continueRun').click();
-  await page.locator('.profile-continue').click();
+  await page.locator('#profileList .profile-card.occupied .profile-continue').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
 
   const after = await page.evaluate(() => ({
@@ -49,7 +49,8 @@ test('combat does not expose a retreat action and abandon requires confirmation'
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#abandonRun').click();
   await expect(page.locator('#title')).toHaveClass(/active/);
-  await expect(page.locator('#continueRun')).toBeEnabled();
+  await expect(page.locator('#continueRun')).toBeDisabled();
+  await expect(page.locator('#newRun')).toBeEnabled();
   expect(await page.evaluate(() => localStorage.getItem('emberQuestRunSlot_v1_' + localStorage.getItem('emberQuestActiveSaveSlot_v1')))).toBeNull();
 });
 
