@@ -4,12 +4,12 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
   const labels = ['存档一', '存档二', '存档三'];
   const key = id => 'emberQuestRunSlot_v1_' + id;
   function readPayload(id) {
-    try {
-      const primary = JSON.parse(storage.getItem(key(id)) || 'null');
-      if (primary && primary.version === 2 && primary.game && heroes[primary.game.hero]) return primary;
-      const backup = JSON.parse(storage.getItem(key(id) + '.backup') || 'null');
-      return backup && backup.version === 2 && backup.game && heroes[backup.game.hero] ? backup : null;
-    } catch { return null; }
+    let primary = null;
+    let backup = null;
+    try { primary = JSON.parse(storage.getItem(key(id)) || 'null'); } catch {}
+    if (primary && primary.version === 2 && primary.game && heroes[primary.game.hero]) return primary;
+    try { backup = JSON.parse(storage.getItem(key(id) + '.backup') || 'null'); } catch {}
+    return backup && backup.version === 2 && backup.game && heroes[backup.game.hero] ? backup : null;
   }
   function list() {
     return ids.map((id, index) => {
