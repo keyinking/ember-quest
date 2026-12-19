@@ -49,6 +49,46 @@ test('save validation refuses corrupt in-memory state without overwriting the la
   expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
 
+
+test('corrupt primary save recovers the previous valid snapshot without overwriting it', async ({ page }) => {
+  await createCharacter(page);
+  const key = await getActiveSaveKey(page);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.state.gold = 17;
+    if (!debug.save()) throw new Error('Could not create first checkpoint');
+    debug.state.gold = 99;
+    if (!debug.save()) throw new Error('Could not create second checkpoint');
+  });
+
+  const beforeCorruption = await page.evaluate(key => ({
+    primary: localStorage.getItem(key),
+    backup: localStorage.getItem(key + '.backup')
+  }), key);
+  expect(JSON.parse(beforeCorruption.backup).game.gold).toBe(17);
+  expect(JSON.parse(beforeCorruption.primary).game.gold).toBe(99);
+
+  await page.evaluate(key => {
+    localStorage.setItem(key, '{broken-json');
+  }, key);
+  await page.reload();
+  await openActiveProfile(page);
+
+  const recovered = await page.evaluate(() => ({
+    hasSave: window.EmberQuestDebug.hasSave(),
+    gold: window.EmberQuestDebug.state.gold
+  }));
+  expect(recovered).toEqual({ hasSave: true, gold: 17 });
+
+  const storedAfterRecovery = await page.evaluate(key => ({
+    primary: localStorage.getItem(key),
+    backup: localStorage.getItem(key + '.backup')
+  }), key);
+  expect(storedAfterRecovery.primary).toBe('{broken-json');
+  expect(JSON.parse(storedAfterRecovery.backup).game.gold).toBe(17);
+});
+
 test('interrupted combat restores the enemy, active node and current turn after reload', async ({ page }) => {
   await createCharacter(page);
   const key = await getActiveSaveKey(page);
