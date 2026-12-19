@@ -61,3 +61,57 @@
     z-index: 40;
   }
 }
+
+
+/* Combat readability: keep player/enemy block values inside the scene and visually prominent. */
+@media (min-width: 900px) {
+  #battle .battle-scene {
+    height: clamp(350px, 44svh, 440px);
+    min-height: 350px;
+  }
+
+  #battle .combatants {
+    min-height: 350px;
+    padding: 12px 7% 18px;
+    align-items: end;
+  }
+
+  #battle .fighter {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  #battle .fighter-art {
+    height: clamp(165px, 24svh, 220px);
+  }
+
+  #battle .fighter .block:not(:empty) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 112px;
+    min-height: 36px;
+    margin: 7px auto 2px;
+    padding: 5px 14px;
+    border: 1px solid #8bc8dc;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #183746f2, #101e2bf2);
+    color: #c8f1ff;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: .04em;
+    text-shadow: 0 1px 3px #000;
+    box-shadow: 0 3px 12px #0008, inset 0 0 12px #70c8e522;
+  }
+
+  #battle .fighter .block:not(:empty)::before {
+    content: "◆";
+    margin-right: 7px;
+    color: #9ed9ec;
+    font-size: 12px;
+  }
+}
