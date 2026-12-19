@@ -63,6 +63,7 @@ test('battle UI explains enemy-specific intents instead of showing generic attac
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -234,6 +235,7 @@ test('boss phase is visible in the battle title and intent telegraph', async ({ 
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await page.evaluate(() => {
@@ -252,6 +254,7 @@ test('boss arena styling, phase transition cue, and opt-in sound control are acc
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#soundToggle')).toHaveAttribute('aria-pressed', 'false');
