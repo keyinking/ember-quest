@@ -78,11 +78,20 @@ export function createSaveService({
 
   function storageKey() { return typeof saveKey === 'function' ? saveKey() : saveKey; }
 
+  function isValidPayload(payload) {
+    return Boolean(payload && payload.version === 2 &&
+      isValidGameState(payload.game) && canRestoreCombat(payload.game));
+  }
+
   function readPayload() {
     const targetStorage = storage || window.localStorage;
-    const payload = JSON.parse(targetStorage.getItem(storageKey()));
-    return payload && payload.version === 2 &&
-      isValidGameState(payload.game) && canRestoreCombat(payload.game) ? payload : null;
+    const primaryKey = storageKey();
+    const primary = JSON.parse(targetStorage.getItem(primaryKey) || 'null');
+    if (isValidPayload(primary)) return primary;
+
+    // Keep the last known-good snapshot separate from the active save.
+    const backup = JSON.parse(targetStorage.getItem(primaryKey + '.backup') || 'null');
+    return isValidPayload(backup) ? backup : null;
   }
 
   function hasSave() {
@@ -105,7 +114,12 @@ export function createSaveService({
 
     try {
       const targetStorage = storage || window.localStorage;
-      targetStorage.setItem(storageKey(), JSON.stringify({ version: 2, game: state }));
+      const primaryKey = storageKey();
+      const previous = JSON.parse(targetStorage.getItem(primaryKey) || 'null');
+      if (isValidPayload(previous)) {
+        targetStorage.setItem(primaryKey + '.backup', JSON.stringify(previous));
+      }
+      targetStorage.setItem(primaryKey, JSON.stringify({ version: 2, game: state }));
       refreshTitleMenu();
       return true;
     } catch {
@@ -159,7 +173,9 @@ export function createSaveService({
   function clear() {
     try {
       const targetStorage = storage || window.localStorage;
-      targetStorage.removeItem(storageKey());
+      const primaryKey = storageKey();
+      targetStorage.removeItem(primaryKey);
+      targetStorage.removeItem(primaryKey + '.backup');
       refreshTitleMenu();
       return true;
     } catch {
