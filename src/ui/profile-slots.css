@@ -8,3 +8,11 @@
 .slot-actions p{margin:0}
 .slot-actions button{min-width:180px}
 @media(max-width:600px){.slot-actions{align-items:stretch;flex-direction:column}.slot-actions button{width:100%;min-height:48px}}
+
+.slot-detail{margin-top:18px;padding:22px;border:1px solid #8a6b58;border-radius:12px;background:linear-gradient(135deg,#302536,#1b1721)}
+.slot-detail-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.slot-detail-heading h2{margin:2px 0 6px;color:#f0c77e;font-size:28px}
+.slot-detail-heading p{margin:0}
+.slot-detail .slot-actions{justify-content:flex-end}
+.slot-detail .slot-actions button{min-width:180px;min-height:48px}
+@media(max-width:600px){.slot-detail-heading{flex-direction:column}.slot-detail .slot-actions{flex-direction:column}.slot-detail .slot-actions button{width:100%}}
