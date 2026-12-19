@@ -22,14 +22,14 @@ test('three numbered save slots can each start either hero and isolate complete 
   await page.evaluate(() => { window.EmberQuestDebug.state.gold = 99; window.EmberQuestDebug.save(); });
   await page.locator('#saveBtn').click();
 
-  await page.locator('#continueRun').click();
+  await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card').nth(0).locator('.profile-continue').click();
   await page.locator('#selectSlot').click();
   const first = await page.evaluate(() => ({ hero: window.EmberQuestDebug.state.hero, gold: window.EmberQuestDebug.state.gold }));
   expect(first).toEqual({ hero: 'knight', gold: 17 });
 
   await page.locator('#saveBtn').click();
-  await page.locator('#continueRun').click();
+  await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card').nth(1).locator('.profile-continue').click();
   await page.locator('#selectSlot').click();
   const second = await page.evaluate(() => ({ hero: window.EmberQuestDebug.state.hero, gold: window.EmberQuestDebug.state.gold }));
