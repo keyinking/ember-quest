@@ -1,0 +1,125 @@
+/* Ember Quest design tokens and global primitives.
+ * Ownership: tokens and global resets live here; screen components live in their
+ * dedicated UI stylesheets. Avoid redefining :root tokens in feature stylesheets.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Core palette */
+  --bg: #100d16;
+  --panel: #211a28;
+  --gold: #e9bd77;
+  --muted: #b5a9b8;
+  --line: #59465a;
+  --red: #d76e69;
+  --green: #83bb91;
+
+  /* Expedition palette aliases */
+  --expedition-ink: #100d16;
+  --expedition-panel: #201925;
+  --expedition-panel-soft: #2a202c;
+  --expedition-line: #705767;
+  --expedition-gold: #e9bd77;
+  --expedition-muted: #b7a9b8;
+
+  /* Layout scale */
+  --content-max: 1240px;
+  --content-wide: 1480px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Shape and interaction */
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --focus-ring: 2px solid #f2d39a;
+  --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100svh;
+  color: #f4e9d9;
+  background: radial-gradient(ellipse at 50% -15%, #523044 0, #211824 42%, #100d16 78%);
+  font: 15px/1.5 Georgia, "Noto Serif SC", serif;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-x: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+  border: 1px solid #795d64;
+  background: linear-gradient(145deg, #4a3444, #241c2b);
+  padding: 10px 17px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: 0.18s;
+}
+
+button:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 18px #0006;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
