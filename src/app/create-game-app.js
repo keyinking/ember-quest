@@ -87,6 +87,7 @@ function continueProfile(id){
 function deleteProfile(slot){
  if(!window.confirm('确定删除'+slot.name+'及其中的全部冒险进度？此操作无法撤销。'))return;
  profileService.remove(slot.id);
+ if(highlightedSlotId===slot.id)highlightedSlotId='';
  if(activeProfile?.id===slot.id){activeProfile=null;selectedSlotId='';s=null;enemy=null;activeNode=null;}
  renderProfiles();refreshTitleMenu();
 }
