@@ -22,6 +22,7 @@ test('save and quit returns to the title and Continue restores the same combat',
   await expect(page.locator('#newRun')).toBeEnabled();
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.occupied .profile-continue').first().click();
+  await page.locator('#selectSlot').click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
 
   const after = await page.evaluate(() => ({
