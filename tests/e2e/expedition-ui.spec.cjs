@@ -40,6 +40,61 @@ test('expedition map and combat use separate focused screens on desktop and mobi
   expect(desktopLayout.handHeight).toBeGreaterThan(180);
   expect(desktopLayout.documentWidth).toBeLessThanOrEqual(desktopLayout.viewportWidth + 1);
 
+  // Audit rendered card content, not just the hand container dimensions.
+  for (const viewport of [{ width: 1024, height: 900 }, { width: 1365, height: 900 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(viewport);
+    const cardAudit = await page.locator('#hand > .card').evaluateAll(cards => {
+      const rect = element => {
+        const box = element.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+      };
+      return {
+        cards: cards.map(card => {
+          const frame = card.querySelector('.card-frame');
+          const description = frame?.querySelector('.card-desc');
+          const type = frame?.querySelector('.card-type');
+          const textRange = document.createRange();
+          if (description) textRange.selectNodeContents(description);
+          return {
+            card: rect(card),
+            frame: frame ? rect(frame) : null,
+            description: description ? rect(description) : null,
+            descriptionText: description && textRange.getClientRects().length ? (() => {
+              const text = textRange.getBoundingClientRect();
+              return { top: text.top, bottom: text.bottom, height: text.height };
+            })() : null,
+            type: type ? rect(type) : null,
+            descriptionTextScrollHeight: description?.scrollHeight ?? 0,
+            descriptionClientHeight: description?.clientHeight ?? 0
+          };
+        }),
+        hand: rect(document.querySelector('#hand')),
+        footer: rect(document.querySelector('#battle .combat-footer')),
+        footerButtonsVisible: [...document.querySelectorAll('#battle .combat-footer button')].every(button => {
+          const box = button.getBoundingClientRect();
+          return box.width > 0 && box.height > 0;
+        })
+      };
+    });
+    expect(cardAudit.cards).toHaveLength(5);
+    expect(cardAudit.footerButtonsVisible).toBe(true);
+    expect(cardAudit.hand.bottom).toBeLessThanOrEqual(cardAudit.footer.top + 1);
+    for (let i = 0; i < cardAudit.cards.length; i++) {
+      const card = cardAudit.cards[i];
+      expect(card.frame, 'card frame must exist').not.toBeNull();
+      expect(card.descriptionText, 'card description text must render').not.toBeNull();
+      expect(card.type, 'card type footer must exist').not.toBeNull();
+      expect(card.descriptionText.bottom).toBeLessThanOrEqual(card.type.top + 1);
+      expect(card.type.bottom).toBeLessThanOrEqual(card.frame.bottom + 1);
+      for (let j = i + 1; j < cardAudit.cards.length; j++) {
+        const other = cardAudit.cards[j].card;
+        const overlapX = Math.min(card.card.right, other.right) - Math.max(card.card.left, other.left);
+        const overlapY = Math.min(card.card.bottom, other.bottom) - Math.max(card.card.top, other.top);
+        expect(overlapX > 2 && overlapY > 2, `Combat cards ${i} and ${j} overlap at ${viewport.width}px`).toBe(false);
+      }
+    }
+  }
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('#battle')).toHaveClass(/active/);
   const mobileLayout = await page.evaluate(() => ({
