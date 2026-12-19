@@ -175,6 +175,8 @@ test('combat save without a valid enemy snapshot is rejected instead of resuming
     const payload = JSON.parse(localStorage.getItem(key));
     payload.game.combat.enemy = null;
     localStorage.setItem(key, JSON.stringify(payload));
+    // This test verifies rejection when neither snapshot is recoverable.
+    localStorage.removeItem(key + '.backup');
   }, key);
   await page.reload();
   await expect(page.locator('#newRun')).toBeEnabled();
@@ -197,6 +199,8 @@ test('combat save with an unknown active route node is rejected before continuin
     const payload = JSON.parse(localStorage.getItem(key));
     payload.game.activeNodeId = 'missing-route-node';
     localStorage.setItem(key, JSON.stringify(payload));
+    // Do not let the valid previous snapshot mask this deliberately invalid save.
+    localStorage.removeItem(key + '.backup');
   }, key);
   await page.reload();
 
