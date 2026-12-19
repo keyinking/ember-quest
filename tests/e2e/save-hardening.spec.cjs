@@ -4,8 +4,7 @@ const { test, expect } = require('@playwright/test');
 async function createCharacter(page, name = '测试角色') {
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileName').fill(name);
-  await page.locator('#createProfile').click();
+  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#confirmCharacter').click();
 }
 
@@ -113,8 +112,7 @@ test('browser storage write failures do not prevent starting or navigating the g
 
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileName').fill('测试角色');
-  await page.locator('#createProfile').click();
+  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
   await expect(page.locator('#saveHint')).toContainText('存档失败');
