@@ -10,9 +10,9 @@ async function createCharacter(page, name = '测试角色') {
 
 async function getActiveSaveKey(page) {
   return page.evaluate(() => {
-    const id = localStorage.getItem('emberQuestActiveProfile_v1');
+    const id = localStorage.getItem('emberQuestActiveSaveSlot_v1');
     if (!id) throw new Error('No active character profile');
-    return 'emberQuestProfileSave_v1_' + id;
+    return 'emberQuestRunSlot_v1_' + id;
   });
 }
 
@@ -103,7 +103,7 @@ test('browser storage write failures do not prevent starting or navigating the g
   await page.addInitScript(() => {
     const originalSetItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
-      if (key.startsWith('emberQuestProfileSave_v1_')) {
+      if (key.startsWith('emberQuestRunSlot_v1_')) {
         throw new DOMException('Storage disabled', 'QuotaExceededError');
       }
       return originalSetItem.call(this, key, value);
