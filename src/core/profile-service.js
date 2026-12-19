@@ -1,75 +1,81 @@
-/* Independent character profiles and run-save slots. */
-export function createProfileService({ storage = globalThis.localStorage, heroes, indexKey = 'emberQuestProfiles_v1', legacySaveKey = 'emberQuestSave_v2' }) {
-  const saveKey = id => 'emberQuestProfileSave_v1_' + id;
-  function readIndex() {
+/* Three independent Slay-the-Spire-style run slots. A slot stores one active run; hero selection happens when a new run is started. */
+export function createProfileService({ storage = globalThis.localStorage, heroes, indexKey = 'emberQuestSaveSlots_v1' }) {
+  const ids = ['slot-1', 'slot-2', 'slot-3'];
+  const labels = ['存档一', '存档二', '存档三'];
+  const key = id => 'emberQuestRunSlot_v1_' + id;
+  function readPayload(id) {
     try {
-      const value = JSON.parse(storage.getItem(indexKey) || '{"version":1,"profiles":[]}');
-      if (value.version !== 1 || !Array.isArray(value.profiles)) return { version: 1, profiles: [] };
-      return value;
-    } catch { return { version: 1, profiles: [] }; }
+      const value = JSON.parse(storage.getItem(key(id)) || 'null');
+      return value && value.version === 2 && value.game && heroes[value.game.hero] ? value : null;
+    } catch { return null; }
   }
-  function writeIndex(index) { storage.setItem(indexKey, JSON.stringify(index)); }
-  function list() { return readIndex().profiles.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && heroes[p.hero]); }
-  function get(id) { return list().find(profile => profile.id === id) || null; }
-  function getSaveKey(id) { return id ? saveKey(id) : legacySaveKey; }
-  function hasStoredSave(id) { try { return storage.getItem(saveKey(id)) !== null; } catch { return false; } }
-  function hasSave(id) {
+  function list() {
+    return ids.map((id, index) => {
+      const payload = readPayload(id);
+      const game = payload?.game;
+      return { id, name: labels[index], hero: game?.hero || null, createdAt: payload?.createdAt || null, updatedAt: payload?.updatedAt || null, occupied: Boolean(payload) };
+    });
+  }
+  function get(id) { return list().find(slot => slot.id === id) || null; }
+  function getSaveKey(id) { return ids.includes(id) ? key(id) : key(ids[0]); }
+  function hasStoredSave(id) { try { return storage.getItem(key(id)) !== null; } catch { return false; } }
+  function hasSave(id) { return Boolean(readPayload(id)); }
+  function create(id, hero) {
+    if (!ids.includes(id) || !heroes[hero] || hasStoredSave(id)) return null;
     try {
-      const payload = JSON.parse(storage.getItem(saveKey(id)));
-      return Boolean(payload && payload.version === 2 && payload.game);
-    } catch { return false; }
-  }
-  function create(name, hero) {
-    const cleanName = String(name || '').trim().slice(0, 18);
-    if (!cleanName || !heroes[hero]) return null;
-    const index = readIndex();
-    const id = 'profile-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-    const profile = { id, name: cleanName, hero, createdAt: Date.now(), updatedAt: Date.now() };
-    index.profiles.push(profile);
-    writeIndex(index);
-    storage.setItem('emberQuestActiveProfile_v1', id);
-    return profile;
+      storage.setItem('emberQuestActiveSaveSlot_v1', id);
+      return get(id);
+    } catch { return null; }
   }
   function setActive(id) {
-    if (!get(id)) return false;
-    storage.setItem('emberQuestActiveProfile_v1', id);
-    return true;
+    if (!ids.includes(id) || !hasSave(id)) return false;
+    try { storage.setItem('emberQuestActiveSaveSlot_v1', id); return true; } catch { return false; }
   }
   function getActiveId() {
-    try { return storage.getItem('emberQuestActiveProfile_v1') || ''; } catch { return ''; }
+    try { const id = storage.getItem('emberQuestActiveSaveSlot_v1'); return ids.includes(id) ? id : ''; } catch { return ''; }
   }
-  function touch(id) {
-    const index = readIndex();
-    const profile = index.profiles.find(item => item.id === id);
-    if (!profile) return false;
-    profile.updatedAt = Date.now();
-    writeIndex(index);
-    return true;
-  }
+  function touch(id) { return ids.includes(id) && hasSave(id); }
   function remove(id) {
-    const index = readIndex();
-    const next = index.profiles.filter(item => item.id !== id);
-    if (next.length === index.profiles.length) return false;
-    storage.removeItem(saveKey(id));
-    writeIndex({ version: 1, profiles: next });
-    if (getActiveId() === id) storage.removeItem('emberQuestActiveProfile_v1');
-    return true;
+    if (!ids.includes(id)) return false;
+    try {
+      storage.removeItem(key(id));
+      if (getActiveId() === id) storage.removeItem('emberQuestActiveSaveSlot_v1');
+      return true;
+    } catch { return false; }
   }
   function migrateLegacy() {
     try {
-      const legacy = JSON.parse(storage.getItem(legacySaveKey) || 'null');
-      if (!legacy || legacy.version !== 2 || !legacy.game || !heroes[legacy.game.hero]) return null;
-      const index = readIndex();
-      if (index.profiles.length) return null;
-      const hero = legacy.game.hero;
-      const profile = { id: 'profile-legacy-' + Date.now().toString(36), name: heroes[hero].name, hero, createdAt: Date.now(), updatedAt: Date.now() };
-      storage.setItem(saveKey(profile.id), JSON.stringify(legacy));
-      index.profiles.push(profile);
-      writeIndex(index);
-      storage.setItem('emberQuestActiveProfile_v1', profile.id);
-      storage.removeItem(legacySaveKey);
-      return profile;
-    } catch { return null; }
+      const slots = list();
+      if (slots.some(slot => slot.occupied)) return null;
+      let migrated = 0;
+      // Preserve the previous character-profile saves, assigning each complete run to its own numbered slot.
+      const oldIndex = JSON.parse(storage.getItem('emberQuestProfiles_v1') || 'null');
+      if (oldIndex?.version === 1 && Array.isArray(oldIndex.profiles)) {
+        for (const profile of oldIndex.profiles) {
+          if (migrated >= ids.length) break;
+          if (!profile || typeof profile.id !== 'string') continue;
+          let payload = null;
+          try { payload = JSON.parse(storage.getItem('emberQuestProfileSave_v1_' + profile.id) || 'null'); } catch {}
+          if (payload?.version !== 2 || !payload.game || !heroes[payload.game.hero]) continue;
+          storage.setItem(key(ids[migrated]), JSON.stringify(payload));
+          migrated++;
+        }
+      }
+      // Also preserve a legacy single-run save if no profile save was available.
+      if (!migrated) {
+        let legacy = null;
+        try { legacy = JSON.parse(storage.getItem('emberQuestSave_v2') || 'null'); } catch {}
+        if (legacy?.version === 2 && legacy.game && heroes[legacy.game.hero]) {
+          storage.setItem(key(ids[0]), JSON.stringify(legacy));
+          migrated = 1;
+        }
+      }
+      if (migrated) {
+        storage.setItem('emberQuestActiveSaveSlot_v1', ids[0]);
+        return get(ids[0]);
+      }
+    } catch { /* Keep legacy data untouched if migration cannot complete. */ }
+    return null;
   }
   return Object.freeze({ list, get, create, setActive, getActiveId, getSaveKey, hasSave, hasStoredSave, touch, remove, migrateLegacy });
 }
