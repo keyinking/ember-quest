@@ -104,25 +104,26 @@ main{width:min(1240px,100%);margin:0 auto;flex:1;display:flex;flex-direction:col
 /* Realistic full-body character portrait sheet. One raster asset is shared by selection and combat. */
 .character-art{display:grid;place-items:center;overflow:visible}
 .character-art .character-portrait{
- display:block;width:min(100%,278px);height:auto;aspect-ratio:1/1;max-height:100%;
- background-image:url("../../assets/characters/character-sprite.svg");
- background-repeat:no-repeat;background-size:300% 200%;background-color:transparent;
+ position:relative;display:block;width:min(100%,278px);height:auto;aspect-ratio:1/1;max-height:100%;
+ overflow:hidden;background:transparent;
  filter:drop-shadow(0 12px 13px #000b) drop-shadow(0 0 12px #d99b6240);
+}
+.character-sprite-image{
+ position:absolute;display:block;width:300%;height:200%;max-width:none;
+ object-fit:fill;pointer-events:none;user-select:none;
+ filter:drop-shadow(0 0 12px #d99b6240);
  mix-blend-mode:screen;
 }
-.portrait-hero-knight{background-position:0% 0%}
-.portrait-hero-witch{background-position:50% 0%}
-.portrait-tree{background-position:100% 0%}
-.portrait-wolf{background-position:0% 100%}
-.portrait-enemy-knight{background-position:50% 100%}
-.portrait-warlock{background-position:100% 100%}
+.portrait-hero-knight .character-sprite-image{left:0;top:0}
+.portrait-hero-witch .character-sprite-image{left:-100%;top:0}
+.portrait-tree .character-sprite-image{left:-200%;top:0}
+.portrait-wolf .character-sprite-image{left:0;top:-100%}
+.portrait-enemy-knight .character-sprite-image{left:-100%;top:-100%}
+.portrait-warlock .character-sprite-image{left:-200%;top:-100%}
 #battle .fighter-art{display:grid;place-items:center;overflow:visible}
 #battle .fighter-art .character-portrait{
- display:block;width:auto;height:100%;max-width:100%;aspect-ratio:1/1;
- background-image:url("../../assets/characters/character-sprite.svg");
- background-repeat:no-repeat;background-size:300% 200%;background-color:transparent;
+ position:relative;display:block;width:auto;height:100%;max-width:100%;aspect-ratio:1/1;overflow:hidden;
  filter:drop-shadow(0 14px 18px #000b) drop-shadow(0 0 17px #d88d5833);
- mix-blend-mode:screen;
 }
 #battle .fighter.player .fighter-art .character-portrait{filter:drop-shadow(0 14px 18px #000b) drop-shadow(0 0 18px #c8796d44)}
 #battle .fighter.enemy .fighter-art .character-portrait{filter:drop-shadow(0 14px 18px #000b) drop-shadow(0 0 18px #e17b5344)}
