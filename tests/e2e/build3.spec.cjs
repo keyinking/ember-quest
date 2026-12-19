@@ -9,6 +9,7 @@ test('hero selection and enemy types load painterly raster character portraits',
   expect(pageErrors).toEqual([]);
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await expect(page.locator('#characterChoices .character-art .character-portrait')).toHaveCount(2);
 
@@ -86,6 +87,7 @@ test('Build 3.0 end turn resolves enemy attack and advances consecutive turns', 
   await expect(page.locator('#title')).toHaveClass(/active/);
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
@@ -137,6 +139,7 @@ test('combat exposes tactical energy and inspectable draw/discard piles; block e
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -187,6 +190,7 @@ test('save service persists and restores the active run without changing the sav
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   const before = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('emberQuestRunSlot_v1_' + localStorage.getItem('emberQuestActiveSaveSlot_v1')));
@@ -365,6 +369,7 @@ test('full combat victory, reward selection and route progression complete in th
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -397,6 +402,7 @@ test('shop UI purchases cards, services and removes a card through injected doma
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.evaluate(() => {
     const state = window.EmberQuestDebug.state;
@@ -429,6 +435,7 @@ test('camp rest and forge screens update the run state through the UI controller
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.evaluate(() => {
     const debug = window.EmberQuestDebug;
@@ -451,6 +458,7 @@ test('random event choices render and apply an available outcome without page er
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.evaluate(() => {
     const state = window.EmberQuestDebug.state;
@@ -546,6 +554,7 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
