@@ -43,6 +43,8 @@ const profileService=createProfileService({storage:window.localStorage,heroes:HE
 profileService.migrateLegacy();
 function renderProfiles(){
  const host=$('profileList'); if(!host)return;
+ host.hidden=false;
+ $('slotDetail').hidden=true;
  host.innerHTML='';
  profileService.list().forEach(slot=>{
   const hero=slot.hero?HEROES[slot.hero]:null;
@@ -50,21 +52,39 @@ function renderProfiles(){
   card.className='profile-card save-slot-card'+(slot.occupied?' occupied':' empty')+(highlightedSlotId===slot.id?' selected':'');
   card.setAttribute('role','button');card.setAttribute('tabindex','0');card.setAttribute('aria-pressed',String(highlightedSlotId===slot.id));
   const status=slot.occupied?(slot.valid?((hero?.name||'未知角色')+' · 第 '+Math.min(60,readSlotFloor(slot.id))+' 层'):'存档数据异常 · 请删除后重新使用'):'空存档 · 可创建新远征';
-  card.innerHTML='<div class="profile-avatar">'+(slot.hero==='witch'?'✦':slot.hero==='knight'?'⚔':'＋')+'</div><div class="profile-info"><b>'+slot.name+'</b><span>'+status+'</span></div><button type="button" class="profile-continue menu-secondary">'+(highlightedSlotId===slot.id?'已选择':'选择存档')+'</button>'+(slot.occupied?'<button type="button" class="profile-delete menu-secondary">删除</button>':'');
-  const select=()=>{highlightedSlotId=slot.id;renderProfiles();$('selectSlot').disabled=false;};
-  card.addEventListener('click',event=>{if(event.target.closest('button'))return;select();});
+  card.innerHTML='<div class="profile-avatar">'+(slot.hero==='witch'?'✦':slot.hero==='knight'?'⚔':'＋')+'</div><div class="profile-info"><b>'+slot.name+'</b><span>'+status+'</span></div><span class="slot-select-label">'+(highlightedSlotId===slot.id?'已选中':'选择存档')+'</span>'+(slot.occupied?'<button type="button" class="profile-delete menu-secondary">删除</button>':'');
+  const select=()=>showSlotDetail(slot);
+  card.addEventListener('click',event=>{if(event.target.closest('.profile-delete'))return;select();});
   card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}});
-  card.querySelector('.profile-continue').addEventListener('click',event=>{event.stopPropagation();select();});
   card.querySelector('.profile-delete')?.addEventListener('click',event=>{event.stopPropagation();deleteProfile(slot);});
   host.appendChild(card);
  });
- $('selectSlot').disabled=!highlightedSlotId;
+}
+function showSlotDetail(slot){
+ highlightedSlotId=slot.id;
+ $('profileList').hidden=true;
+ const detail=$('slotDetail');detail.hidden=false;
+ $('slotTitle').textContent=slot.name;
+ const hero=slot.hero?HEROES[slot.hero]:null;
+ $('slotSummary').textContent=slot.occupied?(slot.valid?((hero?.name||'未知角色')+' · 第 '+Math.min(60,readSlotFloor(slot.id))+' 层 · 远征进行中'):'存档数据异常，请删除后重新开始。'):'空存档 · 选择英雄后开始一场新远征。';
+ $('selectSlot').textContent=slot.occupied?'继续旅途':'开始新旅途';
+ $('selectSlot').disabled=slot.occupied&&!slot.valid;
+ $('restartJourney').hidden=!slot.occupied;
+ $('restartJourney').disabled=!slot.valid;
 }
 function chooseSelectedSlot(){
  const slot=profileService.get(highlightedSlotId);
  if(!slot)return;
  if(slot.occupied){if(slot.valid)continueProfile(slot.id);else window.alert('该存档数据异常，请删除后重新开始。');}
  else beginSlotRun(slot.id);
+}
+function restartSelectedJourney(){
+ const slot=profileService.get(highlightedSlotId);
+ if(!slot?.occupied||!slot.valid)return;
+ if(!window.confirm('重新开始'+slot.name+'？当前旅途进度将被新旅途覆盖。'))return;
+ profileService.remove(slot.id);
+ activeProfile=null;selectedSlotId='';
+ beginSlotRun(slot.id);
 }
 function readSlotFloor(id){
  try{const value=JSON.parse(window.localStorage.getItem(profileService.getSaveKey(id))||'null');return value?.game?.floor||1;}catch{return 1;}
@@ -269,6 +289,7 @@ bindGameEvents({
   newRun:openProfiles,
   profilesBack:()=>show('title'),
   selectSlot:chooseSelectedSlot,
+  restartJourney:restartSelectedJourney,
   confirmCharacter:start,
   continueRun:openProfiles,
   saveBtn:saveAndQuit,
