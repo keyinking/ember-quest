@@ -189,7 +189,7 @@ test('save service persists and restores the active run without changing the sav
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#confirmCharacter').click();
   const before = await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('emberQuestProfileSave_v1_' + localStorage.getItem('emberQuestActiveProfile_v1')));
+    const saved = JSON.parse(localStorage.getItem('emberQuestRunSlot_v1_' + localStorage.getItem('emberQuestActiveSaveSlot_v1')));
     return { hasSave: window.EmberQuestDebug.hasSave(), hp: saved.game.hp, hero: saved.game.hero };
   });
   expect(before.hasSave).toBe(true);
