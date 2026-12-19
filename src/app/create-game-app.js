@@ -47,9 +47,9 @@ function renderProfiles(){
  profileService.list().forEach(slot=>{
   const hero=slot.hero?HEROES[slot.hero]:null;
   const card=document.createElement('article'); card.className='profile-card save-slot-card'+(slot.occupied?' occupied':' empty');
-  const status=slot.occupied?(hero.name+' · 第 '+Math.min(60,(profileService.get(slot.id)?.occupied?readSlotFloor(slot.id):1))+' 层'):'空存档';
-  card.innerHTML='<div class="profile-avatar">'+(slot.hero==='witch'?'✦':slot.hero==='knight'?'⚔':'＋')+'</div><div class="profile-info"><b>'+slot.name+'</b><span>'+status+'</span></div><button type="button" class="profile-continue">'+(slot.occupied?'继续冒险':'新建远征')+'</button>'+(slot.occupied?'<button type="button" class="profile-delete menu-secondary">删除</button>':'');
-  card.querySelector('.profile-continue').addEventListener('click',()=>slot.occupied?continueProfile(slot.id):beginSlotRun(slot.id));
+  const status=slot.occupied?(slot.valid?((hero?.name||'未知角色')+' · 第 '+Math.min(60,readSlotFloor(slot.id))+' 层'):'存档数据异常 · 请删除后重新使用'):'空存档';
+  card.innerHTML='<div class="profile-avatar">'+(slot.hero==='witch'?'✦':slot.hero==='knight'?'⚔':'＋')+'</div><div class="profile-info"><b>'+slot.name+'</b><span>'+status+'</span></div><button type="button" class="profile-continue" '+(slot.occupied&&!slot.valid?'disabled':'')+'>'+(slot.occupied?(slot.valid?'继续冒险':'无法读取'):'新建远征')+'</button>'+(slot.occupied?'<button type="button" class="profile-delete menu-secondary">删除</button>':'');
+  card.querySelector('.profile-continue').addEventListener('click',()=>slot.occupied?(slot.valid?continueProfile(slot.id):null):beginSlotRun(slot.id));
   card.querySelector('.profile-delete')?.addEventListener('click',()=>deleteProfile(slot));
   host.appendChild(card);
  });
