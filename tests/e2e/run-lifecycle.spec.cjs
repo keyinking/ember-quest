@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 test('save and quit returns to the title and Continue restores the same combat', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
   await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
@@ -37,7 +37,7 @@ test('save and quit returns to the title and Continue restores the same combat',
 test('combat does not expose a retreat action and abandon requires confirmation', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
   await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
@@ -67,7 +67,7 @@ test('run lifecycle controls are hidden in the card encyclopedia and restored in
   await expect(page.locator('#abandonRun')).toHaveCSS('display', 'none');
   await page.locator('#cardDexBack').click();
   await page.locator('#newRun').click();
-  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
   await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
