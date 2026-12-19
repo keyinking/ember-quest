@@ -16,13 +16,13 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
       const payload = readPayload(id);
       const game = payload?.game;
       let stored = false;
-      try { stored = storage.getItem(key(id)) !== null; } catch {}
+      try { stored = storage.getItem(key(id)) !== null || storage.getItem(key(id) + '.backup') !== null; } catch {}
       return { id, name: labels[index], hero: game?.hero || null, createdAt: payload?.createdAt || null, updatedAt: payload?.updatedAt || null, occupied: stored, valid: Boolean(payload) };
     });
   }
   function get(id) { return list().find(slot => slot.id === id) || null; }
   function getSaveKey(id) { return ids.includes(id) ? key(id) : key(ids[0]); }
-  function hasStoredSave(id) { try { return storage.getItem(key(id)) !== null; } catch { return false; } }
+  function hasStoredSave(id) { try { return storage.getItem(key(id)) !== null || storage.getItem(key(id) + '.backup') !== null; } catch { return false; } }
   function hasSave(id) { return Boolean(readPayload(id)); }
   function create(id, hero) {
     if (!ids.includes(id) || !heroes[hero] || hasStoredSave(id)) return null;
@@ -43,6 +43,7 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
     if (!ids.includes(id)) return false;
     try {
       storage.removeItem(key(id));
+      storage.removeItem(key(id) + '.backup');
       if (getActiveId() === id) storage.removeItem('emberQuestActiveSaveSlot_v1');
       return true;
     } catch { return false; }
