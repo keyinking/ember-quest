@@ -1,12 +1,4 @@
 /* Expedition-first presentation layer: map navigation and focused combat. */
-:root{
-  --expedition-ink:#100d16;
-  --expedition-panel:#201925;
-  --expedition-panel-soft:#2a202c;
-  --expedition-line:#705767;
-  --expedition-gold:#e9bd77;
-  --expedition-muted:#b7a9b8;
-}
 html{scroll-behavior:smooth}
 body[data-screen="map"],body[data-screen="battle"],body[data-screen="camp"],body[data-screen="shop"],body[data-screen="event"],body[data-screen="reward"]{
   background:
