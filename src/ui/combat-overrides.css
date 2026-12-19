@@ -203,3 +203,6 @@
   #battle .battle-scene { min-height:365px; }
   #battle .combatants { min-height:365px; }
 }
+
+/* Keep the padded combatant grid within the clipped scene height. */
+#battle .combatants { box-sizing:border-box; }
