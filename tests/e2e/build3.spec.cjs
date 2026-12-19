@@ -682,3 +682,49 @@ test('developer card editor creates, edits, persists and deletes a custom card t
   await expect(page.locator('#devCardList button').filter({ hasText: '自动化测试卡' })).toHaveCount(0);
   await expect(page.locator('#devStatus')).toContainText('填写信息后保存新卡牌。');
 });
+
+
+test('combat vitality HUD keeps health and white shield bars visible and synchronized', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.state.combat.block = 24;
+    debug.enemy.block = 18;
+    debug.renderBattle();
+  });
+
+  for (const side of ['player', 'enemy']) {
+    const hud = page.locator('#' + side + 'Hp').locator('xpath=..');
+    await expect(hud.locator('.health')).toBeVisible();
+    await expect(hud.locator('.block-meter')).toBeVisible();
+    await expect(hud.locator('.block-meter.is-active span')).toBeVisible();
+  }
+  await expect(page.locator('#playerBlock')).toHaveText('格挡 24');
+  await expect(page.locator('#enemyBlock')).toHaveText('格挡 18');
+
+  const geometry = await page.evaluate(() => {
+    const read = id => {
+      const hud = document.querySelector('#' + id).parentElement;
+      const scene = document.querySelector('#battle .battle-scene').getBoundingClientRect();
+      const hp = hud.querySelector('.health').getBoundingClientRect();
+      const shield = hud.querySelector('.block-meter').getBoundingClientRect();
+      const label = hud.querySelector('.hp-label').getBoundingClientRect();
+      return {
+        labelAboveBars: label.bottom <= hp.top,
+        barsDoNotOverlap: hp.bottom <= shield.top,
+        hudInsideScene: hud.getBoundingClientRect().top >= scene.top && hud.getBoundingClientRect().bottom <= scene.bottom,
+        shieldVisible: getComputedStyle(hud.querySelector('.block-meter')).opacity === '1' && shield.width > 0 && shield.height > 0
+      };
+    };
+    return { player: read('playerHp'), enemy: read('enemyHp') };
+  });
+  expect(geometry.player).toEqual({labelAboveBars:true,barsDoNotOverlap:true,hudInsideScene:true,shieldVisible:true});
+  expect(geometry.enemy).toEqual({labelAboveBars:true,barsDoNotOverlap:true,hudInsideScene:true,shieldVisible:true});
+});
