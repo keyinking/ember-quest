@@ -288,6 +288,7 @@ bindGameEvents({
   cardDexBack:()=>show('title'),
   newRun:openProfiles,
   profilesBack:()=>show('title'),
+  backToSlots:()=>{highlightedSlotId='';renderProfiles();},
   selectSlot:chooseSelectedSlot,
   restartJourney:restartSelectedJourney,
   confirmCharacter:start,
