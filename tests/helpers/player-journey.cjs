@@ -17,6 +17,7 @@ async function startPlayerRun(page, heroIndex, seed) {
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   const choices = page.locator('#characterChoices .choice');
   await expect(choices).toHaveCount(2);
