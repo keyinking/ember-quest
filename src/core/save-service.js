@@ -117,10 +117,13 @@ export function createSaveService({
     try {
       const targetStorage = storage || window.localStorage;
       const primaryKey = storageKey();
-      const previous = JSON.parse(targetStorage.getItem(primaryKey) || 'null');
+      let previous = null;
+      try { previous = JSON.parse(targetStorage.getItem(primaryKey) || 'null'); } catch {}
       if (isValidPayload(previous)) {
         targetStorage.setItem(primaryKey + '.backup', JSON.stringify(previous));
       }
+      // If the primary is corrupt, preserve the existing backup and replace only
+      // the primary with the newly validated in-memory state.
       targetStorage.setItem(primaryKey, JSON.stringify({ version: 2, game: state }));
       refreshTitleMenu();
       return true;
