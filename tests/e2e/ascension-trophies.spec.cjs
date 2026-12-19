@@ -103,6 +103,7 @@ test('hero selection explains the next run penalty before starting an expedition
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#selectSlot').click();
+  await page.locator('#selectSlot').click();
   await expect(page.locator('#characterChoices .ascension-preview')).toHaveCount(2);
   await expect(page.locator('#characterChoices')).toContainText('血誓试炼');
   await expect(page.locator('#characterChoices')).toContainText('秘仪试炼');
