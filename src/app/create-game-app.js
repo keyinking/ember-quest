@@ -263,7 +263,7 @@ Object.assign(debugApi, {
  combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn }),
  rewards: Object.freeze({ createRewardSystem }),
  events: Object.freeze({ createEventPool }),
- save, load, hasSave, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
+ save, load, hasSave, inspectSave:saveService.inspect, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
  ascension: Object.freeze({ getProgress:ascensionSystem.getProgress, getRunModifiers:ascensionSystem.getRunModifiers, getEnemyMultiplier:ascensionSystem.getEnemyMultiplier }),
  nodeScreens: Object.freeze({ openShop: nodeUI.showShop, openCamp: nodeUI.showCamp, showForgeChoices: nodeUI.showForgeChoices, showRandomEvent: nodeUI.showRandomEvent })
 });
