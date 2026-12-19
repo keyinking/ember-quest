@@ -15,6 +15,7 @@ import { bindGameEvents } from '../ui/event-bindings.js';
 import { createCombatController } from '../controllers/combat-controller.js';
 import { createRouteController } from '../controllers/route-controller.js';
 import { createDeveloperCardEditor } from '../controllers/developer-card-editor.js';
+import { createProfileController } from '../controllers/profile-controller.js';
 
 export function createGameApp({ document: documentRef = globalThis.document, window: windowRef = globalThis.window } = {}) {
   const document = documentRef;
@@ -27,7 +28,7 @@ function heroArt(kind){
   witch:['portrait-hero-witch','焰语巫女']
  };
  const item=portraits[kind]||portraits.knight;
- return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image" src="./assets/characters/character-sprite.svg" alt="" aria-hidden="true"></div>';
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
 }
 function enemyArt(kind){
  const portraits={
@@ -37,7 +38,7 @@ function enemyArt(kind){
   warlock:['portrait-warlock','深渊术士']
  };
  const item=portraits[kind]||portraits.knight;
- return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image" src="./assets/characters/character-sprite.svg" alt="" aria-hidden="true"></div>';
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"></div>';
 }
 let s=null,enemy=null,selectedHero='knight',activeNode=null,activeProfile=null,selectedSlotId='',highlightedSlotId='';
 const profileService=createProfileService({storage:window.localStorage,heroes:HEROES});
@@ -74,45 +75,13 @@ function showSlotDetail(slot){
  $('restartJourney').hidden=!slot.occupied;
  $('restartJourney').disabled=!slot.valid;
 }
-function chooseSelectedSlot(){
- const slot=profileService.get(highlightedSlotId);
- if(!slot)return;
- if(slot.occupied){if(slot.valid)continueProfile(slot.id);else window.alert('该存档数据异常，请删除后重新开始。');}
- else beginSlotRun(slot.id);
-}
-function restartSelectedJourney(){
- const slot=profileService.get(highlightedSlotId);
- if(!slot?.occupied||!slot.valid)return;
- if(!window.confirm('重新开始'+slot.name+'？当前旅途进度将被新旅途覆盖。'))return;
- profileService.remove(slot.id);
- activeProfile=null;selectedSlotId='';
- beginSlotRun(slot.id);
-}
-function readSlotFloor(id){
- try{const value=JSON.parse(window.localStorage.getItem(profileService.getSaveKey(id))||'null');return value?.game?.floor||1;}catch{return 1;}
-}
-function openProfiles(){highlightedSlotId='';renderProfiles();show('profiles')}
-function beginSlotRun(id){
- if(!id||profileService.hasStoredSave(id))return;
- selectedSlotId=id;selectedHero='knight';nodeUI.characterSelect();
-}
-function continueProfile(id){
- if(!profileService.setActive(id))return;
- activeProfile=profileService.get(id);selectedSlotId=id;selectedHero=activeProfile.hero;
- s=null;enemy=null;activeNode=null;combatController.resetLog();
- if(saveService.load()){
-  if(s.combat&&enemy){combatController.resetLog();show('battle');renderBattle();log('已恢复该存档的上次战斗。');}else show('map');
-  return;
- }
- if(profileService.hasStoredSave(id)){window.alert('该存档无法读取。为避免覆盖数据，已停止继续操作。');return;}
-}
-function deleteProfile(slot){
- if(!window.confirm('确定删除'+slot.name+'及其中的全部冒险进度？此操作无法撤销。'))return;
- profileService.remove(slot.id);
- if(highlightedSlotId===slot.id)highlightedSlotId='';
- if(activeProfile?.id===slot.id){activeProfile=null;selectedSlotId='';s=null;enemy=null;activeNode=null;}
- renderProfiles();refreshTitleMenu();
-}
+function openProfiles(){profileController.openProfiles()}
+function beginSlotRun(id){profileController.beginSlotRun(id)}
+function continueProfile(id){profileController.continueProfile(id)}
+function chooseSelectedSlot(){profileController.chooseSelectedSlot()}
+function restartSelectedJourney(){profileController.restartSelectedJourney()}
+function deleteProfile(slot){profileController.deleteProfile(slot)}
+function readSlotFloor(id){return profileController.readSlotFloor(id)}
 
 const ascensionSystem = createAscensionSystem({ heroes: HEROES, storage: window.localStorage });
 
@@ -157,7 +126,7 @@ const buildSynergySystem=createBuildSynergySystem({cards:CARD});
 function grantRelic(){return rewardSystem.grantRelic(s)}
 function grantPotion(){return rewardSystem.grantPotion(s)}
 function renderRelics(){ui.renderRelics()}
-let ui,nodeUI,combatController;
+let ui,nodeUI,combatController,profileController;
 const routeController = createRouteController({
  getState:()=>s,
  getActiveNode:()=>activeNode,
@@ -256,6 +225,30 @@ nodeUI = createNodeUI({
  onPurchaseService: routeController.purchaseService,
  onRemoveCard: routeController.removeCard,
  onChooseEvent: routeController.chooseEvent
+});
+profileController = createProfileController({
+ profileService,
+ heroes: HEROES,
+ storage: window.localStorage,
+ window,
+ getHighlightedSlotId: () => highlightedSlotId,
+ setHighlightedSlotId: value => { highlightedSlotId = value; },
+ getSelectedSlotId: () => selectedSlotId,
+ setSelectedSlotId: value => { selectedSlotId = value; },
+ getSelectedHero: () => selectedHero,
+ setSelectedHero: value => { selectedHero = value; },
+ getActiveProfile: () => activeProfile,
+ setActiveProfile: value => { activeProfile = value; },
+ getState: () => s,
+ setState: value => { s = value; },
+ setEnemy: value => { enemy = value; },
+ setActiveNode: value => { activeNode = value; },
+ saveService,
+ getCombatController: () => combatController,
+ getNodeUI: () => nodeUI,
+ showScreen: id => show(id),
+ renderProfiles,
+ refreshTitleMenu
 });
 const debugApi = {};
 Object.defineProperties(debugApi, {
