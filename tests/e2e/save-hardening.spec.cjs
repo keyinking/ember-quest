@@ -136,7 +136,7 @@ test('combat save without a valid enemy snapshot is rejected instead of resuming
   await page.reload();
   await expect(page.locator('#continueRun')).toBeEnabled();
   await page.locator('#continueRun').click();
-  await page.locator('.profile-continue').click();
+  await page.locator('#profileList .profile-card.occupied .profile-continue').first().click();
   await expect(page.locator('#profiles')).toHaveClass(/active/);
   expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
