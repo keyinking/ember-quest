@@ -1,7 +1,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-async function createCharacter(page, name = '测试角色') {
+async function createCharacter(page) {
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
