@@ -16,8 +16,7 @@ async function startPlayerRun(page, heroIndex, seed) {
 
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileName').fill('测试角色');
-  await page.locator('#createProfile').click();
+  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await expect(page.locator('#characters')).toHaveClass(/active/);
   const choices = page.locator('#characterChoices .choice');
   await expect(choices).toHaveCount(2);
