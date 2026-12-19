@@ -86,11 +86,13 @@ export function createSaveService({
   function readPayload() {
     const targetStorage = storage || window.localStorage;
     const primaryKey = storageKey();
-    const primary = JSON.parse(targetStorage.getItem(primaryKey) || 'null');
+    let primary = null;
+    try { primary = JSON.parse(targetStorage.getItem(primaryKey) || 'null'); } catch {}
     if (isValidPayload(primary)) return primary;
 
-    // Keep the last known-good snapshot separate from the active save.
-    const backup = JSON.parse(targetStorage.getItem(primaryKey + '.backup') || 'null');
+    // A malformed primary must not prevent attempting the last known-good snapshot.
+    let backup = null;
+    try { backup = JSON.parse(targetStorage.getItem(primaryKey + '.backup') || 'null'); } catch {}
     return isValidPayload(backup) ? backup : null;
   }
 
