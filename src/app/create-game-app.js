@@ -52,7 +52,7 @@ function renderProfiles(){
   card.className='profile-card save-slot-card'+(slot.occupied?' occupied':' empty')+(highlightedSlotId===slot.id?' selected':'');
   card.setAttribute('role','button');card.setAttribute('tabindex','0');card.setAttribute('aria-pressed',String(highlightedSlotId===slot.id));
   const status=slot.occupied?(slot.valid?((hero?.name||'未知角色')+' · 第 '+Math.min(60,readSlotFloor(slot.id))+' 层'):'存档数据异常 · 请删除后重新使用'):'空存档 · 可创建新远征';
-  card.innerHTML='<div class="profile-avatar">'+(slot.hero==='witch'?'✦':slot.hero==='knight'?'⚔':'＋')+'</div><div class="profile-info"><b>'+slot.name+'</b><span>'+status+'</span></div><span class="slot-select-label">'+(highlightedSlotId===slot.id?'已选中':'选择存档')+'</span>'+(slot.occupied?'<button type="button" class="profile-delete menu-secondary">删除</button>':'');
+  card.innerHTML='<div class="profile-avatar">'+(slot.hero==='witch'?'✦':slot.hero==='knight'?'⚔':'＋')+'</div><div class="profile-info"><b>'+slot.name+'</b><span>'+status+'</span></div><button type="button" class="profile-continue menu-secondary">'+(highlightedSlotId===slot.id?'已选中':'查看存档')+'</button>'+(slot.occupied?'<button type="button" class="profile-delete menu-secondary">删除</button>':'');
   const select=()=>showSlotDetail(slot);
   card.addEventListener('click',event=>{if(event.target.closest('.profile-delete'))return;select();});
   card.querySelector('.profile-continue').addEventListener('click',event=>{event.stopPropagation();select();});
