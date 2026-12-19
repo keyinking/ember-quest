@@ -1,2 +1,10 @@
 .profile-panel{max-width:900px;margin:5vh auto}.profile-create{padding:18px;margin:18px 0 24px;border:1px solid #725c68;border-radius:12px;background:#211a29}.profile-create label{display:block;color:#e7c18c;margin-bottom:8px}.profile-create-row{display:flex;gap:10px}.profile-create-row input{flex:1;min-width:0}.profile-list{display:grid;gap:10px}.profile-card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #594653;border-radius:10px;background:linear-gradient(120deg,#302536,#1c1823)}.profile-avatar{width:48px;height:48px;display:grid;place-items:center;flex:none;border:1px solid #b98d5d;border-radius:50%;color:#f0c77e;font-size:23px;background:#211a29}.profile-info{display:grid;gap:5px;min-width:0;flex:1}.profile-info b{color:#f0d4a1;font-size:17px}.profile-info span{color:#b9a9b6;font-size:12px}.profile-card button{white-space:nowrap}.profile-delete{padding:8px 12px}@media(max-width:600px){.profile-create-row{flex-direction:column}.profile-card{gap:8px;flex-wrap:wrap}.profile-info{min-width:calc(100% - 64px)}.profile-card button{flex:1}.profile-delete{flex:0 0 auto!important}}
 .save-slot-card{min-height:88px}.save-slot-card.empty{border-style:dashed;background:linear-gradient(120deg,#282230,#1b1721)}.save-slot-card .profile-info span{font-size:13px}.save-slot-card .profile-avatar{font-size:25px}
+
+.save-slot-card{cursor:pointer;transition:border-color .18s,background .18s}
+.save-slot-card:hover,.save-slot-card:focus-visible{border-color:#c69a66;outline:none}
+.save-slot-card.selected{border:2px solid #e2b96f;background:linear-gradient(120deg,#403044,#29202e);box-shadow:0 0 0 2px #e2b96f22}
+.slot-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding-top:16px;border-top:1px solid #594653}
+.slot-actions p{margin:0}
+.slot-actions button{min-width:180px}
+@media(max-width:600px){.slot-actions{align-items:stretch;flex-direction:column}.slot-actions button{width:100%;min-height:48px}}
