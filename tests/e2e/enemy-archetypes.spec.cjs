@@ -62,8 +62,7 @@ test('enemy archetypes plan distinct readable intents and resolve their mechanic
 test('battle UI explains enemy-specific intents instead of showing generic attack text', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileName').fill('测试角色');
-  await page.locator('#createProfile').click();
+  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -234,8 +233,7 @@ test('boss phase transition does not repeat a charge already telegraphed in the 
 test('boss phase is visible in the battle title and intent telegraph', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileName').fill('测试角色');
-  await page.locator('#createProfile').click();
+  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await page.evaluate(() => {
@@ -253,8 +251,7 @@ test('boss phase is visible in the battle title and intent telegraph', async ({ 
 test('boss arena styling, phase transition cue, and opt-in sound control are accessible', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
-  await page.locator('#profileName').fill('测试角色');
-  await page.locator('#createProfile').click();
+  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#soundToggle')).toHaveAttribute('aria-pressed', 'false');
