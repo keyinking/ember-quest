@@ -13,7 +13,7 @@ test('mobile portrait layouts remain touch-friendly without horizontal page over
 
     await page.locator('#newRun').click();
     await expect(page.locator('#profiles')).toHaveClass(/active/);
-    await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+    await page.locator('#profileList .profile-card.empty').first().click();
   await page.locator('#selectSlot').click();
     await expect(page.locator('#characters')).toHaveClass(/active/);
     await page.locator('#confirmCharacter').click();
