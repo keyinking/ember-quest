@@ -194,4 +194,12 @@
   #battle .vitality-hud .hp-label { font-size:12px; }
 }
 
-/* HUD revision checkpoint: all layered vitality styles are included in this revision. */
+
+
+/* Reserve enough vertical room so the health and shield HUD cannot be clipped by the scene. */
+#battle .battle-scene { min-height:390px; }
+#battle .combatants { min-height:390px; }
+@media (max-width:899px) {
+  #battle .battle-scene { min-height:365px; }
+  #battle .combatants { min-height:365px; }
+}
