@@ -118,6 +118,8 @@ test('combatants share one ground line and the enemy intent is anchored above it
       sceneBottom: scene.bottom,
       intentTop: intent.top,
       intentBottom: intent.bottom,
+      intentCenter: intent.left + intent.width / 2,
+      enemyArtCenter: enemyArt.left + enemyArt.width / 2,
       intentDisplay: getComputedStyle(intentNode).display,
       intentText: intentNode.textContent.trim(),
       enemyArtTop: enemyArt.top,
@@ -130,6 +132,7 @@ test('combatants share one ground line and the enemy intent is anchored above it
   expect(result.intentText.length).toBeGreaterThan(0);
   expect(result.intentTop).toBeGreaterThanOrEqual(result.sceneTop);
   expect(result.intentBottom + 8).toBeLessThan(result.enemyArtTop);
+  expect(Math.abs(result.intentCenter - result.enemyArtCenter)).toBeLessThanOrEqual(4);
   expect(result.intentBottom).toBeLessThan(result.sceneBottom);
   expect(result.animationName).toBe('monsterIdle');
   expect(parseFloat(result.animationDuration)).toBeGreaterThan(1);
