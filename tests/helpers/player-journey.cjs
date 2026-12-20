@@ -293,7 +293,7 @@ async function chooseVisibleReward(page) {
     await skipReward.click({ timeout: 10000, force: true });
   } else {
     const health = await page.evaluate(() => {
-      const match = document.querySelector('#hpTop')?.textContent?.match(/(\\d+)\\/(\\d+)/);
+      const match = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
       return match ? { hp: Number(match[1]), maxHp: Number(match[2]) } : { hp: 1, maxHp: 1 };
     });
     const scores = await cards.evaluateAll((elements, state) => elements.map(element => {
@@ -302,13 +302,13 @@ async function chooseVisibleReward(page) {
         const match = text.match(pattern);
         return match ? Number(match[1]) : 0;
       };
-      const damage = value(/造成\\s*(\\d+)\\s*点伤害/);
-      const burn = value(/施加\\s*(\\d+)\\s*点灼烧/);
-      const draw = value(/抽\\s*(\\d+)\\s*张牌/);
-      const heal = value(/恢复\\s*(\\d+)\\s*点生命/);
-      const block = value(/获得\\s*(\\d+)\\s*点格挡/);
-      const strength = value(/获得\\s*(\\d+)\\s*点力量/);
-      const vulnerable = value(/易伤\\s*(\\d+)/);
+      const damage = value(/造成\s*(\d+)\s*点伤害/);
+      const burn = value(/施加\s*(\d+)\s*点灼烧/);
+      const draw = value(/抽\s*(\d+)\s*张牌/);
+      const heal = value(/恢复\s*(\d+)\s*点生命/);
+      const block = value(/获得\s*(\d+)\s*点格挡/);
+      const strength = value(/获得\s*(\d+)\s*点力量/);
+      const vulnerable = value(/易伤\s*(\d+)/);
       const ratio = state.maxHp ? state.hp / state.maxHp : 1;
       return damage * 2.4 + burn * 2.2 + draw * 4.5 +
         heal * (ratio <= 0.3 ? 5 : ratio <= 0.6 ? 3 : 1.5) +
