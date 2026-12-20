@@ -7,7 +7,7 @@ import { buildRoute, canSelectNode, completeNode } from '../systems/route-system
 import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from '../systems/combat-rules.js';
 import { createRewardSystem } from '../systems/reward-system.js';
 import { createBuildSynergySystem } from '../systems/build-synergy-system.js';
-import { createEventPool } from '../systems/event-system.js';
+import { createEventPool, chooseEventForAct } from '../systems/event-system.js';
 import { createGameUI } from '../ui/game-ui.js';
 import { renderCardArt } from '../ui/card-art.js';
 import { createNodeUI } from '../ui/node-ui.js';
@@ -218,7 +218,16 @@ nodeUI = createNodeUI({
  heroes: HEROES, cards: CARD, heroArt, svgArt, cardMarkup,
  isForgeable: forgeable,
  getUpgradeId: rewardSystem.getUpgradeId,
- getRandomEvent: () => EVENT_POOL[Math.floor(Math.random() * EVENT_POOL.length)],
+ getRandomEvent: () => {
+   const current = s;
+   const act = activeNode?.act ?? Math.floor(((current?.routeStep || 0) + 1) / 15);
+   current.eventsSeenByAct = current.eventsSeenByAct && typeof current.eventsSeenByAct === 'object' ? current.eventsSeenByAct : {};
+   const selection = chooseEventForAct(EVENT_POOL, current.eventsSeenByAct[act] || []);
+   if (!selection.event) throw new Error('No random events are available.');
+   current.eventsSeenByAct[act] = selection.seenTitles;
+   save();
+   return selection.event;
+ },
  showScreen: id => ui.show(id),
  onOpenShop: routeController.openShopStock,
  onUpgradeCard: routeController.upgradeCard,
@@ -263,7 +272,7 @@ Object.assign(debugApi, {
  route: Object.freeze({ buildRoute, canSelectNode, completeNode }),
  combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn }),
  rewards: Object.freeze({ createRewardSystem }),
- events: Object.freeze({ createEventPool }),
+ events: Object.freeze({ createEventPool, chooseEventForAct }),
  save, load, hasSave, inspectSave:saveService.inspect, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
  ascension: Object.freeze({ getProgress:ascensionSystem.getProgress, getRunModifiers:ascensionSystem.getRunModifiers, getEnemyMultiplier:ascensionSystem.getEnemyMultiplier }),
  nodeScreens: Object.freeze({ openShop: nodeUI.showShop, openCamp: nodeUI.showCamp, showForgeChoices: nodeUI.showForgeChoices, showRandomEvent: nodeUI.showRandomEvent })

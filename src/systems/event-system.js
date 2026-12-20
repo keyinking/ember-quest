@@ -54,3 +54,16 @@ export function createEventPool({ getState, addRandomCard, grantPotion, grantRel
     ]},
   ];
 }
+
+export function chooseEventForAct(events, seenTitles = [], random = Math.random) {
+  if (!Array.isArray(events) || events.length === 0) return { event: null, seenTitles: [] };
+  const seen = new Set(seenTitles);
+  const remaining = events.filter(event => !seen.has(event.title));
+  const pool = remaining.length ? remaining : events;
+  const index = Math.max(0, Math.min(pool.length - 1, Math.floor(random() * pool.length)));
+  const selected = pool[index];
+  return {
+    event: selected,
+    seenTitles: remaining.length ? [...seenTitles, selected.title] : [selected.title]
+  };
+}

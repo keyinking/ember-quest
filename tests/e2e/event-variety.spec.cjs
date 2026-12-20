@@ -85,3 +85,32 @@ test('every enabled event choice resolves without invalid health, gold, or inven
     expect(result.potionCount).toBeLessThanOrEqual(2);
   }
 });
+
+
+test('random events do not repeat within an act until the pool is exhausted', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.events?.chooseEventForAct));
+  const result = await page.evaluate(() => {
+    const { chooseEventForAct } = window.EmberQuestDebug.events;
+    const events = Array.from({ length: 10 }, (_, index) => ({ title: 'event-' + index }));
+    let seen = [];
+    const firstAct = [];
+    for (let index = 0; index < 10; index += 1) {
+      const selection = chooseEventForAct(events, seen, () => 0);
+      firstAct.push(selection.event.title);
+      seen = selection.seenTitles;
+    }
+    const nextAfterExhaustion = chooseEventForAct(events, seen, () => 0);
+    const nextAct = chooseEventForAct(events, [], () => 0);
+    return {
+      uniqueWithinAct: new Set(firstAct).size,
+      exhaustedSeenCount: seen.length,
+      resetAfterExhaustion: nextAfterExhaustion.seenTitles.length,
+      nextActFirst: nextAct.event.title
+    };
+  });
+  expect(result.uniqueWithinAct).toBe(10);
+  expect(result.exhaustedSeenCount).toBe(10);
+  expect(result.resetAfterExhaustion).toBe(1);
+  expect(result.nextActFirst).toBe('event-0');
+});
