@@ -255,6 +255,7 @@ profileController = createProfileController({
  setEnemy: value => { enemy = value; },
  setActiveNode: value => { activeNode = value; },
  saveService,
+ getRouteController: () => routeController,
  getCombatController: () => combatController,
  getNodeUI: () => nodeUI,
  showScreen: id => show(id),
