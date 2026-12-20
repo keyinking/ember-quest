@@ -227,23 +227,20 @@
 
 
 
-/* Enemy intent is anchored to the rendered enemy artwork by game-ui.js.
-   Reduce only the artwork box to create headroom; keep the HUD stack and
-   combatant ground line unchanged. */
-#battle .fighter.player .fighter-art,
-#battle .fighter.enemy .fighter-art {
-  flex-basis: clamp(190px, 27svh, 220px);
-  height: clamp(190px, 27svh, 220px);
+/* Enemy intent lives in a fixed slot inside the enemy combatant frame.
+   It is positioned relative to the fighter container, never the animated sprite. */
+#enemyFighter {
+  position: relative;
 }
 
-#battleScene > #intent {
+#enemyFighter > #intent {
   position: absolute;
   z-index: 10;
-  top: 4px;
-  left: 75%;
+  top: -52px;
+  left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: min(340px, 42%);
+  max-width: min(340px, 90%);
   margin: 0;
   padding: 7px 12px;
   display: inline-flex;
@@ -263,35 +260,23 @@
   pointer-events: none;
 }
 
-#battleScene > #intent::before {
+#enemyFighter > #intent::before {
   content: "⚔";
   flex: 0 0 auto;
   color: #ffd58d;
   font-size: 1.15em;
   text-shadow: 0 1px 4px #000;
 }
-#battleScene > #intent.intent-defend::before { content: "◈"; color: #a9e4f3; }
-#battleScene > #intent.intent-charge::before { content: "✦"; color: #ffd17a; }
-#battleScene > #intent.intent-hex::before { content: "✧"; color: #d5a7ff; }
-#battleScene > #intent.intent-entangle::before { content: "⌁"; color: #a9d58c; }
+#enemyFighter > #intent.intent-defend::before { content: "◈"; color: #a9e4f3; }
+#enemyFighter > #intent.intent-charge::before { content: "✦"; color: #ffd17a; }
+#enemyFighter > #intent.intent-hex::before { content: "✧"; color: #d5a7ff; }
+#enemyFighter > #intent.intent-entangle::before { content: "⌁"; color: #a9d58c; }
 
 @media (max-width: 899px) {
-  #battleScene > #intent {
-    max-width: min(220px, 44%);
+  #enemyFighter > #intent {
+    top: -48px;
+    max-width: min(260px, 90%);
     padding: 5px 7px;
     font-size: 10px;
-  }
-  #battle .fighter.player .fighter-art,
-  #battle .fighter.enemy .fighter-art {
-    flex-basis: clamp(185px, 25svh, 210px);
-    height: clamp(185px, 25svh, 210px);
-  }
-}
-
-@media (min-width: 651px) and (max-width: 899px) and (max-height: 450px) {
-  #battle .fighter.player .fighter-art,
-  #battle .fighter.enemy .fighter-art {
-    flex-basis: 112px;
-    height: 112px;
   }
 }
