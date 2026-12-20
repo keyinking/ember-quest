@@ -339,3 +339,31 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Both fighters use content-height stacks so the shared arena baseline is their actual feet.
+   Variable enemy labels are clamped to a fixed two-line slot. */
+#battle .fighter.player,
+#battle .fighter.enemy {
+  height: auto;
+}
+
+#battle .fighter.player .fighter-art,
+#battle .fighter.enemy .fighter-art {
+  margin-top: 0;
+}
+
+#battle .fighter .fighter-name {
+  width: 100%;
+  height: 2.8em;
+  min-height: 2.8em;
+  max-height: 2.8em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#battle .fighter.enemy #intent {
+  top: -10px;
+}
