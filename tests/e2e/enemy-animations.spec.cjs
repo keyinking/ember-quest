@@ -74,3 +74,27 @@ test('pixel monsters idle, perform intent-specific actions, react to hits and pl
   await expect(page.locator('#reward')).toHaveClass(/active/);
   expect(pageErrors).toEqual([]);
 });
+
+test('a lethal fire potion plays the monster death animation and opens rewards without another action', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await startBattle(page);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.enemy.hp = 12;
+    debug.enemy.block = 0;
+    debug.state.potions = ['fire'];
+    debug.renderBattle();
+    debug.save();
+  });
+
+  await expect(page.locator('#potionInventory .potion-chip')).toHaveCount(1);
+  await page.locator('#potionInventory .potion-chip').click();
+
+  await expect(page.locator('#enemyHp')).toContainText('生命 0/');
+  await expect(page.locator('#enemyFighter')).toHaveClass(/enemy-defeated/);
+  await expect(page.locator('#endTurn')).toBeDisabled();
+  await expect(page.locator('#reward')).toHaveClass(/active/);
+  expect(pageErrors).toEqual([]);
+});

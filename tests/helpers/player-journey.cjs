@@ -229,7 +229,9 @@ async function useVisiblePotions(page) {
       remaining: state.potions.map(potion => potion.text)
     }));
     await page.locator('#potionInventory .potion-chip').nth(choices[0].index).click();
-    if (await page.locator('#reward.active').count()) return;
+    // A lethal potion starts a delayed death animation and locks the hand.
+    // Stop consuming stale potion DOM entries and wait for the reward screen.
+    if (await waitForCombatOutcome(page)) return;
     if (await page.locator('#dead.active').count()) return;
   }
 }
