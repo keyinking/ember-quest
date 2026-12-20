@@ -154,3 +154,51 @@ img,svg,canvas{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Keep the combat HUD inside the scene at narrow viewports. */
+@media (max-width:899px) {
+  #battle .battle-scene {
+    height:auto;
+    min-height:clamp(250px,34svh,310px);
+  }
+  #battle .combatants {
+    box-sizing:border-box;
+    height:100%;
+    min-height:clamp(250px,34svh,310px);
+    padding:6px 2% 8px;
+    align-items:end;
+  }
+  #battle .fighter {
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+  }
+  #battle .fighter-art {
+    flex:0 0 auto;
+    height:clamp(105px,17svh,140px);
+  }
+  #battle .vitality-hud {
+    box-sizing:border-box;
+    width:min(100%,190px);
+    padding:5px 6px;
+  }
+  #battle .vitality-hud .hp-label {
+    font-size:11px;
+    margin-bottom:3px;
+  }
+  #battle .vitality-bars { gap:3px; }
+  #battle .vitality-bars .health { height:8px; }
+  #battle .block-meter { height:7px; }
+  #battle .vitality-hud .block {
+    min-height:14px;
+    margin-top:2px;
+    font-size:10px;
+  }
+}
+@media (max-width:390px) {
+  #battle .battle-scene,
+  #battle .combatants { min-height:240px; }
+  #battle .fighter-art { height:100px; }
+}
