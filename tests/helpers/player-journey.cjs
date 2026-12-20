@@ -297,42 +297,58 @@ async function winBattleWithVisibleControls(page, maxTurns = 30) {
 }
 
 async function chooseVisibleReward(page) {
-  const cards = page.locator('#rewardCards .reward-card');
+  const cards = page.locator('#rewardCards .reward-card:visible');
   const count = await cards.count();
+  console.log('[journey] reward screen: ' + count + ' visible card choices');
+
   if (!count) {
-    await page.locator('#skipReward').click();
-    return;
+    const skipReward = page.locator('#skipReward');
+    await expect(skipReward).toBeVisible({ timeout: 5000 });
+    await expect(skipReward).toBeEnabled({ timeout: 5000 });
+    console.log('[journey] continuing through the visible reward action');
+    await skipReward.click({ timeout: 10000, force: true });
+  } else {
+    const health = await page.evaluate(() => {
+      const match = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
+      return match ? { hp: Number(match[1]), maxHp: Number(match[2]) } : { hp: 1, maxHp: 1 };
+    });
+    const scores = await cards.evaluateAll((elements, state) => elements.map(element => {
+      const text = element.innerText;
+      const value = pattern => {
+        const match = text.match(pattern);
+        return match ? Number(match[1]) : 0;
+      };
+      const damage = value(/造成\s*(\d+)\s*点伤害/);
+      const burn = value(/施加\s*(\d+)\s*点灼烧/);
+      const draw = value(/抽\s*(\d+)\s*张牌/);
+      const heal = value(/恢复\s*(\d+)\s*点生命/);
+      const block = value(/获得\s*(\d+)\s*点格挡/);
+      const strength = value(/获得\s*(\d+)\s*点力量/);
+      const vulnerable = value(/易伤\s*(\d+)/);
+      const ratio = state.maxHp ? state.hp / state.maxHp : 1;
+      return damage * 2.4 + burn * 2.2 + draw * 4.5 +
+        heal * (ratio <= 0.3 ? 5 : ratio <= 0.6 ? 3 : 1.5) +
+        block * (ratio <= 0.3 ? 4 : ratio <= 0.6 ? 2.5 : 1.5) +
+        strength * 8 + vulnerable * 8;
+    }), health);
+    const bestIndex = scores.indexOf(Math.max(...scores));
+    const selectedCard = cards.nth(bestIndex);
+    await expect(selectedCard).toBeVisible({ timeout: 5000 });
+    console.log('[journey] selecting reward card ' + bestIndex + ' of ' + count);
+    // click() performs its own scrolling. Avoid an unbounded separate stability wait:
+    // reward cards can be inside an animated screen transition.
+    await selectedCard.click({ timeout: 10000, force: true });
   }
 
-  const health = await page.evaluate(() => {
-    const match = document.querySelector('#hpTop')?.textContent?.match(/(\d+)\/(\d+)/);
-    return match ? { hp: Number(match[1]), maxHp: Number(match[2]) } : { hp: 1, maxHp: 1 };
-  });
-  const scores = await cards.evaluateAll((elements, state) => elements.map(element => {
-    const text = element.innerText;
-    const value = pattern => {
-      const match = text.match(pattern);
-      return match ? Number(match[1]) : 0;
-    };
-    const damage = value(/造成\s*(\d+)\s*点伤害/);
-    const burn = value(/施加\s*(\d+)\s*点灼烧/);
-    const draw = value(/抽\s*(\d+)\s*张牌/);
-    const heal = value(/恢复\s*(\d+)\s*点生命/);
-    const block = value(/获得\s*(\d+)\s*点格挡/);
-    const strength = value(/获得\s*(\d+)\s*点力量/);
-    const vulnerable = value(/易伤\s*(\d+)/);
-    const ratio = state.maxHp ? state.hp / state.maxHp : 1;
-    return damage * 2.4 + burn * 2.2 + draw * 4.5 +
-      heal * (ratio <= 0.3 ? 5 : ratio <= 0.6 ? 3 : 1.5) +
-      block * (ratio <= 0.3 ? 4 : ratio <= 0.6 ? 2.5 : 1.5) +
-      strength * 8 + vulnerable * 8;
-  }), health);
-  const bestIndex = scores.indexOf(Math.max(...scores));
-  const selectedCard = cards.nth(bestIndex);
-  await selectedCard.scrollIntoViewIfNeeded();
-  console.log('[journey] selecting reward card ' + bestIndex + ' of ' + count);
-  await selectedCard.click({ timeout: 10000 });
-  await expect(page.locator('#map')).toHaveClass(/active/, { timeout: 5000 });
+  // Ordinary rewards return to the map; the fourth-act boss reward opens victory.
+  await expect.poll(async () => (
+    await page.locator('#map.active').count() ||
+    await page.locator('#dead.active').count()
+  ), { timeout: 10000, message: 'Reward action did not leave the reward screen.' }).toBeTruthy();
+
+  if (await page.locator('#dead.active').count() && !(await isVictoryScreen(page))) {
+    throw new Error('Reward action ended the expedition without a victory state.');
+  }
 }
 
 async function completeVisibleRouteNode(page) {
