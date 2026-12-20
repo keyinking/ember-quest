@@ -480,8 +480,7 @@ export function createCombatController({
       log(enemy.name + ' 采取防御，获得 ' + outcome.defenseGain + ' 点格挡。');
       effect('格挡 +' + outcome.defenseGain, 'blocked', 'enemyFighter');
     } else if (outcome.intent === 'charge') {
-      const bonus = enemy.behavior === 'boss' && enemy.bossMechanic === 'star_titan' ? 15 : enemy.behavior === 'boss' && enemy.bossMechanic === 'ash_king' ? 13 : 5;
-      log(enemy.name + ' 正在蓄力，下一次攻击伤害提高 ' + bonus + ' 点。');
+      log(enemy.name + ' 正在蓄力，下一次攻击伤害提高 ' + outcome.chargeGain + ' 点。');
       effect('蓄力', 'buff', 'enemyFighter');
     } else if (outcome.intent === 'hex') {
       log(enemy.name + ' 施放衰弱诅咒：你下一回合造成的伤害降低 25%。');

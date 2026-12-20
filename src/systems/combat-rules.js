@@ -109,6 +109,7 @@ function applyDamage(enemy, amount) {
 }
 
 function resolveEnemyTurn({ enemy, combat, playerHp }) {
+  const previousChargeBonus = enemy.nextAttackBonus || 0;
   let burnDamage = 0;
   if (enemy.burn > 0) {
     burnDamage = enemy.burn;
@@ -179,6 +180,7 @@ function resolveEnemyTurn({ enemy, combat, playerHp }) {
   const canCounter = ['attack', 'flurry', 'entangle'].includes(enemy.intentType);
   const counter = canCounter && combat.counter > 0 ? applyDamage(enemy, combat.counter) : null;
   if (enemy.vulnerable > 0) enemy.vulnerable--;
+  chargeGain = Math.max(0, (enemy.nextAttackBonus || 0) - previousChargeBonus);
   return {
     burnDamage, playerHp, playerDamage, blocked, defenseGain, chargeGain,
     energySnare, hexApplied, attacks, counter, defeated: enemy.hp <= 0,

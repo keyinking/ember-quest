@@ -317,3 +317,34 @@ test('charge telegraphs build damage for the next turn instead of hitting immedi
     attackDamage: 28
   });
 });
+
+
+test('boss charge intent, combat log and next attack share the same bonus', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.combatRules));
+  const result = await page.evaluate(() => {
+    const rules = window.EmberQuestDebug.combatRules;
+    const bonuses = {};
+    for (const [mechanic, expected] of [['ash_king', 13], ['underworld_regent', 5], ['star_titan', 10]]) {
+      const enemy = {
+        name: mechanic, behavior: 'boss', bossMechanic: mechanic,
+        bossTurn: 0, bossPhase: 1, baseDamage: 18, damage: 18,
+        hp: 180, maxHp: 180, block: 0, burn: 0, vulnerable: 0,
+        nextAttackBonus: 0
+      };
+      const combat = { block: 0, counter: 0 };
+      rules.planEnemyIntent(enemy, () => 0);
+      const outcome = rules.resolveEnemyTurn({ enemy, combat, playerHp: 60 });
+      rules.planEnemyIntent(enemy, () => 0);
+      bonuses[mechanic] = {
+        charge: outcome.chargeGain,
+        nextAttack: enemy.damage,
+        expected
+      };
+    }
+    return bonuses;
+  });
+  expect(result.ash_king).toEqual({ charge: 13, nextAttack: 31, expected: 13 });
+  expect(result.underworld_regent).toEqual({ charge: 5, nextAttack: 23, expected: 5 });
+  expect(result.star_titan).toEqual({ charge: 10, nextAttack: 28, expected: 10 });
+});
