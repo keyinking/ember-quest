@@ -240,6 +240,10 @@ test('profile slots reject deeply invalid saves and archive both raw snapshots b
     backup.game.hp = -9;
     localStorage.setItem(key, JSON.stringify(primary));
     localStorage.setItem(key + '.backup', JSON.stringify(backup));
+    window.addEventListener('pagehide', event => event.stopImmediatePropagation(), {
+      capture: true,
+      once: true
+    });
     return {
       primary: localStorage.getItem(key),
       backup: localStorage.getItem(key + '.backup')
