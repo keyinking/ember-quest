@@ -792,6 +792,13 @@ test('enemy turn resolution completes 20 consecutive turns and ignores duplicate
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
   await expect(page.locator('#battle')).toHaveClass(/active/);
+  const defenseGain = await page.evaluate(() => {
+    const enemy = window.EmberQuestDebug.enemy;
+    return enemy.behavior === 'sentinel' ? 12
+      : enemy.behavior === 'boss' && enemy.bossMechanic === 'underworld_regent' ? 18
+        : 9;
+  });
+  const initialEnemyBlock = await page.evaluate(() => window.EmberQuestDebug.enemy.block);
 
   for (let completedTurns = 1; completedTurns <= 20; completedTurns += 1) {
     await page.evaluate(() => {
@@ -815,7 +822,7 @@ test('enemy turn resolution completes 20 consecutive turns and ignores duplicate
       busy: window.EmberQuestDebug.cardActionBusy
     }))).toEqual({
       turn: completedTurns + 1,
-      enemyBlock: completedTurns * 9,
+      enemyBlock: initialEnemyBlock + completedTurns * defenseGain,
       busy: false
     });
   }
