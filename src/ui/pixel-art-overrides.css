@@ -307,3 +307,18 @@
     line-height: 1.15;
   }
 }
+
+/* Reserve a safe top margin for the enemy intent badge without moving the
+   player/enemy ground line independently. Both the scene and combatant grid
+   grow together, so bottom-aligned fighter artwork keeps a shared baseline. */
+#battle .battle-scene,
+#battle .combatants {
+  min-height: clamp(402px, 47svh, 500px);
+}
+
+@media (max-width: 650px) {
+  #battle .battle-scene,
+  #battle .combatants {
+    min-height: clamp(380px, 44svh, 430px);
+  }
+}
