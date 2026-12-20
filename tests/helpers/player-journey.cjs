@@ -316,7 +316,11 @@ async function chooseVisibleReward(page) {
       strength * 8 + vulnerable * 8;
   }), health);
   const bestIndex = scores.indexOf(Math.max(...scores));
-  await cards.nth(bestIndex).click();
+  const selectedCard = cards.nth(bestIndex);
+  await selectedCard.scrollIntoViewIfNeeded();
+  console.log('[journey] selecting reward card ' + bestIndex + ' of ' + count);
+  await selectedCard.click({ timeout: 10000 });
+  await expect(page.locator('#map')).toHaveClass(/active/, { timeout: 5000 });
 }
 
 async function completeVisibleRouteNode(page) {
