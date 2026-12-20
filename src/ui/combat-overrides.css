@@ -85,7 +85,7 @@
   }
 
   #battle .fighter-art {
-    height: clamp(165px, 24svh, 220px);
+    height: clamp(190px, 27svh, 220px);
   }
 
   #battle .fighter .block:not(:empty) {
@@ -165,7 +165,7 @@
   background:#292a31;
   overflow:hidden;
   opacity:.42;
-  transition:opacity .18s ease;
+  transition:border-color .18s ease;
 }
 #battle .block-meter.is-active { opacity:1; border-color:#f3f5f8; }
 #battle .block-meter span {
