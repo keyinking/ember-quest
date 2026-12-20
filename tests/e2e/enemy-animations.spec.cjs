@@ -1,0 +1,76 @@
+'use strict';
+const { test, expect } = require('@playwright/test');
+
+async function startBattle(page) {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+}
+
+test('pixel monsters idle, perform intent-specific actions, react to hits and play a defeat animation', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await startBattle(page);
+
+  const enemyArt = page.locator('#enemyFighter .fighter-art');
+  await expect(enemyArt).toBeVisible();
+  const idleAnimation = await enemyArt.evaluate(node => getComputedStyle(node).animationName);
+  expect(idleAnimation).toBe('monsterIdle');
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    const attackId = Object.keys(debug.data.CARD).find(id => {
+      const card = debug.data.CARD[id];
+      return card.type === '攻击' && card.damage > 0 && card.cost <= 3;
+    });
+    if (!attackId) throw new Error('No playable attack card was found');
+    window.__testAttackId = attackId;
+    debug.enemy.hp = 999;
+    debug.enemy.maxHp = 999;
+    debug.enemy.block = 0;
+    debug.state.combat.hand = [attackId];
+    debug.state.combat.energy = 3;
+    debug.renderBattle();
+    debug.save();
+  });
+
+  await page.locator('#hand .card').first().click();
+  await expect(page.locator('#enemyFighter')).toHaveClass(/enemy-hit/);
+  const hitAnimation = await enemyArt.evaluate(node => getComputedStyle(node).animationName);
+  expect(hitAnimation).toBe('monsterHit');
+  await expect(page.locator('#enemyFighter')).not.toHaveClass(/enemy-hit/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.enemy.intentType = 'attack';
+    debug.enemy.damage = 5;
+    debug.renderBattle();
+    debug.save();
+  });
+  await page.locator('#endTurn').click();
+  await expect(page.locator('#enemyFighter')).toHaveClass(/enemy-attacking/);
+  const attackAnimation = await enemyArt.evaluate(node => getComputedStyle(node).animationName);
+  expect(attackAnimation).toBe('monsterAttackLunge');
+  await expect(page.locator('#turnNo')).toHaveText('2');
+  await expect(page.locator('#enemyFighter')).not.toHaveClass(/enemy-attacking/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.enemy.hp = 1;
+    debug.enemy.block = 0;
+    debug.state.combat.hand = [window.__testAttackId];
+    debug.state.combat.energy = 3;
+    debug.renderBattle();
+    debug.save();
+  });
+  await page.locator('#hand .card').first().click();
+  await expect(page.locator('#enemyFighter')).toHaveClass(/enemy-defeated/);
+  const deathAnimation = await enemyArt.evaluate(node => getComputedStyle(node).animationName);
+  expect(deathAnimation).toBe('monsterDeath');
+  await expect(page.locator('#reward')).toHaveClass(/active/);
+  expect(pageErrors).toEqual([]);
+});

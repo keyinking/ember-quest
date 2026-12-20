@@ -36,6 +36,37 @@ export function createCombatController({
 
   let logLines = [];
   let cardActionBusy = false;
+  let battleFinishing = false;
+  const enemyActionClasses = ['enemy-hit', 'enemy-attacking', 'enemy-flurrying', 'enemy-entangling', 'enemy-defending', 'enemy-charging', 'enemy-cursing', 'enemy-defeated'];
+
+  function playEnemyAnimation(className, duration = 480) {
+    const fighter = $('enemyFighter');
+    if (!fighter) return;
+    fighter.classList.remove(...enemyActionClasses.filter(name => name !== 'enemy-defeated'));
+    void fighter.offsetWidth;
+    fighter.classList.add(className);
+    setTimeout(() => fighter.classList.remove(className), duration);
+  }
+
+  function finishBattleAfterDeath() {
+    if (battleFinishing) return;
+    battleFinishing = true;
+    const fighter = $('enemyFighter');
+    if (fighter) {
+      fighter.classList.remove(...enemyActionClasses.filter(name => name !== 'enemy-defeated'));
+      void fighter.offsetWidth;
+      fighter.classList.add('enemy-defeated');
+    }
+    const endTurnButton = $('endTurn');
+    if (endTurnButton) endTurnButton.disabled = true;
+    const hand = $('hand');
+    hand?.querySelectorAll('button, .card').forEach(card => { card.style.pointerEvents = 'none'; });
+    setTimeout(() => {
+      fighter?.classList.remove('enemy-defeated');
+      battleFinishing = false;
+      winBattle();
+    }, 560);
+  }
 
   function state() {
     return getState();
@@ -136,11 +167,7 @@ export function createCombatController({
     if (result.hit) {
       effect('-' + result.hit, 'damage', 'enemyFighter');
       ui().playSound('hit');
-      const fighter = $('enemyFighter');
-      fighter.classList.remove('shake');
-      void fighter.offsetWidth;
-      fighter.classList.add('shake', 'impact');
-      setTimeout(() => fighter.classList.remove('impact'), 420);
+      playEnemyAnimation('enemy-hit', 460);
     }
     log('对 ' + enemy.name + ' 造成 ' + result.hit + ' 点伤害。');
     $('enemyHp').textContent = '生命 ' + enemy.hp + '/' + enemy.maxHp;
@@ -153,6 +180,7 @@ export function createCombatController({
   }
 
   function winBattle() {
+    battleFinishing = false;
     const current = state();
     const activeNode = getActiveNode();
     const enemy = getEnemy();
@@ -179,7 +207,7 @@ export function createCombatController({
   function usePotion(index) {
     const current = state();
     const enemy = getEnemy();
-    if (!current?.combat || !current.potions?.[index]) return;
+    if (battleFinishing || cardActionBusy || !current?.combat || !current.potions?.[index]) return;
     const id = current.potions[index];
     if (id === 'fire') {
       damageEnemy(15);
@@ -194,7 +222,7 @@ export function createCombatController({
     }
     current.potions.splice(index, 1);
     if (enemy.hp <= 0) {
-      winBattle();
+      finishBattleAfterDeath();
       return;
     }
     renderBattle();
@@ -202,6 +230,7 @@ export function createCombatController({
   }
 
   function beginBattle() {
+    battleFinishing = false;
     const current = state();
     chooseEnemy();
     const enemy = getEnemy();
@@ -322,7 +351,7 @@ export function createCombatController({
     if (card.draw) drawCards(card.draw + (synergy.drawBonus || 0));
     if (synergy.drawBonus) combat.synergyCycleUsed = true;
     if (enemy.hp <= 0) {
-      setTimeout(winBattle, 240);
+      finishBattleAfterDeath();
       return;
     }
     renderBattle();
@@ -331,7 +360,7 @@ export function createCombatController({
 
   function playCard(index) {
     const current = state();
-    if (cardActionBusy || !current?.combat) return;
+    if (battleFinishing || cardActionBusy || !current?.combat) return;
     const combat = current.combat;
     const id = combat.hand[index];
     const card = cards[id];
@@ -366,10 +395,10 @@ export function createCombatController({
     if (outcome.burnDamage) {
       log('灼烧造成 ' + outcome.burnDamage + ' 点伤害。');
       effect('-' + outcome.burnDamage, 'damage', 'enemyFighter');
-      $('enemyFighter').classList.add('impact');
+      playEnemyAnimation('enemy-hit', 460);
     }
     if (outcome.defeatedByBurn) {
-      winBattle();
+      finishBattleAfterDeath();
       return;
     }
 
@@ -416,7 +445,7 @@ export function createCombatController({
     if (enemy.behavior === 'boss' && enemy.bossMechanic === 'star_titan' && enemy.intentType === 'attack' && enemy.vulnerable > 0) log('星核过载结束，核心暴露：星陨巨像陷入易伤。');
 
     if (outcome.defeated) {
-      winBattle();
+      finishBattleAfterDeath();
       return;
     }
     if (current.hp <= 0) {
@@ -448,18 +477,28 @@ export function createCombatController({
   function endTurn() {
     const current = state();
     const enemy = getEnemy();
-    if (cardActionBusy || !current?.combat || !enemy || enemy.hp <= 0) return;
+    if (battleFinishing || cardActionBusy || !current?.combat || !enemy || enemy.hp <= 0) return;
 
     cardActionBusy = true;
     const fighter = $('enemyFighter');
     const scene = $('battleScene');
-    fighter.classList.add('enemy-attacking');
+    const actionClass = ({
+      attack: 'enemy-attacking',
+      flurry: 'enemy-flurrying',
+      entangle: 'enemy-entangling',
+      defend: 'enemy-defending',
+      charge: 'enemy-charging',
+      hex: 'enemy-cursing'
+    })[enemy.intentType] || 'enemy-attacking';
+    fighter.classList.remove(...enemyActionClasses);
+    void fighter.offsetWidth;
+    fighter.classList.add(actionClass);
     scene.classList.add('enemy-phase');
     setTimeout(() => {
       try {
         resolveEndTurn(true);
       } finally {
-        fighter.classList.remove('enemy-attacking');
+        fighter.classList.remove(actionClass);
         scene.classList.remove('enemy-phase');
         cardActionBusy = false;
       }

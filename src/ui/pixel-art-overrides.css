@@ -90,3 +90,137 @@
   border-top: 1px solid #655164;
   background: #1d1824;
 }
+
+
+/* Visible pixel-creature animation states. The sprite remains crisp; motion is applied to its game object. */
+#battle .fighter.enemy .fighter-art {
+  transform-origin: 50% 88%;
+  animation: monsterIdle 2.9s ease-in-out infinite;
+}
+#battle .fighter.enemy .character-portrait {
+  transform-origin: 50% 92%;
+  will-change: transform, filter;
+}
+#battle .fighter.enemy .character-sprite-image.pixel-sprite {
+  backface-visibility: hidden;
+}
+@keyframes monsterIdle {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); filter: drop-shadow(0 16px 18px #000b); }
+  28% { transform: translateY(-7px) rotate(-.7deg) scale(1.018); filter: drop-shadow(0 20px 19px #000b) brightness(1.045); }
+  55% { transform: translateY(-2px) rotate(.45deg) scale(1.008); }
+  78% { transform: translateY(-5px) rotate(-.25deg) scale(1.014); }
+}
+#battle .fighter.enemy .portrait-tree { animation: treeIdle 4.6s ease-in-out infinite; }
+#battle .fighter.enemy .portrait-wolf { animation: wolfIdle 1.9s ease-in-out infinite; }
+#battle .fighter.enemy .portrait-enemy-knight { animation: knightIdle 3.2s ease-in-out infinite; }
+#battle .fighter.enemy .portrait-warlock { animation: warlockIdle 2.5s ease-in-out infinite; }
+@keyframes treeIdle {
+  0%, 100% { transform: rotate(-1.3deg) translateY(0); }
+  50% { transform: rotate(1.6deg) translateY(-3px) scale(1.012); }
+}
+@keyframes wolfIdle {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  32% { transform: translateY(-3px) scale(1.025, .985); }
+  62% { transform: translateY(1px) scale(.99, 1.02); }
+}
+@keyframes knightIdle {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  38% { transform: translateY(-2px) rotate(-.9deg); }
+  72% { transform: translateY(1px) rotate(.65deg); }
+}
+@keyframes warlockIdle {
+  0%, 100% { transform: translateY(2px) scale(.995); filter: drop-shadow(0 0 8px #a77de044); }
+  50% { transform: translateY(-9px) scale(1.025); filter: drop-shadow(0 0 20px #bd92ff88) brightness(1.12); }
+}
+
+/* Attacks are different from guard, charge and curse: only attack intents lunge at the player. */
+#battle .fighter.enemy.enemy-attacking .fighter-art { animation: monsterAttackLunge .5s cubic-bezier(.2,.78,.2,1) 1!important; }
+#battle .fighter.enemy.enemy-flurrying .fighter-art { animation: monsterFlurry .58s ease-in-out 1!important; }
+#battle .fighter.enemy.enemy-entangling .fighter-art { animation: monsterEntangle .56s ease-in-out 1!important; }
+#battle .fighter.enemy.enemy-defending .fighter-art { animation: monsterBrace .48s ease-out 1!important; }
+#battle .fighter.enemy.enemy-charging .fighter-art { animation: monsterCharge .58s ease-out 1!important; }
+#battle .fighter.enemy.enemy-cursing .fighter-art { animation: monsterCurse .58s ease-out 1!important; }
+@keyframes monsterAttackLunge {
+  0%, 100% { transform: translateX(0) translateY(0) scale(1); filter: brightness(1); }
+  28% { transform: translateX(-12px) translateY(-3px) scale(1.025); }
+  60% { transform: translateX(-56px) translateY(-7px) scale(1.105) rotate(-2deg); filter: brightness(1.35) drop-shadow(0 0 18px #ff9d68aa); }
+  82% { transform: translateX(9px) translateY(0) scale(.98); }
+}
+@keyframes monsterFlurry {
+  0%, 100% { transform: translateX(0) scale(1); }
+  24% { transform: translateX(-35px) rotate(-2deg) scale(1.06); }
+  42% { transform: translateX(5px) scale(.98); }
+  68% { transform: translateX(-49px) rotate(2deg) scale(1.08); filter: brightness(1.3); }
+  86% { transform: translateX(8px) scale(.98); }
+}
+@keyframes monsterEntangle {
+  0%, 100% { transform: translateX(0) scale(1); filter: hue-rotate(0); }
+  30% { transform: translateY(-7px) scale(1.06); filter: hue-rotate(35deg) brightness(1.2); }
+  65% { transform: translateX(-42px) scale(1.08); filter: drop-shadow(0 0 22px #9b79dc); }
+}
+@keyframes monsterBrace {
+  0%, 100% { transform: translateY(0) scale(1); filter: brightness(1); }
+  35% { transform: translateY(4px) scale(1.07,.91); filter: brightness(1.3) drop-shadow(0 0 18px #a8ddff); }
+  68% { transform: translateY(-2px) scale(.98,1.04); }
+}
+@keyframes monsterCharge {
+  0%, 100% { transform: translateY(0) scale(1); filter: brightness(1); }
+  38% { transform: translateY(-10px) scale(1.12); filter: brightness(1.75) drop-shadow(0 0 24px #ffc16d); }
+  72% { transform: translateY(2px) scale(.98); filter: brightness(1.25); }
+}
+@keyframes monsterCurse {
+  0%, 100% { transform: translateX(0) translateY(0); filter: hue-rotate(0) brightness(1); }
+  35% { transform: translateY(-8px) scale(1.05); filter: hue-rotate(65deg) brightness(1.35) drop-shadow(0 0 20px #b68cff); }
+  70% { transform: translateY(2px) scale(1); filter: hue-rotate(110deg) brightness(1.15); }
+}
+
+/* Hit and defeat feedback are transient classes; idle motion resumes after impact. */
+#battle .fighter.enemy.enemy-hit .fighter-art { animation: monsterHit .44s cubic-bezier(.2,.8,.25,1) 1!important; }
+#battle .fighter.enemy.enemy-hit .character-sprite-image { filter: brightness(2.35) saturate(.35) sepia(.25) drop-shadow(0 0 14px #fff0c7)!important; }
+@keyframes monsterHit {
+  0%, 100% { transform: translateX(0) rotate(0) scale(1); }
+  18% { transform: translateX(-16px) rotate(-4deg) scale(1.04); filter: brightness(2.1); }
+  42% { transform: translateX(11px) rotate(3deg) scale(.97); }
+  68% { transform: translateX(-5px) rotate(-1deg); filter: brightness(1.2); }
+}
+#battle .fighter.enemy.enemy-defeated .fighter-art { animation: monsterDeath .56s ease-in forwards!important; }
+#battle .fighter.enemy.enemy-defeated .character-sprite-image { filter: grayscale(.85) brightness(.55)!important; }
+#battle .fighter.enemy.enemy-defeated:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  transform: translate(-50%,-50%);
+  pointer-events: none;
+  background: radial-gradient(circle, #f3c57b55, #b9786d18 42%, transparent 72%);
+  animation: monsterSoulFade .56s ease-out forwards;
+}
+@keyframes monsterDeath {
+  0% { opacity: 1; transform: translateY(0) rotate(0) scale(1); filter: brightness(1); }
+  30% { opacity: 1; transform: translateY(-8px) rotate(-3deg) scale(1.08); filter: brightness(1.8); }
+  100% { opacity: 0; transform: translateY(28px) rotate(12deg) scale(.72); filter: brightness(.35) blur(2px); }
+}
+@keyframes monsterSoulFade {
+  0% { opacity: 0; transform: translate(-50%,-30%) scale(.25); }
+  30% { opacity: .95; transform: translate(-50%,-50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%,-75%) scale(1.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #battle .fighter.enemy .fighter-art,
+  #battle .fighter.enemy .character-portrait {
+    animation-duration: .01ms!important;
+  }
+  #battle .fighter.enemy.enemy-attacking .fighter-art,
+  #battle .fighter.enemy.enemy-flurrying .fighter-art,
+  #battle .fighter.enemy.enemy-entangling .fighter-art,
+  #battle .fighter.enemy.enemy-defending .fighter-art,
+  #battle .fighter.enemy.enemy-charging .fighter-art,
+  #battle .fighter.enemy.enemy-cursing .fighter-art,
+  #battle .fighter.enemy.enemy-hit .fighter-art,
+  #battle .fighter.enemy.enemy-defeated .fighter-art {
+    animation-duration: .01ms!important;
+  }
+}
