@@ -46,6 +46,34 @@ test('mobile portrait layouts remain touch-friendly without horizontal page over
     expect(battle.handScrollWidth).toBeGreaterThan(battle.handWidth);
     expect(battle.cardWidth).toBeGreaterThanOrEqual(110);
     expect(battle.endTurn.width).toBeGreaterThanOrEqual(80);
+
+    await page.evaluate(() => {
+      const debug = window.EmberQuestDebug;
+      debug.state.combat.block = 24;
+      debug.enemy.block = 18;
+      debug.renderBattle();
+    });
+    const vitality = await page.evaluate(() => {
+      const scene = document.querySelector('#battle .battle-scene').getBoundingClientRect();
+      return ['player', 'enemy'].map(side => {
+        const hud = document.querySelector('#' + side + 'Hp').parentElement;
+        const health = hud.querySelector('.health').getBoundingClientRect();
+        const shield = hud.querySelector('.block-meter');
+        const shieldRect = shield.getBoundingClientRect();
+        return {
+          insideScene: hud.getBoundingClientRect().top >= scene.top &&
+            hud.getBoundingClientRect().bottom <= scene.bottom,
+          barsDoNotOverlap: health.bottom <= shieldRect.top,
+          shieldVisible: getComputedStyle(shield).opacity === '1' &&
+            shieldRect.width > 0 && shieldRect.height > 0
+        };
+      });
+    });
+    expect(vitality).toEqual([
+      { insideScene: true, barsDoNotOverlap: true, shieldVisible: true },
+      { insideScene: true, barsDoNotOverlap: true, shieldVisible: true }
+    ]);
+
     await page.locator('#saveBtn').click();
     await expect(page.locator('#title')).toHaveClass(/active/);
   }
