@@ -35,3 +35,58 @@
 @media (max-width: 650px) {
   #battle .scene-bg.pixel-arena-bg { object-fit: cover; }
 }
+
+/* Complete the pixel-art treatment across the battle arena, vitality bars and hand. */
+#battle .battle-scene {
+  border: 2px solid #9b795f;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #221a28, inset 0 -42px 60px #08070eb0, 0 9px 22px #0008;
+}
+#battle .fighter-name {
+  text-shadow: 2px 2px 0 #211725, 0 0 14px #d59a664f;
+}
+#battle .health {
+  height: 13px;
+  border: 2px solid #39252d;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #e5a07833, 0 2px 0 #08070d;
+}
+#battle .health span {
+  background: repeating-linear-gradient(90deg, #c64e55 0 7px, #e77a68 7px 10px);
+}
+#battle .block-meter {
+  height: 9px;
+  border: 2px solid #273744;
+  border-radius: 2px;
+  background: #111923;
+}
+#battle .block-meter span {
+  background: repeating-linear-gradient(90deg, #8ecbe2 0 7px, #c9f2ff 7px 10px);
+}
+#battle .hand > .card {
+  border: 2px solid #a6815a;
+  border-radius: 6px;
+  background: #171722;
+  box-shadow: 0 7px 0 #0b0910, 0 10px 18px #0009, inset 0 0 0 2px #ffffff0d;
+}
+#battle .hand > .card .card-frame {
+  border-radius: 4px;
+  background: linear-gradient(160deg, #3c2d3c, #171722 72%);
+}
+#battle .hand > .card .card-art {
+  border: 2px solid #655360;
+  border-radius: 3px;
+  background:
+    linear-gradient(135deg, #1b2834, #0e1721 65%, #26323d);
+}
+#battle .hand > .card .card-art svg {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+#battle .hand > .card .card-title {
+  text-shadow: 1px 1px 0 #1a121b, 0 0 8px #d99c6a55;
+}
+#battle .hand > .card .card-type {
+  border-top: 1px solid #655164;
+  background: #1d1824;
+}

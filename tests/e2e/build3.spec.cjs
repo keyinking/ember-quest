@@ -1,7 +1,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-test('hero selection and enemy types load pixel-art and fallback character portraits', async ({ page }) => {
+test('all playable heroes and enemies load pixel-art character portraits', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
 
@@ -28,6 +28,8 @@ test('hero selection and enemy types load pixel-art and fallback character portr
         complete: image?.complete,
         naturalWidth: image?.naturalWidth,
         naturalHeight: image?.naturalHeight,
+        pixelSprite: image?.classList.contains('pixel-sprite'),
+        imageRendering: image ? getComputedStyle(image).imageRendering : null,
         width: node.getBoundingClientRect().width,
         height: node.getBoundingClientRect().height
       };
@@ -37,18 +39,24 @@ test('hero selection and enemy types load pixel-art and fallback character portr
     'character-portrait portrait-hero-knight',
     'character-portrait portrait-hero-witch'
   ]);
-  expect(heroPortraits.every(item => item.complete && item.naturalWidth > 0 && item.naturalHeight > 0 && item.label && item.width > 150 && item.height > 150)).toBe(true);
+  expect(heroPortraits.every(item => item.complete && item.naturalWidth > 0 && item.naturalHeight > 0 &&
+    item.pixelSprite && item.imageRendering === 'pixelated' && item.label && item.width > 150 && item.height > 150)).toBe(true);
   expect(heroPortraits.map(item => item.src)).toEqual([
     './assets/characters/ash-knight.png',
-    './assets/characters/character-sprite.svg'
+    './assets/characters/witch-pixel.png'
   ]);
 
-  await page.evaluate(() => new Promise((resolve, reject) => {
+  await page.evaluate(() => Promise.all([
+    './assets/characters/tree-pixel.png',
+    './assets/characters/wolf-pixel.png',
+    './assets/characters/tomb-knight.png',
+    './assets/characters/warlock-pixel.png'
+  ].map(src => new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = resolve;
-    image.onerror = () => reject(new Error('tomb-knight.png failed to load'));
-    image.src = './assets/characters/tomb-knight.png';
-  }));
+    image.onerror = () => reject(new Error(src + ' failed to load'));
+    image.src = src;
+  }))));
 
   const enemyPortraits = await page.evaluate(() => {
     const kinds = ['tree', 'wolf', 'knight', 'warlock'];
@@ -67,6 +75,8 @@ test('hero selection and enemy types load pixel-art and fallback character portr
         complete: image?.complete,
         naturalWidth: image?.naturalWidth,
         naturalHeight: image?.naturalHeight,
+        pixelSprite: image?.classList.contains('pixel-sprite'),
+        imageRendering: image ? getComputedStyle(image).imageRendering : null,
         width: node.getBoundingClientRect().width,
         height: node.getBoundingClientRect().height
       };
@@ -80,12 +90,13 @@ test('hero selection and enemy types load pixel-art and fallback character portr
     'character-portrait portrait-enemy-knight',
     'character-portrait portrait-warlock'
   ]);
-  expect(enemyPortraits.every(item => item.complete && item.naturalWidth > 0 && item.naturalHeight > 0 && item.label && item.width > 150 && item.height > 150)).toBe(true);
+  expect(enemyPortraits.every(item => item.complete && item.naturalWidth > 0 && item.naturalHeight > 0 &&
+    item.pixelSprite && item.imageRendering === 'pixelated' && item.label && item.width > 150 && item.height > 150)).toBe(true);
   expect(enemyPortraits.map(item => item.src)).toEqual([
-    './assets/characters/character-sprite.svg',
-    './assets/characters/character-sprite.svg',
+    './assets/characters/tree-pixel.png',
+    './assets/characters/wolf-pixel.png',
     './assets/characters/tomb-knight.png',
-    './assets/characters/character-sprite.svg'
+    './assets/characters/warlock-pixel.png'
   ]);
 
   await page.locator('#confirmCharacter').click();

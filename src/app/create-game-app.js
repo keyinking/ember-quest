@@ -25,17 +25,17 @@ function svgArt(kind){ return renderCardArt(kind); }
 function heroArt(kind){
  const portraits={
   knight:['portrait-hero-knight','灰烬骑士','./assets/characters/ash-knight.png','pixel-sprite'],
-  witch:['portrait-hero-witch','焰语巫女','./assets/characters/character-sprite.svg','']
+  witch:['portrait-hero-witch','焰语巫女','./assets/characters/witch-pixel.png','pixel-sprite']
  };
  const item=portraits[kind]||portraits.knight;
  return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image '+item[3]+'" src="'+item[2]+'" alt="" aria-hidden="true"></div>';
 }
 function enemyArt(kind){
  const portraits={
-  tree:['portrait-tree','腐化树妖','./assets/characters/character-sprite.svg'],
-  wolf:['portrait-wolf','灰烬狼','./assets/characters/character-sprite.svg'],
+  tree:['portrait-tree','腐化树妖','./assets/characters/tree-pixel.png','pixel-sprite'],
+  wolf:['portrait-wolf','灰烬狼','./assets/characters/wolf-pixel.png','pixel-sprite'],
   knight:['portrait-enemy-knight','墓穴骑士','./assets/characters/tomb-knight.png','pixel-sprite'],
-  warlock:['portrait-warlock','深渊术士','./assets/characters/character-sprite.svg']
+  warlock:['portrait-warlock','深渊术士','./assets/characters/warlock-pixel.png','pixel-sprite']
  };
  const item=portraits[kind]||portraits.knight;
  return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image '+(item[3]||'')+'" src="'+item[2]+'" alt="" aria-hidden="true"></div>';
