@@ -405,7 +405,7 @@ test('reward, shop, camp and event systems apply state changes through explicit 
     removed: true,
     healedAtCamp: 9,
     upgraded: 'strikePlus',
-    eventCount: 5,
+    eventCount: 10,
     choicesPerEvent: true,
     eventCanApply: true,
     secondChoiceCanApply: true,
