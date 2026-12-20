@@ -138,6 +138,6 @@ test('a death animation interrupted by reload resumes the same victory and rewar
   await expect(page.locator('#reward')).toHaveClass(/active/);
   await expect.poll(() => page.evaluate(() => ({
     wins: window.EmberQuestDebug.state.wins,
-    hasPendingRewards: Boolean(window.EmberQuestDebug.state.combat.pendingRewards)
+    hasPendingRewards: Boolean(window.EmberQuestDebug.state.pendingRewards)
   }))).toEqual({ wins: 1, hasPendingRewards: true });
 });
