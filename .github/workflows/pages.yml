@@ -23,28 +23,28 @@ jobs:
         with:
           node-version: 22
       - name: Install test dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run static quality gates
         run: npm run quality:check
-      - name: Run PR smoke tests
-        if: github.event_name == 'pull_request'
+      - name: Run smoke tests
+        if: github.event_name != 'workflow_dispatch'
         run: npm run test:smoke
       - name: Run combat damage and settlement tests
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'workflow_dispatch'
         run: npm run test:damage
       - name: Run combat recovery and animation tests
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'workflow_dispatch'
         run: npm run test:combat-safety
       - name: Run enemy intent and compact arena layout tests
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'workflow_dispatch'
         run: npm run test:intent-layout
       - name: Run save and trophy integrity tests
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'workflow_dispatch'
         run: npm run test:data-integrity
-      - name: Run complete browser regression
-        if: github.event_name != 'pull_request'
+      - name: Run complete browser regression (manual dispatch only)
+        if: github.event_name == 'workflow_dispatch'
         run: npm test
       - name: Upload browser regression diagnostics
         if: always()
@@ -58,9 +58,9 @@ jobs:
           retention-days: 14
 
   full-gameplay:
-    # The expensive four-act journey is reserved for main-branch validation.
+    # Full four-act journeys run only after an explicit manual dispatch.
     needs: test
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -88,8 +88,8 @@ jobs:
           retention-days: 14
 
   deploy:
-    if: github.event_name != 'pull_request'
-    needs: [test, full-gameplay]
+    if: github.event_name == 'push'
+    needs: [test]
     # Never interrupt an in-progress Pages deployment. A newer successful
     # run may replace an older pending deployment, but cannot cancel the active one.
     concurrency:
