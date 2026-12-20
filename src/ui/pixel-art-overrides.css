@@ -367,3 +367,19 @@
 #battle .fighter.enemy #intent {
   top: -10px;
 }
+
+
+/* Compact short-landscape arena: preserve the shared baseline while reclaiming
+   a small amount of vertical space for both vitality HUDs. */
+@media (min-width: 651px) and (max-width: 899px) and (max-height: 450px) {
+  #battle .fighter.player .fighter-art,
+  #battle .fighter.enemy .fighter-art {
+    flex-basis: 180px;
+    height: 180px;
+  }
+  #battle .fighter .fighter-name {
+    height: 2.5em;
+    min-height: 2.5em;
+    max-height: 2.5em;
+  }
+}
