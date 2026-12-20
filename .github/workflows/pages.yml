@@ -8,10 +8,10 @@ on:
 permissions:
   contents: read
 
-# New commits supersede obsolete CI runs on the same branch.
+# Let an in-progress validation finish; GitHub keeps only the latest pending run per ref.
 concurrency:
   group: ember-quest-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -43,6 +43,9 @@ jobs:
       - name: Run enemy intent and compact arena layout tests
         if: github.event_name == 'pull_request'
         run: npm run test:intent-layout
+      - name: Run save and trophy integrity tests
+        if: github.event_name == 'pull_request'
+        run: npm run test:data-integrity
       - name: Run complete browser regression
         if: github.event_name != 'pull_request'
         run: npm test
