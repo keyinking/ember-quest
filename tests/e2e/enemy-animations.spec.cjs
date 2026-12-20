@@ -156,11 +156,11 @@ test('combatants share one ground line and the enemy intent is anchored above it
   }
 });
 
-test('enemy idle motion remains visible when reduced motion is requested', async ({ page }) => {
+test('enemy idle motion respects reduced motion preference', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startBattle(page);
   const art = page.locator('#enemyFighter .fighter-art');
   await expect(art).toHaveCSS('animation-name', 'monsterIdle');
   const duration = await art.evaluate(node => parseFloat(getComputedStyle(node).animationDuration));
-  expect(duration).toBeGreaterThan(1);
+  expect(duration).toBeLessThan(0.001);
 });
