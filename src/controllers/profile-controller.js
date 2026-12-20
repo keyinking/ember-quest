@@ -2,7 +2,6 @@
 export function createProfileController({
   profileService,
   heroes,
-  storage,
   window,
   getHighlightedSlotId,
   setHighlightedSlotId,
