@@ -306,10 +306,6 @@ test('final victory stays pending and can retry when trophy persistence fails', 
       }
     };
     const ascension = createAscensionSystem({ heroes: { knight: {} }, storage });
-
-      }
-    };
-    const ascension = createAscensionSystem({ heroes: { knight: {} }, storage });
     const state = { hero: 'knight', runId: 'failed-trophy-run', victoryRecorded: false };
     let screen = '';
     let saveCount = 0;
