@@ -26,15 +26,17 @@ function ensureNodeTypeVariety(types, localFloor, random) {
     : [5, 10].includes(localFloor)
       ? CHECKPOINT_NODE_TYPES
       : GENERAL_NODE_TYPES;
-  const selected = [];
+  const selected = [...types];
 
-  return types.map(type => {
-    const nextType = selected.includes(type)
-      ? allowed.filter(candidate => !selected.includes(candidate))[Math.floor(random() * allowed.filter(candidate => !selected.includes(candidate)).length)]
-      : type;
-    selected.push(nextType);
-    return nextType;
-  });
+  // Keep adjacent route choices distinct so every branch presents a real
+  // decision, while allowing the outer lanes to share a node type.
+  for (let index = 1; index < selected.length; index += 1) {
+    if (selected[index] === selected[index - 1]) {
+      const alternatives = allowed.filter(candidate => candidate !== selected[index - 1]);
+      selected[index] = alternatives[Math.floor(random() * alternatives.length)];
+    }
+  }
+  return selected;
 }
 
 export function buildRoute({ random = Math.random } = {}) {

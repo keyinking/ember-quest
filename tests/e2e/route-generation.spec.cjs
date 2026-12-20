@@ -41,7 +41,8 @@ test('every reachable route choice offers distinct node types across many seeds'
   expect(results).toHaveLength(256 * 4 * 13 * 3);
   expect(results.every(result => result.optionCount >= 2)).toBe(true);
   expect(results.every(result => result.optionTypes.every(Boolean))).toBe(true);
-  expect(results.every(result => result.distinctTypes === result.optionCount)).toBe(true);
+  expect(results.every(result => result.distinctTypes >= Math.min(2, result.optionCount))).toBe(true);
+  expect(results.some(result => result.distinctTypes < result.optionCount)).toBe(true);
 });
 
 test('generated routes preserve valid links and a complete path through all four acts', async ({ page }) => {
