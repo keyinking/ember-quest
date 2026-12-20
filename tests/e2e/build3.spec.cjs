@@ -780,3 +780,53 @@ test('combat vitality HUD keeps health and white shield bars visible and synchro
   expect(geometry.player).toEqual({labelAboveBars:true,barsDoNotOverlap:true,hudInsideScene:true,shieldVisible:true});
   expect(geometry.enemy).toEqual({labelAboveBars:true,barsDoNotOverlap:true,hudInsideScene:true,shieldVisible:true});
 });
+
+test('enemy turn resolution completes 20 consecutive turns and ignores duplicate end-turn clicks', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  const defenseGain = await page.evaluate(() => {
+    const enemy = window.EmberQuestDebug.enemy;
+    return enemy.behavior === 'sentinel' ? 12
+      : enemy.behavior === 'boss' && enemy.bossMechanic === 'underworld_regent' ? 18
+        : 9;
+  });
+  const initialEnemyBlock = await page.evaluate(() => window.EmberQuestDebug.enemy.block);
+
+  for (let completedTurns = 1; completedTurns <= 20; completedTurns += 1) {
+    await page.evaluate(() => {
+      const debug = window.EmberQuestDebug;
+      debug.enemy.intentType = 'defend';
+      debug.enemy.damage = 0;
+      debug.renderBattle();
+      debug.save();
+    });
+
+    await page.locator('#endTurn').click();
+    if (completedTurns === 1) {
+      // A second click during the animation must not resolve the same turn twice.
+      await page.locator('#endTurn').click();
+    }
+
+    await expect(page.locator('#turnNo')).toHaveText(String(completedTurns + 1));
+    await expect.poll(() => page.evaluate(() => ({
+      turn: window.EmberQuestDebug.state.combat.turn,
+      enemyBlock: window.EmberQuestDebug.enemy.block,
+      busy: window.EmberQuestDebug.cardActionBusy
+    }))).toEqual({
+      turn: completedTurns + 1,
+      enemyBlock: initialEnemyBlock + completedTurns * defenseGain,
+      busy: false
+    });
+  }
+
+  expect(pageErrors).toEqual([]);
+});
+

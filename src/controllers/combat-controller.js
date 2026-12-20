@@ -36,6 +36,7 @@ export function createCombatController({
 
   let logLines = [];
   let cardActionBusy = false;
+  let turnResolutionBusy = false;
   let battleFinishing = false;
   const enemyActionClasses = ['enemy-hit', 'enemy-attacking', 'enemy-flurrying', 'enemy-entangling', 'enemy-defending', 'enemy-charging', 'enemy-cursing', 'enemy-defeated'];
 
@@ -433,10 +434,10 @@ export function createCombatController({
     }, 210);
   }
 
-  function resolveEndTurn(fromEndTurn = false) {
+  function resolveEndTurn() {
     const current = state();
     const enemy = getEnemy();
-    if ((cardActionBusy && !fromEndTurn) || !current?.combat || !enemy) return;
+    if (!turnResolutionBusy || !current?.combat || !enemy) return;
 
     const combat = current.combat;
     const outcome = resolveEnemyTurn({ enemy, combat, playerHp: current.hp });
@@ -539,8 +540,11 @@ export function createCombatController({
   function endTurn() {
     const current = state();
     const enemy = getEnemy();
-    if (battleFinishing || cardActionBusy || !current?.combat || !enemy || enemy.hp <= 0) return;
+    if (battleFinishing || cardActionBusy || turnResolutionBusy || !current?.combat || !enemy || enemy.hp <= 0) return;
 
+    // Lock the whole enemy-turn transaction independently from card animations.
+    // The resolver is now admitted only while this explicit transaction is active.
+    turnResolutionBusy = true;
     cardActionBusy = true;
     const fighter = $('enemyFighter');
     const scene = $('battleScene');
@@ -558,10 +562,11 @@ export function createCombatController({
     scene.classList.add('enemy-phase');
     setTimeout(() => {
       try {
-        resolveEndTurn(true);
+        resolveEndTurn();
       } finally {
         fighter.classList.remove(actionClass);
         scene.classList.remove('enemy-phase');
+        turnResolutionBusy = false;
         cardActionBusy = false;
       }
     }, 360);
