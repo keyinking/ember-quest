@@ -1,37 +1,77 @@
 /* Reward, shop, potion, relic and camp rules without DOM dependencies. */
 export function createRewardSystem({ cards, relics, potions, random = Math.random }) {
-  function rollRewardCards(type, hero) {
-    const pools = type === 'boss' ? ['rare', 'rare', 'uncommon'] : type === 'elite' ? ['uncommon', 'rare', 'uncommon'] : ['common', 'uncommon', 'common'];
-    return pools.map(rarity => {
-      const ids = Object.keys(cards).filter(id => !cards[id].upgraded && (!cards[id].hero || !hero || cards[id].hero === hero) && (cards[id].rarity || 'common') === rarity);
-      return ids[Math.floor(random() * ids.length)];
-    }).filter(Boolean);
+  const rarityPools = Object.freeze({
+    normal: ['common', 'uncommon', 'common'],
+    elite: ['uncommon', 'rare', 'uncommon'],
+    boss: ['rare', 'rare', 'uncommon'],
+    shop: ['common', 'uncommon', 'rare', 'uncommon']
+  });
+  const prices = Object.freeze({ common: 35, uncommon: 65, rare: 100, epic: 100, legendary: 100 });
+  const explicitUpgrades = Object.freeze({ strike: 'strikePlus', guard: 'guardPlus', heavy: 'heavyPlus', flame: 'flamePlus' });
+
+  function choose(ids) {
+    if (!ids.length) return null;
+    const index = Math.max(0, Math.min(ids.length - 1, Math.floor(random() * ids.length)));
+    return ids[index];
   }
+
+  function eligibleCards(hero, excluded = new Set()) {
+    return Object.keys(cards).filter(id => {
+      const card = cards[id];
+      return !card.upgraded && (!card.hero || !hero || card.hero === hero) && !excluded.has(id);
+    });
+  }
+
+  function rollRewardCards(type, hero) {
+    const pools = rarityPools[type] || rarityPools.normal;
+    const selected = [];
+    const used = new Set();
+    pools.forEach(rarity => {
+      const candidates = eligibleCards(hero, used).filter(id => (cards[id].rarity || 'common') === rarity);
+      const id = choose(candidates);
+      if (id) { selected.push(id); used.add(id); }
+    });
+    while (selected.length < pools.length) {
+      const id = choose(eligibleCards(hero, used));
+      if (!id) break;
+      selected.push(id);
+      used.add(id);
+    }
+    return selected;
+  }
+
   function grantRelic(state) {
     const ids = Object.keys(relics).filter(id => !state.relics.includes(id));
     if (!ids.length) return null;
-    const id = ids[Math.floor(random() * ids.length)];
+    const id = choose(ids);
     state.relics.push(id);
     return relics[id].name;
   }
+
   function grantPotion(state) {
     if (state.potions.length >= 2) return false;
-    const ids = Object.keys(potions), id = ids[Math.floor(random() * ids.length)];
+    const id = choose(Object.keys(potions));
+    if (!id) return false;
     state.potions.push(id);
     return true;
   }
+
   function addRandomCard(state, kind) {
-    let ids = Object.keys(cards).filter(id => !cards[id].upgraded && (!cards[id].hero || cards[id].hero === state.hero) && (
-      (kind === 'attack' && cards[id].type === '攻击') ||
-      (kind === 'skill' && cards[id].type === '技能') ||
-      (kind === 'spell' && cards[id].type === '法术') ||
-      (cards[id].rarity || 'common') === kind
-    ));
-    if (!ids.length) ids = Object.keys(cards).filter(id => !cards[id].upgraded && (!cards[id].hero || cards[id].hero === state.hero));
-    const id = ids[Math.floor(random() * ids.length)];
+    const predicates = {
+      attack: card => card.type === '攻击',
+      skill: card => card.type === '技能',
+      spell: card => card.type === '法术'
+    };
+    const eligible = eligibleCards(state.hero);
+    let ids = predicates[kind]
+      ? eligible.filter(id => predicates[kind](cards[id]))
+      : eligible.filter(id => (cards[id].rarity || 'common') === kind);
+    if (!ids.length) ids = eligible;
+    const id = choose(ids);
     if (id) state.deck.push(id);
     return id;
   }
+
   function applyVictoryRewards(state, nodeType) {
     state.wins++;
     let earned = nodeType === 'elite' ? 35 : nodeType === 'boss' ? 80 : 12 + Math.floor(random() * 9);
@@ -44,53 +84,79 @@ export function createRewardSystem({ cards, relics, potions, random = Math.rando
     state.combat = null;
     return { earned, relicDrop, potionDrop: Boolean(potionDrop) };
   }
+
   function createShopStock(state) {
-    let stock = rollRewardCards('shop', state.hero).concat(rollRewardCards('shop', state.hero)).slice(0, 4);
-    if (stock.length < 4) stock = stock.concat(['meteor', 'riposte', 'ward', 'ashnova'].slice(0, 4 - stock.length));
-    state.shopStock = stock.map((id, i) => ({
+    const stock = rollRewardCards('shop', state.hero);
+    state.shopStock = stock.map((id, index) => ({
       id,
-      price: Math.ceil((({ common: 35, uncommon: 65, rare: 100, epic: 100, legendary: 100 })[cards[id].rarity || 'common'] + i * 3) * (state.relics.includes('merchantSeal') ? 0.85 : 1)),
+      price: Math.ceil(((prices[cards[id].rarity || 'common'] || prices.common) + index * 3) * (state.relics.includes('merchantSeal') ? 0.85 : 1)),
       sold: false
     }));
     state.shopSelected = null;
     return state.shopStock;
   }
+
   function purchaseCard(state, index) {
     const item = state.shopStock?.[index];
     if (!item || item.sold) return { ok: false, reason: 'unavailable' };
     if (state.gold < item.price) return { ok: false, reason: 'gold' };
-    state.gold -= item.price; state.deck.push(item.id); item.sold = true; state.shopSelected = null;
+    state.gold -= item.price;
+    state.deck.push(item.id);
+    item.sold = true;
+    state.shopSelected = null;
     return { ok: true, cardId: item.id };
   }
+
   function purchaseService(state, service) {
-    const prices = { heal: 35, vitality: 75, potion: 45 };
-    if (!(service in prices)) return { ok: false, reason: 'unavailable' };
-    if (state.gold < prices[service]) return { ok: false, reason: 'gold' };
+    const servicePrices = { heal: 35, vitality: 75, potion: 45 };
+    if (!(service in servicePrices)) return { ok: false, reason: 'unavailable' };
+    if (state.gold < servicePrices[service]) return { ok: false, reason: 'gold' };
     if (service === 'potion' && state.potions.length >= 2) return { ok: false, reason: 'potion-capacity' };
     if (service === 'heal') state.hp = Math.min(state.maxHp, state.hp + 20);
     if (service === 'vitality') { state.maxHp += 4; state.hp += 4; }
-    if (service === 'potion') grantPotion(state);
-    state.gold -= prices[service];
+    if (service === 'potion' && !grantPotion(state)) return { ok: false, reason: 'unavailable' };
+    state.gold -= servicePrices[service];
     return { ok: true };
   }
+
   function removeCard(state, index, price = 60) {
-    if (state.gold < price) return { ok: false, reason: 'gold' };
     if (!Number.isInteger(index) || index < 0 || index >= state.deck.length) return { ok: false, reason: 'unavailable' };
-    const [cardId] = state.deck.splice(index, 1); state.gold -= price;
+    if (state.gold < price) return { ok: false, reason: 'gold' };
+    const [cardId] = state.deck.splice(index, 1);
+    state.gold -= price;
     return { ok: true, cardId };
   }
+
   function rest(state, fraction = 0.3) {
     const healed = Math.min(state.maxHp - state.hp, Math.ceil(state.maxHp * fraction));
     state.hp += healed;
     return healed;
   }
-  const upgrades = Object.freeze({ strike: 'strikePlus', guard: 'guardPlus', heavy: 'heavyPlus', flame: 'flamePlus' });
-  function forgeable(id) { return Boolean(cards[id] && !cards[id].upgraded && upgrades[id]); }
+
+  function getUpgradeId(id) {
+    const card = cards[id];
+    if (!card || card.upgraded) return null;
+    const explicit = explicitUpgrades[id];
+    if (explicit && cards[explicit]) return explicit;
+    const generated = id + 'Plus';
+    return cards[generated]?.upgraded && cards[generated]?.base === id ? generated : null;
+  }
+
+  function forgeable(id) {
+    return Boolean(getUpgradeId(id));
+  }
+
   function upgradeCard(state, index) {
-    const upgraded = upgrades[state.deck[index]];
-    if (!upgraded || !cards[upgraded]) return null;
+    if (!Number.isInteger(index) || index < 0 || index >= state.deck.length) return null;
+    const upgraded = getUpgradeId(state.deck[index]);
+    if (!upgraded) return null;
     state.deck[index] = upgraded;
     return upgraded;
   }
-  return Object.freeze({ rollRewardCards, grantRelic, grantPotion, addRandomCard, applyVictoryRewards, createShopStock, purchaseCard, purchaseService, removeCard, rest, forgeable, upgradeCard });
+
+  return Object.freeze({
+    rollRewardCards, grantRelic, grantPotion, addRandomCard, applyVictoryRewards,
+    createShopStock, purchaseCard, purchaseService, removeCard, rest,
+    getUpgradeId, forgeable, upgradeCard
+  });
 }

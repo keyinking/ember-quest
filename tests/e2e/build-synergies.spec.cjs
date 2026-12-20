@@ -1,47 +1,88 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-test('six deck archetypes activate only at three matching cards and apply their combat bonuses', async ({ page }) => {
+test('basic stat cards do not accidentally activate a deck archetype', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.buildSynergies));
   const result = await page.evaluate(() => {
     const system = window.EmberQuestDebug.buildSynergies;
-    const cards = window.EmberQuestDebug.data.CARD;
+    const basicGuard = system.getDeckProfile(['guard', 'guard', 'guard']);
+    const basicDraw = system.getDeckProfile(['focus', 'focus', 'focus']);
+    const starterKnight = system.getDeckProfile(window.EmberQuestDebug.data.HEROES.knight.deck);
+    const starterWitch = system.getDeckProfile(window.EmberQuestDebug.data.HEROES.witch.deck);
+    return {
+      basicGuard: basicGuard.bulwark,
+      basicDraw: basicDraw.cycle,
+      knight: Object.fromEntries(Object.entries(starterKnight).map(([key, item]) => [key, item.tier])),
+      witch: Object.fromEntries(Object.entries(starterWitch).map(([key, item]) => [key, item.tier]))
+    };
+  });
+  expect(result.basicGuard).toMatchObject({ count: 0, tier: 0, active: false });
+  expect(result.basicDraw).toMatchObject({ count: 0, tier: 0, active: false });
+  expect(Object.values(result.knight)).not.toContain(2);
+  expect(Object.values(result.witch)).not.toContain(2);
+  expect(Object.values(result.knight)).not.toContain(1);
+  expect(Object.values(result.witch)).not.toContain(1);
+});
+
+test('six explicitly tagged builds activate at three cards and unlock a second milestone at five', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.buildSynergies));
+  const result = await page.evaluate(() => {
+    const system = window.EmberQuestDebug.buildSynergies;
     const cases = [
-      { key: 'power', ids: ['battleFervor', 'battleRhythm', 'overwhelmingForce'], card: 'strike', field: 'damageBonus', expected: 2 },
-      { key: 'burn', ids: ['emberBrand', 'cinderTrap', 'infernalBrand'], card: 'emberBrand', field: 'burnBonus', expected: 2 },
-      { key: 'bulwark', ids: ['guard', 'ashenBulwark', 'knightAegis'], card: 'guard', field: 'blockBonus', expected: 2 },
-      { key: 'counter', ids: ['riposteGuard', 'knightRiposte', 'knightThornCrown'], card: 'riposteGuard', field: 'counterBonus', expected: 2 },
-      { key: 'cycle', ids: ['focus', 'battleTrance', 'flameCyclone'], card: 'focus', field: 'drawBonus', expected: 1 },
-      { key: 'sustain', ids: ['drain', 'soulHarvest', 'witchSoulMend'], card: 'drain', field: 'healBonus', expected: 2 }
+      { key: 'power', ids: ['battleFervor', 'battleRhythm', 'overwhelmingForce'], card: 'strike', field: 'damageBonus', expected: 2, advanced: 5 },
+      { key: 'burn', ids: ['emberBrand', 'cinderTrap', 'infernalBrand'], card: 'emberBrand', field: 'burnBonus', expected: 2, advanced: 5 },
+      { key: 'bulwark', ids: ['ashenBulwark', 'knightAegis', 'knightRampart'], card: 'knightAegis', field: 'blockBonus', expected: 2, advanced: 6 },
+      { key: 'counter', ids: ['riposteGuard', 'knightRiposte', 'knightThornCrown'], card: 'riposteGuard', field: 'counterBonus', expected: 2, advanced: 5 },
+      { key: 'cycle', ids: ['battleTrance', 'flameCyclone', 'quickInsight'], card: 'flameCyclone', field: 'drawBonus', expected: 1, advanced: 1 },
+      { key: 'sustain', ids: ['soulHarvest', 'witchSoulMend', 'witchCinderSoul'], card: 'soulHarvest', field: 'healBonus', expected: 2, advanced: 2 }
     ];
     return cases.map(item => {
       const before = system.getDeckProfile(item.ids.slice(0, 2))[item.key];
-      const after = system.getDeckProfile(item.ids)[item.key];
-      const synergy = system.getCardSynergy({ cardId: item.card, deck: item.ids, cards, combat: {} });
-      const used = system.getCardSynergy({ cardId: item.card, deck: item.ids, cards, combat: { synergyCycleUsed: true } });
-      return { key: item.key, before: before.active, after: after.active, count: after.count, bonus: synergy[item.field], usedBonus: used[item.field] };
+      const three = system.getDeckProfile(item.ids)[item.key];
+      const fiveDeck = item.ids.concat(
+        item.key === 'power' ? ['knightOathfire', 'knightWarpath'] :
+        item.key === 'burn' ? ['witchKindle', 'witchWildfire'] :
+        item.key === 'bulwark' ? ['knightBastion', 'emberShield'] :
+        item.key === 'counter' ? ['knightDuelist', 'knightThornCrown'] :
+        item.key === 'cycle' ? ['witchOracle', 'witchComet'] :
+        ['witchMoonWell', 'soulSiphon']
+      );
+      const five = system.getDeckProfile(fiveDeck)[item.key];
+      const base = system.getCardSynergy({ cardId: item.card, deck: item.ids, combat: {} });
+      const advanced = system.getCardSynergy({ cardId: item.card, deck: fiveDeck, combat: {} });
+      return {
+        key: item.key,
+        before: before.tier,
+        count: three.count,
+        tier: three.tier,
+        baseBonus: base[item.field],
+        advancedTier: five.tier,
+        advancedBonus: advanced[item.field],
+        advancedSideEffect: item.key === 'cycle' ? advanced.energyBonus :
+          item.key === 'sustain' ? advanced.healBlockBonus : advanced.consumeFlags.length
+      };
     });
   });
   expect(result).toEqual([
-    { key: 'power', before: false, after: true, count: 3, bonus: 2, usedBonus: 2 },
-    { key: 'burn', before: false, after: true, count: 3, bonus: 2, usedBonus: 2 },
-    { key: 'bulwark', before: false, after: true, count: 3, bonus: 2, usedBonus: 2 },
-    { key: 'counter', before: false, after: true, count: 3, bonus: 2, usedBonus: 2 },
-    { key: 'cycle', before: false, after: true, count: 3, bonus: 1, usedBonus: 0 },
-    { key: 'sustain', before: false, after: true, count: 3, bonus: 2, usedBonus: 2 }
+    { key: 'power', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 5, advancedSideEffect: 1 },
+    { key: 'burn', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 5, advancedSideEffect: 1 },
+    { key: 'bulwark', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 6, advancedSideEffect: 1 },
+    { key: 'counter', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 5, advancedSideEffect: 1 },
+    { key: 'cycle', before: 0, count: 3, tier: 1, baseBonus: 1, advancedTier: 2, advancedBonus: 1, advancedSideEffect: 1 },
+    { key: 'sustain', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 2, advancedSideEffect: 4 }
   ]);
 });
 
-test('mixed decks can activate multiple independent build synergies', async ({ page }) => {
+test('a mixed deck progresses multiple builds without converting generic starter cards', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.buildSynergies));
   const result = await page.evaluate(() => {
     const system = window.EmberQuestDebug.buildSynergies;
-    const deck = ['emberBrand', 'cinderTrap', 'infernalBrand', 'guard', 'ashenBulwark', 'knightAegis'];
+    const deck = ['emberBrand', 'cinderTrap', 'infernalBrand', 'knightAegis', 'knightRampart', 'knightBastion', 'guard', 'guard'];
     const profile = system.getDeckProfile(deck);
-    const synergy = system.getCardSynergy({ cardId: 'emberBrand', deck, combat: {} });
-    return { burn: profile.burn.active, bulwark: profile.bulwark.active, burnBonus: synergy.burnBonus };
+    return { burn: profile.burn.tier, bulwark: profile.bulwark.tier, genericGuardsCounted: profile.bulwark.count };
   });
-  expect(result).toEqual({ burn: true, bulwark: true, burnBonus: 2 });
+  expect(result).toEqual({ burn: 1, bulwark: 1, genericGuardsCounted: 3 });
 });

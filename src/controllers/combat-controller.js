@@ -237,6 +237,7 @@ export function createCombatController({
     current.combat = {
       turn: 1,
       energy: 3 + (current.relics.includes('firstLight') ? 1 : 0),
+      maxEnergy: 3 + (current.relics.includes('firstLight') ? 1 : 0),
       block: current.relics.includes('ironAnchor') ? 8 : 0,
       draw: shuffleCards([...current.deck]),
       discard: [],
@@ -304,9 +305,10 @@ export function createCombatController({
       }
     }
     if (card.burn) {
-      enemy.burn = (enemy.burn || 0) + card.burn + (synergy.burnBonus || 0);
-      effect('灼烧 +' + card.burn, 'magic', 'enemyFighter');
-      log('施加 ' + (card.burn + (synergy.burnBonus || 0)) + ' 点灼烧。');
+      const burn = card.burn + (synergy.burnBonus || 0);
+      enemy.burn = (enemy.burn || 0) + burn;
+      effect('灼烧 +' + burn, 'magic', 'enemyFighter');
+      log('施加 ' + burn + ' 点灼烧。');
     }
     if (card.vulnerable) {
       enemy.vulnerable = Math.max(enemy.vulnerable || 0, card.vulnerable);
@@ -347,9 +349,26 @@ export function createCombatController({
       current.hp += amount;
       effect('+' + amount, 'heal', 'playerArt');
       log('恢复 ' + amount + ' 点生命。');
+      if (synergy.healBlockBonus) {
+        combat.block += synergy.healBlockBonus;
+        effect('格挡 +' + synergy.healBlockBonus, 'block', 'playerArt');
+        log('续航 II：获得 ' + synergy.healBlockBonus + ' 点格挡。');
+      }
     }
-    if (card.draw) drawCards(card.draw + (synergy.drawBonus || 0));
-    if (synergy.drawBonus) combat.synergyCycleUsed = true;
+    let drawnCards = 0;
+    if (card.draw) {
+      const handSizeBeforeDraw = combat.hand.length;
+      drawCards(card.draw + (synergy.drawBonus || 0));
+      drawnCards = combat.hand.length - handSizeBeforeDraw;
+    }
+    if (synergy.energyBonus && drawnCards > 0) {
+      combat.energy = Math.min(5, combat.energy + synergy.energyBonus);
+      log('循环 II：回复 ' + synergy.energyBonus + ' 点能量。');
+    }
+    (synergy.consumeFlags || []).forEach(flag => {
+      if (['synergyCycleUsed', 'cycleEnergyUsed'].includes(flag) && drawnCards === 0) return;
+      combat[flag] = true;
+    });
     if (enemy.hp <= 0) {
       finishBattleAfterDeath();
       return;
@@ -461,6 +480,7 @@ export function createCombatController({
     log('回合结束：未保留的格挡已清除。');
     combat.turn++;
     combat.energy = Math.max(1, 3 - (combat.energyPenalty || 0));
+    combat.maxEnergy = combat.energy;
     if (combat.energyPenalty) log('根须缠绕：本回合能量减少 ' + combat.energyPenalty + ' 点。');
     combat.energyPenalty = 0;
     if (combat.weakenedTurns > 0 && !outcome.hexApplied) combat.weakenedTurns--;
@@ -468,6 +488,12 @@ export function createCombatController({
     combat.spellUsed = false;
     combat.counter = 0;
     combat.synergyCycleUsed = false;
+    combat.powerSurgeUsed = false;
+    combat.burnEruptionUsed = false;
+    combat.bulwarkPulseUsed = false;
+    combat.counterMasteryUsed = false;
+    combat.cycleEnergyUsed = false;
+    combat.sustainWardUsed = false;
     drawCards(5);
     planEnemyIntent();
     renderBattle();

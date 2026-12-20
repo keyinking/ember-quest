@@ -202,7 +202,7 @@ const deckView=()=>ui.deckView();
 
 ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
- heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
+ heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,buildSynergySystem,
  getAscensionProgress:ascensionSystem.getProgress,
  trophyTiers:TROPHY_TIERS,
  ascensionRules:HERO_ASCENSION_RULES,
@@ -217,7 +217,7 @@ nodeUI = createNodeUI({
  ascensionRules:HERO_ASCENSION_RULES,
  heroes: HEROES, cards: CARD, heroArt, svgArt, cardMarkup,
  isForgeable: forgeable,
- getUpgradeId: id => ({ strike: 'strikePlus', guard: 'guardPlus', heavy: 'heavyPlus', flame: 'flamePlus' })[id],
+ getUpgradeId: rewardSystem.getUpgradeId,
  getRandomEvent: () => EVENT_POOL[Math.floor(Math.random() * EVENT_POOL.length)],
  showScreen: id => ui.show(id),
  onOpenShop: routeController.openShopStock,

@@ -66,6 +66,55 @@ quickInsight:{name:'瞬息洞察',cost:1,type:'技能',desc:'抽 2 张牌。',dr
 });
 Object.keys(CARD).forEach(id=>{CARD[id].art='card-'+id;});
 
+const CARD_BUILD_IDS = Object.freeze({
+  power: ['battleFervor','battleRhythm','overwhelmingForce','knightIronWill','knightOathfire','knightWarpath'],
+  burn: ['emberBrand','cinderTrap','infernalBrand','phoenixSpark','witchKindle','witchWildfire','witchAshenSigil'],
+  bulwark: ['ashenBulwark','knightAegis','knightRampart','knightBastion','knightShieldLine','guardianOath','emberShield','runeArmor','fortify','arcaneGuard'],
+  counter: ['riposteGuard','knightRiposte','knightThornCrown','knightDuelist'],
+  cycle: ['battleTrance','doubleEdge','quickStudy','flameCyclone','quickInsight','witchOracle','witchComet','witchStarVeil'],
+  sustain: ['soulHarvest','witchSoulMend','witchMoonWell','witchCinderSoul','soulSiphon','healingLight','vitalStrike','phoenix','drain']
+});
+Object.entries(CARD_BUILD_IDS).forEach(([build, ids]) => {
+  ids.forEach(id => {
+    if (!CARD[id]) return;
+    const builds = CARD[id].builds || [];
+    if (!builds.includes(build)) CARD[id].builds = [...builds, build];
+  });
+});
+
+function createUpgradedCard(id, card) {
+  const upgradedId = id + 'Plus';
+  const upgraded = { ...card, name: card.name + '+', upgraded: true, base: id, art: 'card-' + upgradedId };
+  const gains = [];
+  const increase = (field, amount, label) => {
+    if (!Number.isFinite(card[field]) || card[field] <= 0) return;
+    upgraded[field] = card[field] + amount;
+    gains.push(label + ' +' + amount);
+  };
+  increase('damage', Math.max(2, Math.ceil(card.damage * 0.2)), '伤害');
+  increase('block', Math.max(2, Math.ceil(card.block * 0.2)), '格挡');
+  increase('heal', Math.max(2, Math.ceil(card.heal * 0.2)), '治疗');
+  increase('draw', 1, '抽牌');
+  increase('burn', Math.max(2, Math.ceil(card.burn * 0.2)), '灼烧');
+  increase('vulnerable', 1, '易伤回合');
+  increase('strength', 1, '力量');
+  increase('counter', 2, '反击');
+  increase('strengthMultiplier', 1, '力量倍率');
+  if (!gains.length && card.cost > 0) {
+    upgraded.cost = card.cost - 1;
+    gains.push('能量消耗 -1');
+  }
+  upgraded.desc = card.desc + ' 强化后：' + gains.join('、') + '。';
+  return upgraded;
+}
+
+Object.entries({ ...CARD }).forEach(([id, card]) => {
+  if (card.upgraded) return;
+  const upgradedId = id + 'Plus';
+  if (CARD[upgradedId]) return;
+  CARD[upgradedId] = createUpgradedCard(id, card);
+});
+
 const BASE_CARD_DATA=JSON.parse(JSON.stringify(CARD));
 const HEROES={
 knight:{name:'灰烬骑士',title:'不屈的守誓者',role:'近战 · 格挡 · 重击',hp:72,icon:'knight',desc:'以古老誓约守护残存的火种。擅长格挡、蓄势与高额单体伤害。',deck:['strike','strike','strike','strike','guard','guard','guard','heavy','iron','sweep'],passive:'坚守：每场战斗首次获得格挡时，额外获得 2 点格挡。'},

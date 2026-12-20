@@ -29,7 +29,9 @@ export function createDeveloperCardEditor({
         ? savedCustom : {};
       Object.entries(custom).forEach(([id, card]) => { cards[id] = card; });
       Object.entries(overrides).forEach(([id, card]) => {
-        if (cards[id] && baseCards[id]) cards[id] = card;
+        if (cards[id] && baseCards[id]) {
+          cards[id] = { ...baseCards[id], ...card, builds: card.builds || baseCards[id].builds || [] };
+        }
       });
     } catch (error) {
       overrides = {};

@@ -78,8 +78,8 @@ function planEnemyIntent(enemy, random = Math.random) {
 
 function calculateCardDamage({ card, hero, combat }) {
   let damage = card.damage || 0;
-  if (card.type === '攻击') damage += combat.strength || 0;
   if (card.strengthMultiplier) damage += (combat.strength || 0) * card.strengthMultiplier;
+  else if (card.type === '攻击') damage += combat.strength || 0;
   const resonance = Boolean(damage && hero === 'witch' && !combat.spellUsed && card.type === '法术');
   if (resonance) damage += 2;
   if (combat.weakenedTurns > 0) damage = Math.floor(damage * 0.75);

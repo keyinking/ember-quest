@@ -79,7 +79,7 @@ function createNodeUI({
       element.onclick = () => onUpgradeCard(index, upgraded.name);
       box.appendChild(element);
     });
-    if (!found) box.innerHTML += '<p class="muted">当前牌组没有可锻造的卡牌。打击、防御、重击和火球术可以进行强化。</p>';
+    if (!found) box.innerHTML += '<p class="muted">当前牌组没有可锻造的卡牌。已锻造的卡牌不能再次强化。</p>';
   }
 
   function toast(message) {
