@@ -94,7 +94,12 @@ function createUpgradedCard(id, card) {
   increase('damage', Math.max(2, Math.ceil(card.damage * 0.2)), '伤害');
   increase('block', Math.max(2, Math.ceil(card.block * 0.2)), '格挡');
   increase('heal', Math.max(2, Math.ceil(card.heal * 0.2)), '治疗');
-  increase('draw', 1, '抽牌');
+  if (card.cost === 0 && card.draw > 0) {
+    upgraded.block = (upgraded.block || 0) + 3;
+    gains.push('格挡 +3');
+  } else {
+    increase('draw', 1, '抽牌');
+  }
   increase('burn', Math.max(2, Math.ceil(card.burn * 0.2)), '灼烧');
   increase('vulnerable', 1, '易伤回合');
   increase('strength', 1, '力量');

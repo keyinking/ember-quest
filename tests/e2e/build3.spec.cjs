@@ -511,7 +511,7 @@ test('camp rest and forge screens update the run state through the UI controller
   await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.hp)).toBeGreaterThan(1);
 
   await page.evaluate(() => window.EmberQuestDebug.nodeScreens.showForgeChoices());
-  await expect(page.locator('#forgeChoices .choice')).toHaveCount(8);
+  await expect(page.locator('#forgeChoices .choice')).toHaveCount(10);
   await page.locator('#forgeChoices .choice').first().click();
   await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.deck.includes('strikePlus'))).toBe(true);
 });
