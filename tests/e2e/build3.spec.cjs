@@ -43,6 +43,13 @@ test('hero selection and enemy types load pixel-art and fallback character portr
     './assets/characters/character-sprite.svg'
   ]);
 
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = resolve;
+    image.onerror = () => reject(new Error('tomb-knight.png failed to load'));
+    image.src = './assets/characters/tomb-knight.png';
+  }));
+
   const enemyPortraits = await page.evaluate(() => {
     const kinds = ['tree', 'wolf', 'knight', 'warlock'];
     return kinds.map(kind => {
@@ -86,6 +93,18 @@ test('hero selection and enemy types load pixel-art and fallback character portr
   await expect(page.locator('#battle')).toHaveClass(/active/);
   await expect(page.locator('#playerArt .character-portrait')).toHaveCount(1);
   await expect(page.locator('#enemyArt .character-portrait')).toHaveCount(1);
+  await page.waitForFunction(() => {
+    const image = document.querySelector('#battleScene .pixel-arena-bg');
+    return image?.complete && image.naturalWidth > 0;
+  });
+  const arenaLoaded = await page.locator('#battleScene .pixel-arena-bg').evaluate(image => ({
+    src: image.getAttribute('src'),
+    width: image.naturalWidth,
+    height: image.naturalHeight
+  }));
+  expect(arenaLoaded.src).toBe('./assets/characters/battle-arena.png');
+  expect(arenaLoaded.width).toBeGreaterThan(0);
+  expect(arenaLoaded.height).toBeGreaterThan(0);
 
   const renderedPortraits = await page.evaluate(() => {
     const read = selector => {
