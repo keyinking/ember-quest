@@ -73,13 +73,15 @@ test('enemy sprites share a ground baseline and show idle, attack, hit and death
         && intentStyle.visibility !== 'hidden'
         && intentElement.textContent.trim().length > 0,
       intentPosition: intentStyle.position,
+      intentParentId: intentElement.parentElement?.id,
       idleAnimation: getComputedStyle(document.querySelector('#enemyArt')).animationName
     };
   });
   expect(initial.baselineDifference).toBeLessThanOrEqual(1);
   expect(initial.intentInsideScene).toBe(true);
   expect(initial.intentVisible).toBe(true);
-  expect(initial.intentPosition).toBe('absolute');
+  expect(initial.intentParentId).toBe('enemyIntentSlot');
+  expect(initial.intentPosition).toBe('static');
   expect(initial.idleAnimation).toBe('monsterIdle');
 
   await page.evaluate(() => {
