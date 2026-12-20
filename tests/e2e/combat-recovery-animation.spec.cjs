@@ -15,7 +15,6 @@ async function continueSavedBattle(page) {
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.occupied .profile-continue').first().click();
   await page.locator('#selectSlot').click();
-  await expect(page.locator('#battle')).toHaveClass(/active/);
 }
 
 test('a pending enemy action resumes once after reload and stays committed after another reload', async ({ page }) => {
@@ -33,6 +32,7 @@ test('a pending enemy action resumes once after reload and stays committed after
   // Reload before the 360ms presentation delay resolves the enemy action.
   await page.reload();
   await continueSavedBattle(page);
+  await expect(page.locator('#battle')).toHaveClass(/active/);
   await expect.poll(() => page.evaluate(() => ({
     hp: window.EmberQuestDebug.state.hp,
     turn: window.EmberQuestDebug.state.combat.turn,
@@ -42,6 +42,7 @@ test('a pending enemy action resumes once after reload and stays committed after
   // A second reload must not apply the already committed action again.
   await page.reload();
   await continueSavedBattle(page);
+  await expect(page.locator('#battle')).toHaveClass(/active/);
   await expect.poll(() => page.evaluate(() => ({
     hp: window.EmberQuestDebug.state.hp,
     turn: window.EmberQuestDebug.state.combat.turn,
@@ -127,6 +128,7 @@ test('a death animation interrupted by reload resumes the same victory and rewar
 
   await page.reload();
   await continueSavedBattle(page);
+  await expect(page.locator('#battle')).toHaveClass(/active/);
   await expect(page.locator('#reward')).toHaveClass(/active/, { timeout: 5000 });
   await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.wins)).toBe(1);
 
