@@ -68,7 +68,8 @@ export function createAscensionSystem({ heroes, storage = globalThis.localStorag
   function getProgress(hero) {
     const progress = readProfile()[hero] || { ...EMPTY_PROGRESS };
     return {
-      ...progress,
+      completedRuns: progress.completedRuns,
+      bestInfiniteLevel: progress.bestInfiniteLevel,
       unlockedTrophies: Math.min(TROPHY_TIERS.length, progress.completedRuns),
       nextChallengeLevel: progress.completedRuns + 1,
       infiniteLevel: Math.max(0, progress.completedRuns - TROPHY_TIERS.length)
