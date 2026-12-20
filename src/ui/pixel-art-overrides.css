@@ -1,0 +1,37 @@
+/* Pixel-art combat presentation. Kept separate from gameplay and legacy portrait sheet rules. */
+.character-sprite-image.pixel-sprite {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  mix-blend-mode: normal;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 0 #1b1420) drop-shadow(0 10px 9px #08060dbb);
+}
+#battle .scene-bg.pixel-arena-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: .94;
+  image-rendering: pixelated;
+}
+#battle .scene-vignette {
+  z-index: 0;
+  background:
+    linear-gradient(90deg, #0c0a14a8, transparent 23%, transparent 77%, #0c0a14a8),
+    linear-gradient(0deg, #0b0912 0, transparent 48%, #17111d55 100%);
+}
+#battle .combatants { z-index: 2; }
+#battle .fighter-art .character-portrait:has(.pixel-sprite) {
+  overflow: visible;
+  background: transparent;
+}
+#battle .fighter-art .character-portrait .pixel-sprite {
+  image-rendering: pixelated;
+}
+@media (max-width: 650px) {
+  #battle .scene-bg.pixel-arena-bg { object-fit: cover; }
+}

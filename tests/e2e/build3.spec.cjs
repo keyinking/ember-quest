@@ -1,7 +1,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-test('hero selection and enemy types load painterly raster character portraits', async ({ page }) => {
+test('hero selection and enemy types load pixel-art and fallback character portraits', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
 
@@ -15,7 +15,7 @@ test('hero selection and enemy types load painterly raster character portraits',
 
   await page.waitForFunction(() => [...document.querySelectorAll('#characterChoices .character-art .character-portrait')].every(node => {
     const image = node.querySelector('.character-sprite-image');
-    return image?.complete && image.naturalWidth === 420 && image.naturalHeight === 280;
+    return image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
   }));
 
   const heroPortraits = await page.locator('#characterChoices .character-art .character-portrait').evaluateAll(nodes =>
@@ -37,7 +37,11 @@ test('hero selection and enemy types load painterly raster character portraits',
     'character-portrait portrait-hero-knight',
     'character-portrait portrait-hero-witch'
   ]);
-  expect(heroPortraits.every(item => item.src === './assets/characters/character-sprite.svg' && item.complete && item.naturalWidth === 420 && item.naturalHeight === 280 && item.label && item.width > 150 && item.height > 150)).toBe(true);
+  expect(heroPortraits.every(item => item.complete && item.naturalWidth > 0 && item.naturalHeight > 0 && item.label && item.width > 150 && item.height > 150)).toBe(true);
+  expect(heroPortraits.map(item => item.src)).toEqual([
+    './assets/characters/ash-knight.png',
+    './assets/characters/character-sprite.svg'
+  ]);
 
   const enemyPortraits = await page.evaluate(() => {
     const kinds = ['tree', 'wolf', 'knight', 'warlock'];
@@ -69,7 +73,13 @@ test('hero selection and enemy types load painterly raster character portraits',
     'character-portrait portrait-enemy-knight',
     'character-portrait portrait-warlock'
   ]);
-  expect(enemyPortraits.every(item => item.src === './assets/characters/character-sprite.svg' && item.complete && item.naturalWidth === 420 && item.naturalHeight === 280 && item.label && item.width > 150 && item.height > 150)).toBe(true);
+  expect(enemyPortraits.every(item => item.complete && item.naturalWidth > 0 && item.naturalHeight > 0 && item.label && item.width > 150 && item.height > 150)).toBe(true);
+  expect(enemyPortraits.map(item => item.src)).toEqual([
+    './assets/characters/character-sprite.svg',
+    './assets/characters/character-sprite.svg',
+    './assets/characters/tomb-knight.png',
+    './assets/characters/character-sprite.svg'
+  ]);
 
   await page.locator('#confirmCharacter').click();
   await page.locator('#routeMap .route-node.available').first().click();
@@ -93,10 +103,10 @@ test('hero selection and enemy types load painterly raster character portraits',
     return { player: read('#playerArt'), enemy: read('#enemyArt') };
   });
   for (const portrait of Object.values(renderedPortraits)) {
-    expect(portrait.src).toContain('/assets/characters/character-sprite.svg');
+    expect(portrait.src).toContain('/assets/characters/');
     expect(portrait.complete).toBe(true);
-    expect(portrait.naturalWidth).toBe(420);
-    expect(portrait.naturalHeight).toBe(280);
+    expect(portrait.naturalWidth).toBeGreaterThan(0);
+    expect(portrait.naturalHeight).toBeGreaterThan(0);
   }
   expect(renderedPortraits.player.height).toBeGreaterThan(180);
   expect(renderedPortraits.enemy.height).toBeGreaterThan(180);

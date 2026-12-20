@@ -24,21 +24,21 @@ const $=id=>document.getElementById(id),SAVE_KEY='emberQuestSave_v2';
 function svgArt(kind){ return renderCardArt(kind); }
 function heroArt(kind){
  const portraits={
-  knight:['portrait-hero-knight','灰烬骑士'],
-  witch:['portrait-hero-witch','焰语巫女']
+  knight:['portrait-hero-knight','灰烬骑士','./assets/characters/ash-knight.png','pixel-sprite'],
+  witch:['portrait-hero-witch','焰语巫女','./assets/characters/character-sprite.svg','']
  };
  const item=portraits[kind]||portraits.knight;
- return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image" src="./assets/characters/character-sprite.svg" alt="" aria-hidden="true"></div>';
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image '+item[3]+'" src="'+item[2]+'" alt="" aria-hidden="true"></div>';
 }
 function enemyArt(kind){
  const portraits={
-  tree:['portrait-tree','腐化树妖'],
-  wolf:['portrait-wolf','灰烬狼'],
-  knight:['portrait-enemy-knight','墓穴骑士'],
-  warlock:['portrait-warlock','深渊术士']
+  tree:['portrait-tree','腐化树妖','./assets/characters/character-sprite.svg'],
+  wolf:['portrait-wolf','灰烬狼','./assets/characters/character-sprite.svg'],
+  knight:['portrait-enemy-knight','墓穴骑士','./assets/characters/tomb-knight.png','pixel-sprite'],
+  warlock:['portrait-warlock','深渊术士','./assets/characters/character-sprite.svg']
  };
  const item=portraits[kind]||portraits.knight;
- return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image" src="./assets/characters/character-sprite.svg" alt="" aria-hidden="true"></div>';
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image '+(item[3]||'')+'" src="'+item[2]+'" alt="" aria-hidden="true"></div>';
 }
 let s=null,enemy=null,selectedHero='knight',activeNode=null,activeProfile=null,selectedSlotId='',highlightedSlotId='';
 const profileService=createProfileService({storage:window.localStorage,heroes:HEROES});
