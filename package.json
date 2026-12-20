@@ -14,7 +14,7 @@
     "test:combat": "playwright test tests/e2e/build3.spec.cjs --grep \"enemy turn resolution completes 20 consecutive turns and ignores duplicate end-turn clicks\"",
     "test:damage": "playwright test tests/e2e/build3.spec.cjs --grep \"enemy damage consumes player block before reducing health and ends the run at zero HP|player death takes precedence when an enemy counter-kill happens in the same turn|enemy death from a player attack triggers victory rewards exactly once\"",
     "test:combat-safety": "playwright test tests/e2e/combat-recovery-animation.spec.cjs",
-    "test:intent-layout": "playwright test tests/e2e/enemy-animations.spec.cjs tests/e2e/mobile-ux.spec.cjs --grep \"combatants share one ground line and the enemy intent is anchored above its head|short landscape combat keeps both vitality HUDs inside a compact scene|enemy idle motion respects reduced motion preference\""
+    "test:intent-layout": "playwright test tests/e2e/enemy-animations.spec.cjs --grep \"combatants share one ground line while the enemy intent stays fixed as the sprite animates|enemy idle motion respects reduced motion preference\""
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

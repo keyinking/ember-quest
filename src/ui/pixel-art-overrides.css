@@ -307,3 +307,12 @@
     line-height: 1.15;
   }
 }
+
+/* Desktop combat scene reserves headroom for the enemy intent badge.
+   Mobile layout is intentionally out of scope for this PC-only release. */
+@media (min-width: 900px) {
+  #battle .battle-scene,
+  #battle .combatants {
+    min-height: clamp(402px, 47svh, 500px);
+  }
+}
