@@ -40,6 +40,9 @@ jobs:
       - name: Run combat recovery and animation tests
         if: github.event_name == 'pull_request'
         run: npm run test:combat-safety
+      - name: Run enemy intent and compact arena layout tests
+        if: github.event_name == 'pull_request'
+        run: npm run test:intent-layout
       - name: Run complete browser regression
         if: github.event_name != 'pull_request'
         run: npm test
