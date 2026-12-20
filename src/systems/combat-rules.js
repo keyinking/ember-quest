@@ -176,7 +176,7 @@ function resolveEnemyTurn({ enemy, combat, playerHp }) {
     else if (enemy.bossMechanic === 'star_titan' && enemy.intentType === 'attack' && (enemy.nextAttackBonus || 0) === 0) enemy.vulnerable = Math.max(enemy.vulnerable || 0, 2);
   }
 
-  playerHp -= playerDamage;
+  playerHp = Math.max(0, playerHp - playerDamage);
   const canCounter = ['attack', 'flurry', 'entangle'].includes(enemy.intentType);
   const counter = canCounter && combat.counter > 0 ? applyDamage(enemy, combat.counter) : null;
   if (enemy.vulnerable > 0) enemy.vulnerable--;

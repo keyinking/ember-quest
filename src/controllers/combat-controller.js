@@ -498,14 +498,16 @@ export function createCombatController({
     if (enemy.behavior === 'boss' && enemy.bossMechanic === 'underworld_regent' && enemy.bossSuppressedEnergy) log('亡者敕令：下回合能量 -1。');
     if (enemy.behavior === 'boss' && enemy.bossMechanic === 'star_titan' && enemy.intentType === 'attack' && enemy.vulnerable > 0) log('星核过载结束，核心暴露：星陨巨像陷入易伤。');
 
-    if (outcome.defeated) {
-      finishBattleAfterDeath();
-      return;
-    }
+    // Resolve player death before a counter-kill victory. If both sides reach
+    // zero in the same enemy-turn transaction, the player's defeat takes priority.
     if (current.hp <= 0) {
       save();
       $('deathStats').textContent = '使用 ' + heroes[current.hero].name + ' 抵达第 ' + current.floor + ' 层 · 击败 ' + current.wins + ' 个敌人';
       showScreen('dead');
+      return;
+    }
+    if (outcome.defeated) {
+      finishBattleAfterDeath();
       return;
     }
 
