@@ -24,7 +24,9 @@ export function createRouteController({
     const activeNode = getActiveNode();
     if (!activeNode) return;
 
-    const progress = routeRules.completeNode(current, activeNode);
+    const progress = current.pendingFinalVictory
+      ? { boss: true, actIndex: 3 }
+      : routeRules.completeNode(current, activeNode);
     if (progress.boss && progress.actIndex < 3) {
       const healed = Math.ceil(current.maxHp * 0.22);
       current.hp = Math.min(current.maxHp, current.hp + healed);
@@ -32,16 +34,14 @@ export function createRouteController({
       getById('routeNotice').textContent =
         '幕间休整：获得 50 金币，恢复 ' + healed + ' 点生命。新的区域已经开启。';
     } else if (progress.boss) {
-      // Persist a stable run identifier before awarding the trophy. If the page
-      // reloads after the trophy write but before the completion save, the
-      // same identifier makes the retry idempotent.
-      if (!current.runId) {
-        current.runId = createRunId();
-        if (!save()) {
-          current.runId = null;
-          notify('无法保存本次远征的完成标识。奖杯尚未记账，请检查浏览器存储空间后重试。');
-          return;
-        }
+      // Persist the pending completion and stable run identifier before the
+      // trophy write. Reloading can resume this exact completion if storage
+      // fails at either boundary.
+      current.pendingFinalVictory = true;
+      if (!current.runId) current.runId = createRunId();
+      if (!save()) {
+        notify('无法保存本次远征的完成状态。奖杯尚未记账，请检查浏览器存储空间后重试。');
+        return;
       }
 
       const trophyResult = ascensionSystem?.recordVictory(current.hero, current.runId);
@@ -51,16 +51,17 @@ export function createRouteController({
       }
 
       current.victoryRecorded = true;
+      current.pendingFinalVictory = false;
       getUI()?.renderVictoryTrophy({
         hero: current.hero,
         trophy: trophyResult.trophy || null,
         progress: trophyResult.progress || ascensionSystem?.getProgress(current.hero),
         saved: true
       });
-      // If this save fails, the trophy ledger still contains runId. Reloading
-      // and completing the final node again will not award a duplicate trophy.
+      // If this final save fails, the pending marker and runId remain in the
+      // previous snapshot. Continue will retry the same idempotent award.
       if (!save()) {
-        notify('奖杯已安全记录，但远征完成状态未能保存。请勿清除浏览器数据；重新载入后可继续恢复。');
+        notify('奖杯已安全记录，但远征完成状态未能保存。重新载入后将自动重试完成结算。');
       }
       getById('deathStats').textContent =
         '征服四幕 · 击败 ' + current.wins + ' 个敌人 · 剩余生命 ' + current.hp + '/' + current.maxHp;
