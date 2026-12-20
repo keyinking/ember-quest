@@ -165,9 +165,13 @@ async function enemyIsDefeated(page) {
 }
 
 async function waitForCombatOutcome(page) {
-  if (await page.locator('#reward.active').count()) return true;
+  if (await page.locator('#reward.active').count() ||
+      await page.locator('#rewardCards .reward-card:visible').count()) return true;
   if (await enemyIsDefeated(page)) {
-    await expect(page.locator('#reward')).toHaveClass(/active/);
+    await expect.poll(async () => (
+      await page.locator('#reward.active').count() ||
+      await page.locator('#rewardCards .reward-card:visible').count()
+    )).toBeTruthy();
     return true;
   }
   if (await page.locator('#dead.active').count()) {
@@ -276,8 +280,15 @@ async function winBattleWithVisibleControls(page, maxTurns = 30) {
       }
     }
 
-    if (await page.locator('#reward.active').count()) return;
-    await page.locator('#endTurn').click();
+    if (await waitForCombatOutcome(page)) return;
+    try {
+      // Reward rendering can begin before the parent screen receives its active class.
+      // Bound this action so an overlay or a stuck turn lock cannot consume the full 20-minute test timeout.
+      await page.locator('#endTurn').click({ timeout: 5000 });
+    } catch (error) {
+      if (await waitForCombatOutcome(page)) return;
+      throw new Error('End-turn control did not become actionable: ' + error.message);
+    }
     await page.waitForTimeout(430);
     if (await waitForCombatOutcome(page)) return;
   }
