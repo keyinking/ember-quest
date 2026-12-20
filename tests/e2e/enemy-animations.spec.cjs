@@ -136,6 +136,24 @@ test('combatants share one ground line and the enemy intent is anchored above it
   expect(result.intentBottom).toBeLessThan(result.sceneBottom);
   expect(result.animationName).toBe('monsterIdle');
   expect(parseFloat(result.animationDuration)).toBeGreaterThan(1);
+
+  // Check the full idle-animation cycle, not just one arbitrary frame.
+  // The intent badge must stay clear while the sprite bobs upward.
+  for (const animationTime of [0, 812, 1595, 2262]) {
+    await page.locator('#enemyArt').evaluate((node, time) => {
+      const idle = node.getAnimations().find(animation => animation.animationName === 'monsterIdle');
+      if (idle) idle.currentTime = time;
+    }, animationTime);
+    await page.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    ));
+    const gap = await page.evaluate(() => {
+      const intent = document.querySelector('#intent').getBoundingClientRect();
+      const art = document.querySelector('#enemyArt').getBoundingClientRect();
+      return art.top - intent.bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(8);
+  }
 });
 
 test('enemy idle motion remains visible when reduced motion is requested', async ({ page }) => {
