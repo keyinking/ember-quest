@@ -202,3 +202,42 @@ img,svg,canvas{max-width:100%}
   #battle .combatants { min-height:240px; }
   #battle .fighter-art { height:100px; }
 }
+
+
+/* Short landscape screens keep the battle controls within the first viewport. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
+  #battle .battle-scene {
+    height: auto;
+    min-height: 220px;
+  }
+  #battle .combatants {
+    min-height: 220px;
+    padding: 5px 2% 6px;
+  }
+  #battle .fighter-art {
+    height: 112px;
+  }
+  #battle .vitality-hud {
+    width: min(100%, 190px);
+    padding: 4px 6px;
+  }
+  #battle .vitality-hud .hp-label {
+    margin-bottom: 2px;
+    font-size: 11px;
+  }
+  #battle .vitality-bars {
+    gap: 2px;
+  }
+  #battle .vitality-bars .health {
+    height: 7px;
+  }
+  #battle .block-meter {
+    height: 6px;
+  }
+  #battle .vitality-hud .block {
+    min-height: 12px;
+    margin-top: 1px;
+    font-size: 9px;
+    line-height: 1.2;
+  }
+}
