@@ -146,7 +146,7 @@
       // The enemy sprite is animated with CSS transforms. Read its current
       // rendered rectangle, not offsetTop (which ignores transforms), so the
       // intent remains attached to the visible head throughout every frame.
-      const top = Math.max(4, artRect.top - sceneRect.top - intentRect.height - 10);
+      const top = Math.max(4, artRect.top - sceneRect.top - intentRect.height - 20);
       const center = artRect.left + artRect.width / 2 - sceneRect.left;
       intent.style.top = top + 'px';
       intent.style.left = center + 'px';
