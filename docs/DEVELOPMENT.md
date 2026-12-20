@@ -60,7 +60,8 @@ npm run test:full
 
 - 触发：推送到 `main`、面向 `main` 的 Pull Request、手动触发。
 - PR：运行静态质量门禁、冒烟、战斗回合、伤害结算、战斗恢复/动画、敌人意图布局专项；PR 不部署 Pages。
-- main push：运行 `npm test` 完整默认浏览器测试；之后执行双英雄四幕完整流程；两项均通过后才运行 Pages 部署。
+- main push：运行质量门禁、冒烟、伤害、恢复、意图布局和数据完整性专项；通过后部署 Pages。
+- 完整浏览器回归和双英雄四幕完整流程仅由手动 `workflow_dispatch` 触发，不作为每次 PR/main push 的默认门禁。
 - 部署 job 单独使用 `pages` 并发组，并设置 `cancel-in-progress: false`。
 - PR #35 将 workflow 顶层并发组调整为 `cancel-in-progress: false`：正在执行的 run 不会被新提交取消，但 GitHub 仍可能替换尚未开始的 pending run。
 - 测试 job 不获得 Pages 写权限；部署 job 才获得 `pages: write` 和 OIDC 权限。
