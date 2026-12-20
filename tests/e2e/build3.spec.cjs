@@ -780,3 +780,46 @@ test('combat vitality HUD keeps health and white shield bars visible and synchro
   expect(geometry.player).toEqual({labelAboveBars:true,barsDoNotOverlap:true,hudInsideScene:true,shieldVisible:true});
   expect(geometry.enemy).toEqual({labelAboveBars:true,barsDoNotOverlap:true,hudInsideScene:true,shieldVisible:true});
 });
+
+test('enemy turn resolution completes 20 consecutive turns and ignores duplicate end-turn clicks', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  for (let completedTurns = 1; completedTurns <= 20; completedTurns += 1) {
+    await page.evaluate(() => {
+      const debug = window.EmberQuestDebug;
+      debug.enemy.intentType = 'defend';
+      debug.enemy.damage = 0;
+      debug.renderBattle();
+      debug.save();
+    });
+
+    await page.locator('#endTurn').click();
+    if (completedTurns === 1) {
+      // A second click during the animation must not resolve the same turn twice.
+      await page.locator('#endTurn').click();
+    }
+
+    await expect(page.locator('#turnNo')).toHaveText(String(completedTurns + 1));
+    await expect.poll(() => page.evaluate(() => ({
+      turn: window.EmberQuestDebug.state.combat.turn,
+      enemyBlock: window.EmberQuestDebug.enemy.block,
+      busy: window.EmberQuestDebug.cardActionBusy
+    }))).toEqual({
+      turn: completedTurns + 1,
+      enemyBlock: completedTurns * 9,
+      busy: false
+    });
+  }
+
+  expect(pageErrors).toEqual([]);
+});
+
