@@ -209,13 +209,20 @@ test('final victory retry keeps trophy count stable when the run-completion save
       victoryRecorded: false
     };
     let saveCount = 0;
+    let durable = null;
     let screen = '';
     const notices = [];
+    let completeNodeCalls = 0;
     const controller = createRouteController({
       getState: () => state,
       getActiveNode: () => ({ id: 'act-four-boss', type: 'boss' }),
       setActiveNode: () => {},
-      routeRules: { completeNode: () => ({ boss: true, actIndex: 3 }) },
+      routeRules: {
+        completeNode: () => {
+          completeNodeCalls += 1;
+          return { boss: true, actIndex: 3 };
+        }
+      },
       rewardSystem: {},
       ascensionSystem: ascension,
       getNodeUI: () => ({}),
@@ -226,7 +233,13 @@ test('final victory retry keeps trophy count stable when the run-completion save
         : { textContent: '' },
       save: () => {
         saveCount += 1;
-        return saveCount > 1;
+        if (saveCount === 2) return false;
+        durable = {
+          pendingFinalVictory: state.pendingFinalVictory,
+          runId: state.runId,
+          victoryRecorded: state.victoryRecorded
+        };
+        return true;
       },
       showScreen: id => { screen = id; },
       notify: message => notices.push(message)
@@ -236,12 +249,13 @@ test('final victory retry keeps trophy count stable when the run-completion save
     const afterFirstAttempt = {
       completedRuns: ascension.getProgress('knight').completedRuns,
       victoryRecorded: state.victoryRecorded,
+      pendingFinalVictory: state.pendingFinalVictory,
       screen,
       saveCount
     };
 
-    // Simulate reload from the durable pre-completion snapshot, retaining runId.
-    state.victoryRecorded = false;
+    // Restore the last durable pending marker as if the page had reloaded.
+    Object.assign(state, durable, { victoryRecorded: false });
     screen = '';
     controller.finishRouteNode();
     return {
@@ -249,9 +263,11 @@ test('final victory retry keeps trophy count stable when the run-completion save
       afterRetry: {
         completedRuns: ascension.getProgress('knight').completedRuns,
         victoryRecorded: state.victoryRecorded,
+        pendingFinalVictory: state.pendingFinalVictory,
         screen,
         saveCount
       },
+      completeNodeCalls,
       notices
     };
   });
@@ -259,29 +275,98 @@ test('final victory retry keeps trophy count stable when the run-completion save
   expect(result.afterFirstAttempt).toEqual({
     completedRuns: 1,
     victoryRecorded: true,
+    pendingFinalVictory: false,
     screen: 'dead',
-    saveCount: 1
+    saveCount: 2
   });
   expect(result.afterRetry).toEqual({
     completedRuns: 1,
     victoryRecorded: true,
+    pendingFinalVictory: false,
     screen: 'dead',
-    saveCount: 2
+    saveCount: 4
   });
+  expect(result.completeNodeCalls).toBe(1);
   expect(result.notices).toHaveLength(1);
   expect(result.notices[0]).toContain('远征完成状态未能保存');
 });
 
-test('final victory does not complete when trophy persistence fails', async ({ page }) => {
+test('final victory stays pending and can retry when trophy persistence fails', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
     const { createRouteController } = await import('/src/controllers/route-controller.js');
+    const values = new Map();
+    let failWrites = true;
     const storage = {
-      getItem: () => null,
-      setItem: () => { throw new DOMException('Storage disabled', 'QuotaExceededError'); }
+      getItem: key => values.get(key) || null,
+      setItem: (key, value) => {
+        if (failWrites) throw new DOMException('Storage disabled', 'QuotaExceededError');
+        values.set(key, value);
+      }
     };
     const ascension = createAscensionSystem({ heroes: { knight: {} }, storage });
+    const state = { hero: 'knight', runId: 'failed-trophy-run', victoryRecorded: false };
+    let screen = '';
+    let saveCount = 0;
+    const notices = [];
+    const controller = createRouteController({
+      getState: () => state,
+      getActiveNode: () => ({ id: 'act-four-boss', type: 'boss' }),
+      setActiveNode: () => {},
+      routeRules: { completeNode: () => ({ boss: true, actIndex: 3 }) },
+      rewardSystem: {},
+      ascensionSystem,
+      getNodeUI: () => ({}),
+      getCombatController: () => ({}),
+      getUI: () => ({ renderVictoryTrophy: () => {} }),
+      getById: id => id === 'dead'
+        ? { querySelector: () => ({ textContent: '' }) }
+        : { textContent: '' },
+      save: () => { saveCount += 1; return true; },
+      showScreen: id => { screen = id; },
+      notify: message => notices.push(message)
+    });
+    controller.finishRouteNode();
+    const failedAttempt = {
+      completedRuns: ascension.getProgress('knight').completedRuns,
+      victoryRecorded: state.victoryRecorded,
+      pendingFinalVictory: state.pendingFinalVictory,
+      screen,
+      saveCount
+    };
+    failWrites = false;
+    controller.finishRouteNode();
+    return {
+      failedAttempt,
+      retry: {
+        completedRuns: ascension.getProgress('knight').completedRuns,
+        victoryRecorded: state.victoryRecorded,
+        pendingFinalVictory: state.pendingFinalVictory,
+        screen,
+        saveCount
+      },
+      notices
+    };
+  });
+
+  expect(result.failedAttempt).toEqual({
+    completedRuns: 0,
+    victoryRecorded: false,
+    pendingFinalVictory: true,
+    screen: '',
+    saveCount: 1
+  });
+  expect(result.retry).toEqual({
+    completedRuns: 1,
+    victoryRecorded: true,
+    pendingFinalVictory: false,
+    screen: 'dead',
+    saveCount: 3
+  });
+  expect(result.notices[0]).toContain('奖杯记录未能保存');
+});
+
     const state = { hero: 'knight', runId: 'failed-trophy-run', victoryRecorded: false };
     let screen = '';
     const notices = [];
