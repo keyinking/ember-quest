@@ -188,3 +188,131 @@ test('failed trophy storage write can be retried without double-counting', async
     }
   });
 });
+
+test('final victory retry keeps trophy count stable when the run-completion save fails', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
+    const { createRouteController } = await import('/src/controllers/route-controller.js');
+    const values = new Map();
+    const storage = {
+      getItem: key => values.get(key) || null,
+      setItem: (key, value) => values.set(key, value)
+    };
+    const ascension = createAscensionSystem({ heroes: { knight: {} }, storage });
+    const state = {
+      hero: 'knight',
+      runId: 'final-boss-run-001',
+      wins: 24,
+      hp: 31,
+      maxHp: 72,
+      victoryRecorded: false
+    };
+    let saveCount = 0;
+    let screen = '';
+    const notices = [];
+    const controller = createRouteController({
+      getState: () => state,
+      getActiveNode: () => ({ id: 'act-four-boss', type: 'boss' }),
+      setActiveNode: () => {},
+      routeRules: { completeNode: () => ({ boss: true, actIndex: 3 }) },
+      rewardSystem: {},
+      ascensionSystem: ascension,
+      getNodeUI: () => ({}),
+      getCombatController: () => ({}),
+      getUI: () => ({ renderVictoryTrophy: () => {} }),
+      getById: id => id === 'dead'
+        ? { querySelector: () => ({ textContent: '' }) }
+        : { textContent: '' },
+      save: () => {
+        saveCount += 1;
+        return saveCount === 1;
+      },
+      showScreen: id => { screen = id; },
+      notify: message => notices.push(message)
+    });
+
+    controller.finishRouteNode();
+    const afterFirstAttempt = {
+      completedRuns: ascension.getProgress('knight').completedRuns,
+      victoryRecorded: state.victoryRecorded,
+      screen,
+      saveCount
+    };
+
+    // Simulate reload from the durable pre-completion snapshot, retaining runId.
+    state.victoryRecorded = false;
+    screen = '';
+    controller.finishRouteNode();
+    return {
+      afterFirstAttempt,
+      afterRetry: {
+        completedRuns: ascension.getProgress('knight').completedRuns,
+        victoryRecorded: state.victoryRecorded,
+        screen,
+        saveCount
+      },
+      notices
+    };
+  });
+
+  expect(result.afterFirstAttempt).toEqual({
+    completedRuns: 1,
+    victoryRecorded: true,
+    screen: 'dead',
+    saveCount: 1
+  });
+  expect(result.afterRetry).toEqual({
+    completedRuns: 1,
+    victoryRecorded: true,
+    screen: 'dead',
+    saveCount: 2
+  });
+  expect(result.notices).toHaveLength(1);
+  expect(result.notices[0]).toContain('远征完成状态未能保存');
+});
+
+test('final victory does not complete when trophy persistence fails', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
+    const { createRouteController } = await import('/src/controllers/route-controller.js');
+    const storage = {
+      getItem: () => null,
+      setItem: () => { throw new DOMException('Storage disabled', 'QuotaExceededError'); }
+    };
+    const ascension = createAscensionSystem({ heroes: { knight: {} }, storage });
+    const state = { hero: 'knight', runId: 'failed-trophy-run', victoryRecorded: false };
+    let screen = '';
+    const notices = [];
+    const controller = createRouteController({
+      getState: () => state,
+      getActiveNode: () => ({ id: 'act-four-boss', type: 'boss' }),
+      setActiveNode: () => {},
+      routeRules: { completeNode: () => ({ boss: true, actIndex: 3 }) },
+      rewardSystem: {},
+      ascensionSystem: ascension,
+      getNodeUI: () => ({}),
+      getCombatController: () => ({}),
+      getUI: () => ({ renderVictoryTrophy: () => {} }),
+      getById: id => id === 'dead'
+        ? { querySelector: () => ({ textContent: '' }) }
+        : { textContent: '' },
+      save: () => true,
+      showScreen: id => { screen = id; },
+      notify: message => notices.push(message)
+    });
+    controller.finishRouteNode();
+    return {
+      completedRuns: ascension.getProgress('knight').completedRuns,
+      victoryRecorded: state.victoryRecorded,
+      screen,
+      notices
+    };
+  });
+
+  expect(result.completedRuns).toBe(0);
+  expect(result.victoryRecorded).toBe(false);
+  expect(result.screen).toBe('');
+  expect(result.notices[0]).toContain('奖杯记录未能保存');
+});
