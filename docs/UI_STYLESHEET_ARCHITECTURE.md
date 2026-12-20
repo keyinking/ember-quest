@@ -1,33 +1,44 @@
-# UI stylesheet architecture
+# UI 样式架构
 
-## Stylesheet ownership and load order
+## 样式归属与加载顺序
 
-The document loads styles in this order:
+`index.html` 当前按以下顺序加载样式：
 
-1. `src/ui/design-tokens.css` — global design tokens, box sizing, typography, controls, focus states, safe-area variables, and reduced-motion baseline.
-2. `src/ui/base.css` — shared page layout, common components, and legacy base presentation.
-3. `src/ui/card-dex.css` — card encyclopedia and card collection presentation.
-4. `src/ui/expedition-ui.css` — desktop-first game screen composition: route map, combat arena, rewards, camp, shop, events, and deck.
-5. `src/ui/combat-overrides.css` — battle-specific visual overrides, including boss arenas, card-hand behavior, and player/enemy vitality HUD styling. It intentionally follows the arena composition stylesheet so its scene and HUD rules are not silently overwritten.
-6. `src/ui/profile-slots.css` — save-slot and profile components only.
-7. `src/ui/mobile-ux.css` — final responsive overrides and touch interaction. Mobile rules for a component belong here when they need to supersede its desktop composition.
+1. `src/ui/design-tokens.css`：全局设计令牌、盒模型、字体、控件、焦点状态和 reduced-motion 基础规则。
+2. `src/ui/base.css`：页面基础布局、通用组件和历史基础样式。
+3. `src/ui/card-dex.css`：卡牌图鉴与卡牌收藏展示。
+4. `src/ui/expedition-ui.css`：桌面端游戏页面组合，包括路线、战斗场景、奖励、营火、商店、事件和牌组。
+5. `src/ui/combat-overrides.css`：战斗专属覆盖，包括 Boss 场景、手牌和双方生命 HUD。
+6. `src/ui/profile-slots.css`：存档槽和角色档案组件。
+7. `src/ui/mobile-ux.css`：历史响应式与触控覆盖层。
+8. `src/ui/pixel-art-overrides.css`：最后加载的像素画和战斗布局覆盖。
 
-## Rules
+新增或修改样式时必须检查后加载文件是否覆盖前序声明。尤其是战斗场景、敌人意图锚点、生命 HUD 和角色精灵动画，应检查最终计算样式，而不是只看某个文件中的单条规则。
 
-- Define global design tokens only in `design-tokens.css`. Feature stylesheets must consume tokens, not redefine `:root`.
-- Keep one authoritative rule for each component/property at a given breakpoint. If a later rule intentionally overrides an earlier one, add a short comment explaining why.
-- Put desktop/base component rules in the owning component stylesheet. Put viewport-specific changes in the responsive layer.
-- Do not add new inline `style` attributes for layout or presentation. Use semantic component classes.
-- Keep game state and behavior out of CSS. Visual changes must not alter gameplay logic.
-- Prefer the shared palette, spacing, radius, content-width, and focus tokens over new literal values.
-- Preserve keyboard focus, reduced-motion support, and minimum touch targets.
+## PC 端产品范围
 
-## Staged migration
+当前产品验收目标是 PC 桌面浏览器。桌面端是布局、战斗场景和卡牌交互的基准。不要因为旧样式文件仍存在，就把移动端适配或移动端测试当作新功能的验收要求。
 
-The existing HTML still contains legacy presentation attributes and component markup. It is intentionally not bulk-rewritten in one commit because changing cascade order while extracting hundreds of selectors can silently alter the game UI. Move one screen/component group at a time, add visual regression coverage for that group, then remove its legacy rules. The owning stylesheet must be the only final source for that component.
+`mobile-ux.css` 和 `mobile-ux.spec.cjs` 是历史遗留的响应式实现与测试；它们仍被页面加载/默认测试集合引用。后续若清理，应单独安排代码变更并核对级联影响。本次文档不要求删除这些文件。
 
-## Current known debt
+## 规则
 
-- Some screen selectors have accumulated multiple responsive overrides. Consolidate these during the corresponding screen redesign, not by broad global deletion.
-- Combat hand sizing has a desktop-specific override in `expedition-ui.css`; treat it as the authoritative desktop hand rule until the battle layout is redesigned.
-- The combat vitality HUD depends on the order above: combat-specific overrides must follow the arena composition, and mobile sizing must remain in the final responsive layer.
+- 全局设计令牌只在 `design-tokens.css` 定义；功能样式表应消费令牌。
+- 同一组件、属性和断点尽量只保留一个权威规则。后置覆盖必须说明原因。
+- 桌面基础组件规则放在所属组件样式表；确需覆盖时应说明覆盖层和顺序。
+- 不新增用于布局/视觉的 inline style；优先使用语义化 class。
+- CSS 不应承载或改变游戏状态和业务规则。
+- 保留键盘焦点和 reduced-motion 行为。
+- 战斗意图 badge 应锚定敌人容器，而不是动画精灵本身；精灵可以独立播放 idle 动画。
+- 玩家与敌人的站位基线应以共同战斗场景容器测量，不能把父容器整体位移误判为角色动画漂移。
+
+## 分阶段清理
+
+HTML 仍包含历史 presentation 属性和较长的组件结构。不要一次性大规模抽离全部选择器，以免改变 CSS cascade。按屏幕/组件逐组迁移，配合该区域的桌面端专项回归，再删除已确认无引用的旧规则。
+
+## 当前已知债务
+
+- 部分屏幕选择器积累了多层响应式覆盖，应在对应界面重构时收敛。
+- 战斗手牌尺寸有桌面专属覆盖；重构战斗布局前不要删除其权威规则。
+- `pixel-art-overrides.css` 最后加载，可能改变战斗场景尺寸、意图位置和精灵表现。
+- 旧移动端样式和测试尚未从代码树中移除，与当前 PC-only 产品范围存在维护成本。

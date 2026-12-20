@@ -1,93 +1,109 @@
-# Ember Quest
+# Ember Quest（余烬远征）
 
-Ember Quest（余烬远征）是一款运行在浏览器中的单人卡牌 Roguelike 游戏。游戏以静态文件发布到 GitHub Pages，不依赖后端服务或数据库；远征进度和开发者卡牌配置保存在当前浏览器的 `localStorage` 中。
+Ember Quest 是一款以奇幻世界观为背景的单人卡牌 Roguelike 浏览器游戏。当前产品验收目标为 **PC 桌面浏览器**。游戏使用原生 JavaScript ES Modules，以静态文件发布到 GitHub Pages，不依赖自建后端或数据库。
+
+玩家远征进度、角色存档槽、奖杯进度和开发者卡牌配置均保存在当前浏览器的 `localStorage`。这不是账号系统，也不提供云同步或跨设备恢复。
 
 ## 运行环境
 
-- 游玩：现代浏览器，支持原生 JavaScript ES Modules。
-- 开发与测试：Node.js 22、npm、Playwright 和 Chromium。
+- 游玩：支持原生 JavaScript ES Modules 和 `localStorage` 的现代桌面浏览器。
+- 开发与自动化测试：Node.js 22、npm、Playwright、Chromium。
+- 发布：GitHub Pages 静态托管。
 
 ## 本地开发与验证
 
 ```bash
 npm install
 npx playwright install chromium
+npm run quality:check
 npm test
 ```
 
-Playwright 配置会启动本地静态 HTTP 服务，并在 Chromium 中执行 `tests/e2e/` 下的端到端测试。也可以使用任意静态文件服务器托管项目根目录后直接游玩。
+`npm test` 会运行 `tests/e2e/` 中未被配置排除的 Playwright 测试。主分支 CI 还会单独执行双英雄四幕完整流程。PR CI 使用静态质量检查和按功能划分的专项测试，避免每次 PR 都运行耗时的全流程。
+
+注意：仓库目前没有提交 npm lockfile，依赖安装不具备完全锁定的可复现性。工作流使用 `npm install`，且显式关闭 npm audit；这属于依赖治理待办。
 
 ## 项目结构
 
 ```text
 .
 ├── index.html
+├── assets/characters/           # 英雄、敌人和战斗场景图片
 ├── src/
-│   ├── main.js                 # 应用组装、运行时状态和游戏流程协调
-│   ├── data/
-│   │   └── game-data.js        # 卡牌、英雄、敌人和基础卡牌快照
-│   ├── core/
-│   │   └── save-service.js     # 存档校验、读写和旧版本迁移
-│   ├── systems/
-│   │   ├── route-system.js     # 路线生成、节点可达性和进度结算
-│   │   ├── combat-rules.js     # 抽牌、伤害、格挡、意图和回合规则
-│   │   ├── reward-system.js    # 奖励、遗物、药水、商店和营火规则
-│   │   └── event-system.js     # 随机事件条件与效果
-│   └── ui/
-│       ├── game-ui.js          # 通用屏幕、战斗、路线、图鉴和牌组视图
-│       ├── node-ui.js          # 角色选择、营火、锻造、商店和事件视图
-│       └── event-bindings.js   # 静态控件和页面生命周期事件绑定
-├── assets/characters/          # 角色精灵图
-├── tests/e2e/                  # Playwright 浏览器回归与流程测试
-├── docs/
-│   ├── ARCHITECTURE.md         # 架构、依赖方向和模块边界
-│   └── DEVELOPMENT.md          # 开发、测试和发布说明
+│   ├── main.js                  # ES Module 启动入口
+│   ├── app/create-game-app.js   # 应用组合根、运行时状态和依赖装配
+│   ├── controllers/             # 战斗、路线、存档槽和开发者卡牌流程
+│   ├── core/                    # 存档校验/读写/迁移、存档槽管理
+│   ├── data/                    # 卡牌、英雄、敌人、路线与玩法配置
+│   ├── systems/                 # 战斗、路线、奖励、事件、构筑协同、进阶规则
+│   └── ui/                      # 页面渲染、事件绑定、设计令牌和样式
+├── tests/e2e/                   # Playwright 浏览器回归
+├── tests/helpers/               # 完整玩家流程测试辅助方法
+├── docs/                        # 架构、开发、验证和风险文档
+├── scripts/                     # 模块依赖边界检查
+├── .github/workflows/           # GitHub Actions 测试和 Pages 发布
 ├── package.json
 └── playwright.config.cjs
 ```
 
-## 架构约束
+## 核心架构
 
-- `index.html` 只承载页面结构和样式，通过 `<script type="module" src="./src/main.js">` 启动应用。
-- `src/main.js` 负责创建运行时状态、组装系统依赖和协调跨系统流程；不通过独立的 `window.*` 属性共享业务状态。
-- `src/core/` 和 `src/systems/` 不依赖 DOM。状态、随机数源和副作用回调通过参数显式注入。
-- `src/ui/` 只负责视图呈现和用户交互；购买、锻造、事件效果等状态变更委托给注入的业务回调。
-- 浏览器自动化仅通过 `window.EmberQuestDebug` 访问受控测试接口，不将运行时变量挂载为独立全局属性。
+- `src/main.js` 只调用 `createGameApp()`。
+- `src/app/create-game-app.js` 是唯一组合根，负责创建运行时状态、存档服务、系统、控制器、UI 和事件绑定。
+- `src/core/` 与 `src/systems/` 不应依赖 DOM；业务规则通过参数和回调组合。
+- `src/controllers/` 负责跨系统流程编排；规则计算由系统模块承担。
+- `src/ui/` 负责视图和交互绑定，业务状态变更委托给控制器。
+- 浏览器自动化可使用 `window.EmberQuestDebug` 访问受控调试接口；它是测试辅助面，不是安全边界或正式游戏 API。
 
-## 存档兼容性
+详细说明见：
+- [架构说明](docs/ARCHITECTURE.md)
+- [开发与发布](docs/DEVELOPMENT.md)
+- [玩法验证与测试策略](docs/GAMEPLAY_VALIDATION_QUALITY_ENGINEERING.md)
+- [项目风险审查](docs/PROJECT_RISK_REVIEW.md)
+- [UI 样式架构](docs/UI_STYLESHEET_ARCHITECTURE.md)
+- [卡牌内容与视觉系统](docs/CARD_CONTENT_AND_VISUAL_SYSTEM.md)
+- [奖杯与进阶挑战](docs/ASCENSION_TROPHY_SYSTEM.md)
 
-以下本地存储键名属于兼容性约束，不应在普通重构中修改：
+## 玩法范围
 
-- `emberQuestSave_v2`：玩家远征存档，继续使用 version 2 数据结构。
-- `emberQuestDevOverrides_v1`：开发者对内置卡牌的覆盖。
-- `emberQuestDevCustom_v1`：开发者自定义卡牌。
-- `emberQuestTrophies_v1`：各英雄独立的长期奖杯、进阶通关次数和无限挑战纪录。
+- 两名可玩英雄：灰烬骑士、焰语巫女。
+- 四幕、共 60 层路线；每幕第 15 层为 Boss。
+- 战斗包含敌人意图、格挡、力量、灼烧、易伤、反击、遗物和药水。
+- 路线节点包含普通战斗、精英、Boss、营火、商店、事件和宝藏。
+- 卡牌奖励、商店、营火锻造、事件和六类构筑协同。
+- 七级奖杯进度与无限挑战记录按英雄分别保存。
 
-路线版本迁移由存档服务负责。若未来需要升级存档结构，必须增加显式迁移并保留旧存档读取测试。浏览器禁用或限制本地存储时，存档读写操作应安全失败，不应阻止应用模块初始化。
+## 存档与兼容性
 
-## 测试范围
+当前主要存储键：
 
-Playwright 覆盖：
+| 用途 | localStorage 键 |
+| --- | --- |
+| 当前活动存档槽 | `emberQuestActiveSaveSlot_v1` |
+| 存档槽 1 | `emberQuestRunSlot_v1_slot-1` |
+| 存档槽 2 | `emberQuestRunSlot_v1_slot-2` |
+| 存档槽 3 | `emberQuestRunSlot_v1_slot-3` |
+| 存档备份 | 对应存档槽键名追加 `.backup` |
+| 奖杯与进阶记录 | `emberQuestTrophies_v1` |
+| 开发者卡牌覆盖 | `emberQuestDevOverrides_v1` |
+| 开发者自定义卡牌 | `emberQuestDevCustom_v1` |
 
-- 角色与敌人立绘、角色选择和 ES Module 全局隔离。
-- 战斗回合、卡牌结算、敌人意图、抽牌堆/弃牌堆和格挡重置。
-- 战斗胜利、奖励选择、路线推进和存档恢复。
-- 路线生成、节点连通性与四幕 Boss 位置。
-- 商店购买、服务购买、卡牌移除、营火恢复、卡牌锻造和随机事件选择。
-- 战斗、奖励、路线、存档、商店、营火和事件系统的规则级回归。
+`emberQuestSave_v2`、`emberQuestProfiles_v1` 和 `emberQuestProfileSave_v1_<id>` 是旧版本迁移来源，不是当前活动存档槽的主键。存档槽服务会尝试将旧单存档或旧角色档案迁移到三个新槽位。
 
-运行全部测试：`npm test`。
+**数据限制：** 存档仅在当前浏览器、当前站点来源下有效。清理浏览器站点数据、切换浏览器或设备都可能导致进度不可用。当前没有云同步、账号绑定或内置导出/导入功能。奖杯记录保存在客户端，不能作为防篡改记录。
 
-角色奖杯和进阶挑战的规则、数据键、惩罚与无限挑战机制见 [docs/ASCENSION_TROPHY_SYSTEM.md](docs/ASCENSION_TROPHY_SYSTEM.md)。
+## 测试与发布
 
-## GitHub Actions 与 Pages
+常用命令：
 
-工作流：`.github/workflows/pages.yml`。
+- `npm run quality:check`：ESLint、格式检查和模块边界检查。
+- `npm run test:smoke`：应用入口与角色/敌人资源冒烟测试。
+- `npm run test:combat`：连续回合结算专项。
+- `npm run test:damage`：伤害、死亡与胜利结算专项。
+- `npm run test:combat-safety`：战斗恢复和动画专项。
+- `npm run test:intent-layout`：桌面端敌人意图与战斗场景布局专项。
+- `npm run test:full`：两名英雄各自完成四幕的完整流程。
 
-- 推送到 `main`：先运行 Playwright 测试；测试通过后才部署 Pages。
-- 面向 `main` 的 Pull Request：只运行测试，不部署。
-- 测试任务不设置按 ref 的取消并发组，避免新提交主动取消另一个测试运行。
-- Pages 部署使用独立并发组并设置 `cancel-in-progress: false`。
-- 部署 job 单独授予 `pages: write`、`id-token: write` 和读取 workflow artifact 所需的 `actions: read` 权限；测试 job 不获得 Pages 写权限。
+PR 工作流运行质量门禁和专项测试；推送到 `main` 后运行完整浏览器测试、双英雄四幕流程，二者通过后才部署 GitHub Pages。具体工作流行为和当前已知差异见 [开发与发布](docs/DEVELOPMENT.md)。
 
-部署验收不能只看构建或测试成功。应同时确认 main push workflow 的 test 与 deploy job 均成功，并在 GitHub Pages 的部署记录中确认最新发布对应预期 main commit。
+当前代码树仍保留 `mobile-ux.css` 和 `mobile-ux.spec.cjs`。它们属于历史遗留的响应式实现/测试；移动端不是当前产品验收目标。需要注意，主分支的通用 `npm test` 仍会发现并运行该测试文件，后续应在代码变更中清理测试范围，而不是把移动端测试当作 PC 功能的验收标准。

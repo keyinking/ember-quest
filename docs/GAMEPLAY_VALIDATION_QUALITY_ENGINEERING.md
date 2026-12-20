@@ -1,65 +1,80 @@
-# Gameplay Validation & Quality Engineering
+# 玩法验证与质量工程
 
-## Current baseline
+## 当前验证基线
 
-The project already has Playwright browser tests and a 60-floor route model with act bosses at floors 15, 30, 45, and 60. The current browser suite includes a UI-driven journey through combat, camp, treasure, shop, event, and save reload. However, most existing tests still inspect or mutate `window.EmberQuestDebug`; the suite does not yet prove a complete four-act run through ordinary player controls.
+本项目使用 Playwright + Chromium 验证浏览器中的真实页面行为，同时保留部分通过 `window.EmberQuestDebug` 访问规则和状态的历史测试。测试不是单一层次：
 
-This phase adds quality gates first, then expands player-visible coverage without replacing useful low-level rule tests.
+1. UI 流程测试：通过页面控件推进角色选择、战斗、奖励、路线和存档。
+2. 规则/集成测试：通过调试接口检查状态变化或直接调用规则模块。
+3. 完整玩家旅程：通过可见 UI 控件驱动两名英雄完成四幕流程，标记为 `@full-run`，由 `npm run test:full` 单独运行。
 
-## Delivery sequence
+## 当前测试覆盖
 
-### QE-1 — Static quality gates
+| 测试文件/范围 | 主要覆盖 |
+| --- | --- |
+| `build3.spec.cjs` | 启动、英雄/敌人立绘、回合、牌堆、路线、战斗规则、奖励、商店、营火、事件、开发者卡牌和部分完整路线 |
+| `combat-decision-system.spec.cjs` | 力量倍率、能量、构筑协同、卡牌升级、遗物和状态展示 |
+| `combat-recovery-animation.spec.cjs` | 战斗恢复、敌人行动动画及恢复状态 |
+| `enemy-animations.spec.cjs` | 玩家/敌人基线、敌人动画、意图固定锚点和 reduced-motion |
+| `save-hardening.spec.cjs` | 存档校验、备份恢复、战斗恢复、路线迁移、存储失败和无效战斗快照 |
+| `profile-slots.spec.cjs` | 三个存档槽隔离、旧档/损坏档归档和重开 |
+| `run-lifecycle.spec.cjs` | 保存退出、继续旅途和放弃确认 |
+| `route-generation.spec.cjs` | 路线生成、连通性和节点选择 |
+| `four-act-player-journey.spec.cjs` | 双英雄四幕完整流程，需显式运行 `test:full` |
+| `ascension-trophies.spec.cjs` | 奖杯、进阶惩罚和无限挑战记录 |
+| `build-synergies.spec.cjs` | 六类构筑阶段和协同效果 |
+| `card-content.spec.cjs` | 卡牌字段、英雄归属和卡牌内容展示 |
+| `event-variety.spec.cjs` | 事件池选择和每幕事件多样性 |
+| `expedition-ui.spec.cjs` / `hero-player-flow.spec.cjs` | 远征界面和英雄可见操作流程 |
 
-- ESLint checks undefined names and common correctness errors.
-- Prettier checks newly introduced quality-engineering files. Existing legacy source formatting is not mass-rewritten in this phase.
-- A dependency-boundary script enforces the intended layering:
-  - `core`, `data`, and `systems` cannot depend on application, controller, or UI layers.
-  - `controllers` cannot depend on application composition or UI.
-  - `ui` cannot depend on application, controllers, core, data, or systems.
-  - Circular local module imports are rejected.
-- The GitHub Actions test job runs the quality gate before Playwright.
+测试目录中还保留 `mobile-ux.spec.cjs`，但移动端不是当前产品验收目标；该文件目前仍会被 main push 的默认 `npm test` 发现，这是待清理的范围不一致。
 
-### QE-2 — Four-act player journey
+## CI 执行策略
 
-- Added reusable UI-only helpers that seed randomness, play cards through visible controls, select rewards through the reward UI, and traverse the route map.
-- The pull-request suite now completes the first act independently for both playable heroes and verifies the act transition.
-- Added `npm run test:full`, which runs two full 60-floor journeys (one per hero) through visible player controls. These tests are excluded from the fast PR suite.
-- Added a scheduled/manual GitHub Actions workflow for the full four-act suite.
-- No test in these new journeys uses `EmberQuestDebug` to force enemy HP, advance floors, or complete route nodes.
+- PR：质量门禁 + 冒烟 + 与战斗、伤害、恢复、意图布局相关的专项测试。
+- main push：完整默认 Playwright 测试 + 双英雄四幕完整流程 + Pages 部署。
+- 每日/手动完整玩法工作流：单独执行双英雄四幕流程。
+- 工作流顶层并发组会取消同一 ref 上较旧的运行；检查 CI 时必须区分被取消、跳过和真正失败的 job。
 
-The full four-act workflow must still pass on Actions before this acceptance criterion is considered complete. Run it with `npm run test:full`; the dedicated Actions workflow runs this command on pushes to `quality/gameplay-validation-foundation`, on its daily schedule, and on manual dispatch. A successful run must show both hero journeys reaching the final `远征胜利` screen with no uncaught page errors.
+## 已知验证边界
 
-### QE-3 — Hero, card, and relic coverage
+- 自动化浏览器目前只有 Chromium；Firefox、WebKit/Safari 未纳入验证。
+- 没有正式的 axe 等自动化无障碍审计。
+- 一部分测试依赖 `EmberQuestDebug` 的状态注入，不能完全代表真实用户从 UI 完成该流程。
+- 当前缺少已合并的多种子战斗平衡遥测基线；PR #18 未合并，因此不能把它描述为 main 已有能力。
+- 当前产品目标为 PC 桌面端；移动端旧测试不作为功能验收门槛。
 
-- Run the same representative UI combat journey for each playable hero.
-- Add focused rule tests for card interactions and relic trigger timing.
-- Cover relic effects on turn start, card play, damage, kill, combat end, and reward selection where those trigger types exist.
-- Assert both the observable UI result and the underlying state transition; do not treat a rendered tooltip as proof that an effect executed.
+## 推荐迭代顺序
 
-### QE-4 — Difficulty and economy regression
+### QE-1：保持静态质量门禁
+- ESLint、格式检查和模块依赖边界检查保持通过。
+- 不因测试失败而降低断言强度。
+- 将格式检查逐步扩展到真正需要强制格式化的源码/文档范围。
 
-Use deterministic seeds and a documented set of player/build fixtures. Track:
-- Incoming/outgoing damage and turns-to-kill for representative enemy tiers.
-- Player survival and resource consumption across normal, elite, and boss encounters.
-- Gold earned/spent, shop affordability, healing value, and card-removal/upgrading costs.
-- Reward value and expected progression resources per act.
+### QE-2：存档和奖杯一致性
+- 补充“外层 envelope 正常、内部 game 数据无效”的存档槽测试。
+- 验证主存档与备份恢复时，槽位列表展示的层数和有效性与实际加载结果一致。
+- 对最终 Boss 胜利、奖杯写入失败、远征存档写入失败和刷新重试增加一致性测试。
 
-Start with invariant/range assertions rather than arbitrary target win rates. Add statistical balance thresholds only after enough seeded simulations establish a stable baseline.
+### QE-3：减少调试接口耦合
+- 纯规则测试直接导入 `systems/` 中的纯函数。
+- 浏览器端到端测试通过可见控件完成用户操作。
+- 分批迁移依赖 `EmberQuestDebug` 的测试；在等价覆盖形成后，再考虑限制生产环境调试接口。
 
-### QE-5 — Remove debug API test coupling
+### QE-4：战斗平衡基线
+- 建立固定种子与可复现的英雄/卡组/敌人场景。
+- 记录伤害、战斗回合数、玩家存活、金币与治疗资源、精英/Boss 难度。
+- 先建立统计基线和区间，再设定胜率或难度阈值。
+- 未合并的 PR #18 不视为当前 main 已具备的平衡遥测。
 
-Classify tests into:
-1. UI end-to-end tests — must use visible controls and public page behavior only.
-2. Domain tests — import pure rule modules directly in Node where possible.
-3. Integration tests — use injected dependencies or explicit test fixtures, never production debug globals.
+### QE-5：浏览器与可访问性
+- 当产品明确需要支持更多浏览器时，再增加 Firefox/WebKit。
+- 对键盘焦点、语义标签、颜色对比度和 reduced-motion 建立有针对性的审计。
+- 不把移动端布局测试混入 PC 功能 PR 的专项验收。
 
-Migrate one test group at a time. Keep `EmberQuestDebug` only for temporary legacy coverage until equivalent tests exist, then remove the corresponding debug exports and assertions.
+## 验收原则
 
-## Acceptance criteria
-
-- `npm run quality:check` passes locally and in Actions.
-- The full four-act test reaches the final victory state using ordinary UI controls.
-- Both heroes have at least one end-to-end combat path.
-- Card and relic trigger tests cover each implemented trigger category.
-- Difficulty/economy checks are deterministic, documented, and produce actionable failures.
-- The count of tests coupled to `EmberQuestDebug` decreases in each migration batch.
+- 小改动优先专项测试 + `quality:check`，必要时增加冒烟。
+- 战斗回合、伤害、恢复、存档和路线改动必须覆盖对应的回归路径。
+- 只有跨越整局流程的改动、发布验收或用户明确要求时，才运行双英雄四幕完整流程。
+- 测试报告必须注明实际执行范围；跳过或未运行的测试不得表述为通过。
