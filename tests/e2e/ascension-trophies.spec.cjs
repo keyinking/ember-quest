@@ -33,7 +33,7 @@ test('ascension rules apply distinct hero penalties and award seven trophies bef
     const witchFinalPenalty = system.getRunModifiers('witch', 54, 6);
     const awards = [];
     for (let index = 0; index < 8; index += 1) {
-      awards.push(system.recordVictory('knight'));
+      awards.push(system.recordVictory('knight', 'knight-run-' + index));
     }
     const witchValues = new Map();
     const witchStorage = { getItem: key => witchValues.get(key) || null, setItem: (key, value) => witchValues.set(key, value) };
@@ -108,4 +108,83 @@ test('hero selection explains the next run penalty before starting an expedition
   await expect(page.locator('#characterChoices')).toContainText('秘仪试炼');
   await expect(page.locator('#characterChoices')).toContainText('每次进阶降低 10 点最大生命');
   await expect(page.locator('#characterChoices')).toContainText('每次进阶少抽 1 张初始手牌');
+});
+
+test('trophy victory recording is idempotent for the same completed run', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
+    const values = new Map();
+    const storage = {
+      getItem: key => values.get(key) || null,
+      setItem: (key, value) => values.set(key, value)
+    };
+    const system = createAscensionSystem({ heroes: { knight: {}, witch: {} }, storage });
+    const first = system.recordVictory('knight', 'stable-run-001');
+    const duplicate = system.recordVictory('knight', 'stable-run-001');
+    const secondRun = system.recordVictory('knight', 'stable-run-002');
+    return {
+      firstSaved: first.saved,
+      firstAlreadyRecorded: first.alreadyRecorded,
+      duplicateSaved: duplicate.saved,
+      duplicateAlreadyRecorded: duplicate.alreadyRecorded,
+      secondRunAlreadyRecorded: secondRun.alreadyRecorded,
+      progress: system.getProgress('knight')
+    };
+  });
+
+  expect(result).toEqual({
+    firstSaved: true,
+    firstAlreadyRecorded: false,
+    duplicateSaved: true,
+    duplicateAlreadyRecorded: true,
+    secondRunAlreadyRecorded: false,
+    progress: {
+      completedRuns: 2,
+      bestInfiniteLevel: 0,
+      unlockedTrophies: 2,
+      nextChallengeLevel: 3,
+      infiniteLevel: 0
+    }
+  });
+});
+
+test('failed trophy storage write can be retried without double-counting', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
+    const values = new Map();
+    let failWrites = true;
+    const storage = {
+      getItem: key => values.get(key) || null,
+      setItem: (key, value) => {
+        if (failWrites) throw new DOMException('Storage disabled', 'QuotaExceededError');
+        values.set(key, value);
+      }
+    };
+    const system = createAscensionSystem({ heroes: { knight: {} }, storage });
+    const failed = system.recordVictory('knight', 'retryable-run-001');
+    failWrites = false;
+    const retry = system.recordVictory('knight', 'retryable-run-001');
+    const duplicate = system.recordVictory('knight', 'retryable-run-001');
+    return {
+      failed: failed.saved,
+      retry: retry.saved,
+      duplicate: duplicate.alreadyRecorded,
+      progress: system.getProgress('knight')
+    };
+  });
+
+  expect(result).toEqual({
+    failed: false,
+    retry: true,
+    duplicate: true,
+    progress: {
+      completedRuns: 1,
+      bestInfiniteLevel: 0,
+      unlockedTrophies: 1,
+      nextChallengeLevel: 2,
+      infiniteLevel: 0
+    }
+  });
 });
