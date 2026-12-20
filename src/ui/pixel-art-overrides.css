@@ -383,3 +383,35 @@
     max-height: 2.5em;
   }
 }
+
+
+/* Keep both combatant stacks the same height so their sprite feet share one ground line.
+   The intent badge stays outside normal flow and is anchored just above the enemy sprite. */
+#battle .fighter .vitality-hud {
+  flex: 0 0 64px;
+  height: 64px;
+  min-height: 64px;
+  overflow: hidden;
+}
+
+#battle .fighter .block {
+  flex: 0 0 18px;
+  height: 18px;
+  min-height: 18px;
+  line-height: 18px;
+  overflow: hidden;
+}
+
+#battle .fighter .muted {
+  flex: 0 0 18px;
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#battle .fighter.enemy #intent {
+  top: -12px;
+}

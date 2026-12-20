@@ -40,7 +40,7 @@ export function createCombatController({
   let battleFinishing = false;
   const enemyActionClasses = ['enemy-hit', 'enemy-attacking', 'enemy-flurrying', 'enemy-entangling', 'enemy-defending', 'enemy-charging', 'enemy-cursing', 'enemy-defeated'];
 
-  function playEnemyAnimation(className, duration = 480) {
+  function playEnemyAnimation(className, duration = 720) {
     const fighter = $('enemyFighter');
     if (!fighter) return;
     fighter.classList.remove(...enemyActionClasses.filter(name => name !== 'enemy-defeated'));
@@ -52,6 +52,12 @@ export function createCombatController({
   function finishBattleAfterDeath() {
     if (battleFinishing) return;
     battleFinishing = true;
+    const current = state();
+    if (current?.combat) {
+      current.combat.turnResolution = null;
+      current.combat.victoryPending = true;
+      save();
+    }
     const fighter = $('enemyFighter');
     if (fighter) {
       fighter.classList.remove(...enemyActionClasses.filter(name => name !== 'enemy-defeated'));
@@ -190,29 +196,53 @@ export function createCombatController({
     return rewardSystem.rollRewardCards(type, state().hero);
   }
 
-  function winBattle() {
-    battleFinishing = false;
+  function renderVictoryRewards(payload) {
     const current = state();
-    const activeNode = getActiveNode();
-    const enemy = getEnemy();
-    const { earned, relicDrop, potionDrop } = rewardSystem.applyVictoryRewards(current, activeNode?.type);
-    save();
-    const ids = rollRewardCards(activeNode?.type);
     ui().renderRewards({
-      enemyName: enemy.name,
-      earned,
-      relicDrop,
-      potionDrop,
-      cardIds: ids,
-      skipText: activeNode?.type === 'boss'
-        ? (activeNode.floor === 60 ? '完成远征' : '进入下一幕')
-        : '跳过奖励',
+      ...payload,
       onChoose: id => {
         current.deck.push(id);
+        current.pendingRewards = null;
         finishRouteNode();
       }
     });
     showScreen('reward');
+  }
+
+  function winBattle() {
+    battleFinishing = false;
+    const current = state();
+    if (!current?.combat || current.pendingRewards) return;
+
+    const activeNode = getActiveNode();
+    const enemy = getEnemy();
+    const { earned, relicDrop, potionDrop } = rewardSystem.applyVictoryRewards(current, activeNode?.type);
+    const payload = {
+      enemyName: enemy.name,
+      earned,
+      relicDrop,
+      potionDrop,
+      cardIds: rollRewardCards(activeNode?.type),
+      skipText: activeNode?.type === 'boss'
+        ? (activeNode.floor === 60 ? '完成远征' : '进入下一幕')
+        : '跳过奖励'
+    };
+    // applyVictoryRewards ends combat; persist the pending choice at run level so
+    // a reload can restore the reward screen without awarding victory again.
+    current.pendingRewards = payload;
+    save();
+    renderVictoryRewards(payload);
+  }
+
+  function resumePendingVictory() {
+    const current = state();
+    if (current?.pendingRewards) {
+      renderVictoryRewards(current.pendingRewards);
+      return true;
+    }
+    if (!current?.combat?.victoryPending) return false;
+    finishBattleAfterDeath();
+    return true;
   }
 
   function usePotion(index) {
@@ -440,6 +470,9 @@ export function createCombatController({
     if (!turnResolutionBusy || !current?.combat || !enemy) return;
 
     const combat = current.combat;
+    const transaction = combat.turnResolution;
+    if (!transaction || transaction.turn !== combat.turn || transaction.intentType !== enemy.intentType) return;
+
     const outcome = resolveEnemyTurn({ enemy, combat, playerHp: current.hp });
     current.hp = outcome.playerHp;
     if (current.hp <= 0) triggerSoulLantern(current);
@@ -450,6 +483,7 @@ export function createCombatController({
       playEnemyAnimation('enemy-hit', 460);
     }
     if (outcome.defeatedByBurn) {
+      combat.turnResolution = null;
       finishBattleAfterDeath();
       return;
     }
@@ -501,12 +535,14 @@ export function createCombatController({
     // Resolve player death before a counter-kill victory. If both sides reach
     // zero in the same enemy-turn transaction, the player's defeat takes priority.
     if (current.hp <= 0) {
+      combat.turnResolution = null;
       save();
       $('deathStats').textContent = '使用 ' + heroes[current.hero].name + ' 抵达第 ' + current.floor + ' 层 · 击败 ' + current.wins + ' 个敌人';
       showScreen('dead');
       return;
     }
     if (outcome.defeated) {
+      combat.turnResolution = null;
       finishBattleAfterDeath();
       return;
     }
@@ -535,21 +571,27 @@ export function createCombatController({
     combat.ironOathUsed = false;
     drawCards(5);
     planEnemyIntent();
+    combat.turnResolution = null;
     renderBattle();
     save();
   }
 
-  function endTurn() {
+  function runEnemyTurn() {
     const current = state();
     const enemy = getEnemy();
-    if (battleFinishing || cardActionBusy || turnResolutionBusy || !current?.combat || !enemy || enemy.hp <= 0) return;
+    if (battleFinishing || cardActionBusy || turnResolutionBusy || !current?.combat || !enemy || enemy.hp <= 0) return false;
 
-    // Lock the whole enemy-turn transaction independently from card animations.
-    // The resolver is now admitted only while this explicit transaction is active.
+    const combat = current.combat;
+    if (!combat.turnResolution) {
+      combat.turnResolution = { turn: combat.turn, intentType: enemy.intentType };
+      save();
+    }
+    if (combat.turnResolution.turn !== combat.turn || combat.turnResolution.intentType !== enemy.intentType) return false;
+
+    // Persist the intent before its presentation starts. A reload can resume this
+    // exact transaction instead of replaying an already committed enemy action.
     turnResolutionBusy = true;
     cardActionBusy = true;
-    const fighter = $('enemyFighter');
-    const scene = $('battleScene');
     const actionClass = ({
       attack: 'enemy-attacking',
       flurry: 'enemy-flurrying',
@@ -558,20 +600,28 @@ export function createCombatController({
       charge: 'enemy-charging',
       hex: 'enemy-cursing'
     })[enemy.intentType] || 'enemy-attacking';
-    fighter.classList.remove(...enemyActionClasses);
-    void fighter.offsetWidth;
-    fighter.classList.add(actionClass);
+    playEnemyAnimation(actionClass, 720);
+    const scene = $('battleScene');
     scene.classList.add('enemy-phase');
     setTimeout(() => {
       try {
         resolveEndTurn();
       } finally {
-        fighter.classList.remove(actionClass);
         scene.classList.remove('enemy-phase');
         turnResolutionBusy = false;
         cardActionBusy = false;
       }
     }, 360);
+    return true;
+  }
+
+  function endTurn() {
+    return runEnemyTurn();
+  }
+
+  function resumePendingTurn() {
+    if (!state()?.combat?.turnResolution) return false;
+    return runEnemyTurn();
   }
 
   function rarityLabel(rarity) {
@@ -592,6 +642,8 @@ export function createCombatController({
     resetLog,
     log,
     planEnemyIntent,
+    resumePendingTurn,
+    resumePendingVictory,
     winBattle,
     rarityLabel,
     cardMarkup,

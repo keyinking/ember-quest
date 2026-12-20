@@ -58,11 +58,15 @@ export function createProfileController({
 
     if (saveService.load()) {
       const state = getState();
-      if (state.combat?.enemy) {
+      if (state.pendingRewards) {
+        getCombatController().resumePendingVictory();
+      } else if (state.combat?.enemy) {
         getCombatController().resetLog();
         showScreen('battle');
         getCombatController().renderBattle();
         getCombatController().log('已恢复该存档的上次战斗。');
+        if (state.combat.victoryPending) getCombatController().resumePendingVictory();
+        else if (state.combat.turnResolution) getCombatController().resumePendingTurn();
       } else {
         showScreen('map');
       }

@@ -144,7 +144,7 @@ const routeController = createRouteController({
  notify:message=>window.alert(message)
 });
 const selectRouteNode=node=>routeController.selectRouteNode(node);
-const finishRouteNode=()=>routeController.finishRouteNode();
+const finishRouteNode=()=>{if(s)s.pendingRewards=null;routeController.finishRouteNode();};
 combatController = createCombatController({
  getState:()=>s,
  getEnemy:()=>enemy,

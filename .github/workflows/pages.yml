@@ -37,6 +37,9 @@ jobs:
       - name: Run combat damage and settlement tests
         if: github.event_name == 'pull_request'
         run: npm run test:damage
+      - name: Run combat recovery and animation tests
+        if: github.event_name == 'pull_request'
+        run: npm run test:combat-safety
       - name: Run complete browser regression
         if: github.event_name != 'pull_request'
         run: npm test

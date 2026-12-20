@@ -24,6 +24,12 @@ export function createSaveService({
     if (!Number.isInteger(combat.turn) || combat.turn < 1) return false;
     if (!Number.isFinite(combat.energy) || combat.energy < 0) return false;
     if (!Number.isFinite(combat.block) || combat.block < 0) return false;
+    if (combat.turnResolution !== undefined && combat.turnResolution !== null) {
+      const pending = combat.turnResolution;
+      if (!pending || typeof pending !== 'object' || Array.isArray(pending) ||
+          pending.turn !== combat.turn ||
+          !['attack', 'defend', 'charge', 'flurry', 'entangle', 'hex'].includes(pending.intentType)) return false;
+    }
     return isValidEnemy(combat.enemy);
   }
 
