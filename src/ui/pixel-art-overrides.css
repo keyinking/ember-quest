@@ -295,13 +295,3 @@
     height: 112px;
   }
 }
-
-@media (min-width: 900px) {
-  /* The desktop arena needs a dedicated intent lane above the full-size sprites.
-     Grow the arena and combatant stage together so both fighters keep the same
-     ground line; the compact mobile/landscape layouts remain untouched. */
-  #battle .battle-scene,
-  #battle .combatants {
-    min-height: 390px;
-  }
-}
