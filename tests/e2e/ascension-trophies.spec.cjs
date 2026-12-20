@@ -226,7 +226,7 @@ test('final victory retry keeps trophy count stable when the run-completion save
         : { textContent: '' },
       save: () => {
         saveCount += 1;
-        return saveCount === 1;
+        return saveCount > 1;
       },
       showScreen: id => { screen = id; },
       notify: message => notices.push(message)
