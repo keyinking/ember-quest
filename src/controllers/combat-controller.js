@@ -202,6 +202,7 @@ export function createCombatController({
       ...payload,
       onChoose: id => {
         current.deck.push(id);
+        current.pendingRewards = null;
         finishRouteNode();
       }
     });
@@ -211,8 +212,7 @@ export function createCombatController({
   function winBattle() {
     battleFinishing = false;
     const current = state();
-    const combat = current?.combat;
-    if (!combat || combat.victorySettled) return;
+    if (!current?.combat || current.pendingRewards) return;
 
     const activeNode = getActiveNode();
     const enemy = getEnemy();
@@ -227,22 +227,20 @@ export function createCombatController({
         ? (activeNode.floor === 60 ? '完成远征' : '进入下一幕')
         : '跳过奖励'
     };
-    combat.turnResolution = null;
-    combat.victoryPending = false;
-    combat.victorySettled = true;
-    combat.pendingRewards = payload;
+    // applyVictoryRewards ends combat; persist the pending choice at run level so
+    // a reload can restore the reward screen without awarding victory again.
+    current.pendingRewards = payload;
     save();
     renderVictoryRewards(payload);
   }
 
   function resumePendingVictory() {
-    const combat = state()?.combat;
-    if (!combat) return false;
-    if (combat.pendingRewards) {
-      renderVictoryRewards(combat.pendingRewards);
+    const current = state();
+    if (current?.pendingRewards) {
+      renderVictoryRewards(current.pendingRewards);
       return true;
     }
-    if (!combat.victoryPending) return false;
+    if (!current?.combat?.victoryPending) return false;
     finishBattleAfterDeath();
     return true;
   }
