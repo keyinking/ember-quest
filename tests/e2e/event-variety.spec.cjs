@@ -31,6 +31,7 @@ test('every enabled event choice resolves without invalid health, gold, or inven
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.events));
   const results = await page.evaluate(() => {
+    const state = { hp: 40, maxHp: 60, gold: 100, deck: ['strike', 'guard'], potions: [], relics: [] };
     const events = window.EmberQuestDebug.events.createEventPool({
       getState: () => state,
       addRandomCard: (current, kind) => { current.deck.push('event-' + kind); return 'event-' + kind; },
