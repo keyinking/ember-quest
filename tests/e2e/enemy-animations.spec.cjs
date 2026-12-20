@@ -98,3 +98,37 @@ test('a lethal fire potion plays the monster death animation and opens rewards w
   await expect(page.locator('#reward')).toHaveClass(/active/);
   expect(pageErrors).toEqual([]);
 });
+
+
+test('combatants share one ground line and the enemy intent is anchored above its head', async ({ page }) => {
+  await startBattle(page);
+  const result = await page.evaluate(() => {
+    const player = document.querySelector('#battle .fighter.player');
+    const enemy = document.querySelector('#enemyFighter');
+    const playerArt = player.querySelector('.fighter-art').getBoundingClientRect();
+    const enemyArt = enemy.querySelector('.fighter-art').getBoundingClientRect();
+    const intent = document.querySelector('#intent').getBoundingClientRect();
+    const artStyle = getComputedStyle(enemy.querySelector('.fighter-art'));
+    return {
+      playerBottom: playerArt.bottom,
+      enemyBottom: enemyArt.bottom,
+      intentBottom: intent.bottom,
+      enemyArtTop: enemyArt.top,
+      animationName: artStyle.animationName,
+      animationDuration: artStyle.animationDuration
+    };
+  });
+  expect(Math.abs(result.playerBottom - result.enemyBottom)).toBeLessThanOrEqual(2);
+  expect(result.intentBottom).toBeLessThan(result.enemyArtTop);
+  expect(result.animationName).toBe('monsterIdle');
+  expect(parseFloat(result.animationDuration)).toBeGreaterThan(1);
+});
+
+test('enemy idle motion remains visible when reduced motion is requested', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startBattle(page);
+  const art = page.locator('#enemyFighter .fighter-art');
+  await expect(art).toHaveCSS('animation-name', 'monsterIdle');
+  const duration = await art.evaluate(node => parseFloat(getComputedStyle(node).animationDuration));
+  expect(duration).toBeGreaterThan(1);
+});
