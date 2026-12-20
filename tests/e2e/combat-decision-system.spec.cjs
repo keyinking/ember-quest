@@ -145,3 +145,74 @@ test('counter stance feedback is shown after multi-hit and entangling enemy atta
     await expect(page.locator('#battle')).toHaveClass(/active/);
   }
 });
+
+
+test('new relics provide distinct combat bonuses and a one-time fatal save', async ({ page }) => {
+  await enterFirstBattle(page);
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    const state = debug.state;
+    state.relics.push('hunterMark', 'emberPrism', 'ironOath', 'soulLantern');
+    state.deck = ['strike', 'emberBrand', 'guard'];
+    state.combat.hand = ['strike', 'emberBrand', 'guard'];
+    state.combat.draw = [];
+    state.combat.discard = [];
+    state.combat.energy = 3;
+    state.combat.maxEnergy = 3;
+    debug.enemy.hp = 999;
+    debug.enemy.maxHp = 999;
+    debug.enemy.block = 0;
+    debug.renderBattle();
+  });
+
+  await page.locator('#hand .card').filter({ hasText: '灼热斩击' }).click();
+  await expect(page.locator('#enemyHp')).toHaveText('生命 985/999');
+  await page.locator('#hand .card').filter({ hasText: '余烬烙印' }).click();
+  await expect(page.locator('#enemyTitle')).toContainText('灼烧 8');
+  await page.locator('#hand .card').filter({ hasText: '余烬护盾' }).click();
+  await expect(page.locator('#playerBlock')).toHaveText('格挡 15');
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.state.hp = 10;
+    debug.state.combat.block = 0;
+    debug.enemy.intentType = 'attack';
+    debug.enemy.damage = 999;
+    debug.enemy.baseDamage = 999;
+    debug.renderBattle();
+  });
+  await page.locator('#endTurn').click();
+  await expect(page.locator('#playerHp')).toContainText('生命 1/');
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.combat.soulLanternUsed)).toBe(true);
+});
+
+test('golden talisman increases elite and boss rewards without affecting normal fights', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.rewards));
+  const result = await page.evaluate(() => {
+    const system = window.EmberQuestDebug.rewards.createRewardSystem({
+      cards: window.EmberQuestDebug.data.CARD,
+      relics: {},
+      potions: {},
+      random: () => 0
+    });
+    const createState = () => ({
+      wins: 0, gold: 0, hp: 40, maxHp: 60,
+      relics: ['goldenTalisman'], potions: [], deck: [], combat: {}
+    });
+    const elite = createState();
+    const normal = createState();
+    const eliteReward = system.applyVictoryRewards(elite, 'elite');
+    const normalReward = system.applyVictoryRewards(normal, 'combat');
+    return {
+      eliteEarned: eliteReward.earned,
+      normalEarned: normalReward.earned,
+      eliteGold: elite.gold,
+      normalGold: normal.gold
+    };
+  });
+  expect(result.eliteEarned).toBe(45);
+  expect(result.normalEarned).toBe(12);
+  expect(result.eliteGold).toBe(45);
+  expect(result.normalGold).toBe(12);
+});

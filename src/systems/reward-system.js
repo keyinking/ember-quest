@@ -76,6 +76,7 @@ export function createRewardSystem({ cards, relics, potions, random = Math.rando
     state.wins++;
     let earned = nodeType === 'elite' ? 35 : nodeType === 'boss' ? 80 : 12 + Math.floor(random() * 9);
     if (state.relics.includes('goldenCompass')) earned += 5;
+    if (['elite', 'boss'].includes(nodeType) && state.relics.includes('goldenTalisman')) earned += 10;
     state.gold += earned;
     const relicDrop = ['elite', 'boss'].includes(nodeType) ? grantRelic(state) : null;
     const potionDrop = nodeType === 'elite' && random() < 0.5 && grantPotion(state);

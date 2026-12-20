@@ -147,6 +147,16 @@ export function createCombatController({
     ui().showEffect(message, type, target);
   }
 
+  function triggerSoulLantern(current) {
+    const combat = current?.combat;
+    if (current?.hp > 0 || !combat || !current.relics?.includes('soulLantern') || combat.soulLanternUsed) return false;
+    current.hp = 1;
+    combat.soulLanternUsed = true;
+    log('灵魂灯盏：抵挡一次致命伤害，保留 1 点生命。');
+    effect('灵魂庇护', 'heal', 'playerArt');
+    return true;
+  }
+
   function renderBattle() {
     return ui().renderBattle();
   }
@@ -246,7 +256,11 @@ export function createCombatController({
       spellUsed: false,
       attackCount: 0,
       strength: 0,
-      counter: 0
+      counter: 0,
+      hunterMarkUsed: false,
+      emberPrismUsed: false,
+      ironOathUsed: false,
+      soulLanternUsed: false
     };
     resetLog();
     drawCards(current.startingHandSize || 5);
@@ -280,7 +294,12 @@ export function createCombatController({
       combat
     });
     const synergy = buildSynergySystem?.getCardSynergy({ cardId: id, deck: current.deck, cards, combat }) || {};
-    const damage = baseDamage + (synergy.damageBonus || 0);
+    let damage = baseDamage + (synergy.damageBonus || 0);
+    if (card.type === '攻击' && current.relics.includes('hunterMark') && !combat.hunterMarkUsed) {
+      damage += 6;
+      combat.hunterMarkUsed = true;
+      log('猎杀号角：本场首次攻击额外造成 6 点伤害。');
+    }
     if (synergy.triggered?.length) log('构筑联动：' + synergy.triggered.join('、') + '。');
     if (resonance) {
       combat.spellUsed = true;
@@ -296,6 +315,7 @@ export function createCombatController({
         enemy.counterDamage = 0;
         log(enemy.name + ' 的守势反击造成 ' + reflected + ' 点伤害。');
         effect('-' + reflected, 'damage', 'playerArt');
+        if (current.hp <= 0) triggerSoulLantern(current);
         if (current.hp <= 0) {
           save();
           $('deathStats').textContent = '使用 ' + heroes[current.hero].name + ' 抵达第 ' + current.floor + ' 层 · 击败 ' + current.wins + ' 个敌人';
@@ -305,7 +325,12 @@ export function createCombatController({
       }
     }
     if (card.burn) {
-      const burn = card.burn + (synergy.burnBonus || 0);
+      let burn = card.burn + (synergy.burnBonus || 0);
+      if (current.relics.includes('emberPrism') && !combat.emberPrismUsed) {
+        burn += 3;
+        combat.emberPrismUsed = true;
+        log('余烬棱镜：本回合首次灼烧额外 +3。');
+      }
       enemy.burn = (enemy.burn || 0) + burn;
       effect('灼烧 +' + burn, 'magic', 'enemyFighter');
       log('施加 ' + burn + ' 点灼烧。');
@@ -335,6 +360,11 @@ export function createCombatController({
     }
     if (card.block) {
       let amount = card.block + (synergy.blockBonus || 0);
+      if (current.relics.includes('ironOath') && !combat.ironOathUsed) {
+        amount += 4;
+        combat.ironOathUsed = true;
+        log('钢铁誓印：本回合首次格挡额外 +4。');
+      }
       if (current.hero === 'knight' && !combat.passiveUsed) {
         amount += 2;
         combat.passiveUsed = true;
@@ -411,6 +441,7 @@ export function createCombatController({
     const combat = current.combat;
     const outcome = resolveEnemyTurn({ enemy, combat, playerHp: current.hp });
     current.hp = outcome.playerHp;
+    if (current.hp <= 0) triggerSoulLantern(current);
 
     if (outcome.burnDamage) {
       log('灼烧造成 ' + outcome.burnDamage + ' 点伤害。');
@@ -498,6 +529,8 @@ export function createCombatController({
     combat.counterMasteryUsed = false;
     combat.cycleEnergyUsed = false;
     combat.sustainWardUsed = false;
+    combat.emberPrismUsed = false;
+    combat.ironOathUsed = false;
     drawCards(5);
     planEnemyIntent();
     renderBattle();
