@@ -1,14 +1,16 @@
 # UI stylesheet architecture
 
-## Stylesheet ownership
+## Stylesheet ownership and load order
 
 The document loads styles in this order:
 
-1. `src/ui/design-tokens.css` — global design tokens, box sizing, global typography, controls, focus states, safe-area variables, and reduced-motion baseline.
-2. Inline styles in `index.html` — legacy screen/component rules. These are retained during the staged migration; do not add new shared tokens or new screen-specific rules here.
-3. `src/ui/expedition-ui.css` — desktop-first game screen composition: route map, combat arena, rewards, camp, shop, events, and deck.
-4. `src/ui/profile-slots.css` — save-slot and profile components only.
-5. `src/ui/mobile-ux.css` — responsive overrides and touch interaction only.
+1. `src/ui/design-tokens.css` — global design tokens, box sizing, typography, controls, focus states, safe-area variables, and reduced-motion baseline.
+2. `src/ui/base.css` — shared page layout, common components, and legacy base presentation.
+3. `src/ui/card-dex.css` — card encyclopedia and card collection presentation.
+4. `src/ui/expedition-ui.css` — desktop-first game screen composition: route map, combat arena, rewards, camp, shop, events, and deck.
+5. `src/ui/combat-overrides.css` — battle-specific visual overrides, including boss arenas, card-hand behavior, and player/enemy vitality HUD styling. It intentionally follows the arena composition stylesheet so its scene and HUD rules are not silently overwritten.
+6. `src/ui/profile-slots.css` — save-slot and profile components only.
+7. `src/ui/mobile-ux.css` — final responsive overrides and touch interaction. Mobile rules for a component belong here when they need to supersede its desktop composition.
 
 ## Rules
 
@@ -22,10 +24,10 @@ The document loads styles in this order:
 
 ## Staged migration
 
-The existing inline stylesheet is large and contains legacy rules. It is intentionally not bulk-moved in one commit because changing cascade order while extracting hundreds of selectors can silently alter the game UI. Move one screen/component group at a time, add visual regression coverage for that group, then remove its legacy inline rules. The owning stylesheet must be the only final source for that component.
+The existing HTML still contains legacy presentation attributes and component markup. It is intentionally not bulk-rewritten in one commit because changing cascade order while extracting hundreds of selectors can silently alter the game UI. Move one screen/component group at a time, add visual regression coverage for that group, then remove its legacy rules. The owning stylesheet must be the only final source for that component.
 
 ## Current known debt
 
-- The legacy inline stylesheet in `index.html` still contains base styles and several historical screen rules.
-- Some screen selectors have accumulated multiple responsive overrides. These must be consolidated during the corresponding screen redesign, not by broad global deletion.
+- Some screen selectors have accumulated multiple responsive overrides. Consolidate these during the corresponding screen redesign, not by broad global deletion.
 - Combat hand sizing has a desktop-specific override in `expedition-ui.css`; treat it as the authoritative desktop hand rule until the battle layout is redesigned.
+- The combat vitality HUD depends on the order above: combat-specific overrides must follow the arena composition, and mobile sizing must remain in the final responsive layer.
