@@ -122,7 +122,8 @@ async function chooseBestPlayableCard(page) {
     const requiredBlock = Math.max(0, state.incoming - survivableDamage);
     const usefulBlock = Math.min(block, requiredBlock);
     const excessBlock = Math.max(0, block - requiredBlock);
-    // Respect visible boss guard; unblocked HP alone is not enough to infer a lethal card.\n    const effectiveDamage = Math.max(0, damage * (state.enemyVulnerable ? 1.5 : 1) - state.enemyBlock);
+    // Respect visible boss guard; unblocked HP alone is not enough to infer a lethal card.
+    const effectiveDamage = Math.max(0, damage * (state.enemyVulnerable ? 1.5 : 1) - state.enemyBlock);
     let score = effectiveDamage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
     score += heal * healWeight;
     score += usefulBlock * 20 - excessBlock * 1.5;
