@@ -26,8 +26,7 @@ export function createEventPool({ getState, addRandomCard, grantPotion, grantRel
       { title: '吸收星火', desc: '恢复 10 点生命，并增加 1 点最大生命。', can: () => true, apply: () => { const s = state(); s.maxHp += 1; s.hp = Math.min(s.maxHp, s.hp + 10); } },
       { title: '封存星火', desc: '获得一张随机稀有法术牌。', can: () => true, apply: () => { addRandomCard(state(), 'spell'); } },
       { title: '出售星火', desc: '获得 28 金币。', can: () => true, apply: () => { state().gold += 28; } }
-    ]}
-
+    ]},
     { title: '旧王国军械库', desc: '尘封的军械库仍残留着守军留下的装备与誓约。你可以带走力量，也可以拆解旧物。', choices: [
       { title: '重铸一件武器', desc: '支付 20 金币，获得一张随机攻击牌。', can: () => state().gold >= 20, apply: () => { const s = state(); s.gold -= 20; addRandomCard(s, 'attack'); } },
       { title: '以伤换取秘传', desc: '失去 7 点生命，获得一张罕见卡牌。', can: () => state().hp > 7, apply: () => { const s = state(); s.hp -= 7; addRandomCard(s, 'uncommon'); } },
