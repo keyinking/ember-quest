@@ -105,6 +105,6 @@ npm test
 - `npm run test:data-integrity`：存档损坏恢复、奖杯幂等和最终通关恢复专项。
 - `npm run test:full`：两名英雄各自完成四幕的完整流程。
 
-PR 工作流运行质量门禁和专项测试；推送到 `main` 后运行完整浏览器测试、双英雄四幕流程，二者通过后才部署 GitHub Pages。具体工作流行为和当前已知差异见 [开发与发布](docs/DEVELOPMENT.md)。
+PR 和 main push 均运行质量门禁及专项测试；main push 通过后部署 GitHub Pages。完整浏览器回归和双英雄四幕流程仅在手动触发时运行，避免每次迭代执行耗时全流程。具体工作流行为见 [开发与发布](docs/DEVELOPMENT.md)。
 
 当前代码树仍保留 `mobile-ux.css` 和 `mobile-ux.spec.cjs`。它们属于历史遗留的响应式实现/测试；移动端不是当前产品验收目标。需要注意，主分支的通用 `npm test` 仍会发现并运行该测试文件，后续应在代码变更中清理测试范围，而不是把移动端测试当作 PC 功能的验收标准。
