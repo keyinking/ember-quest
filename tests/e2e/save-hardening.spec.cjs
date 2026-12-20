@@ -298,3 +298,57 @@ test('slot progress uses the validated backup snapshot when the primary is corru
   await page.locator('#profileList .profile-card.occupied').first().click();
   await expect(page.locator('#slotSummary')).toContainText('第 9 层');
 });
+
+test('continuing a run resumes a persisted pending final victory', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createProfileController } = await import('/src/controllers/profile-controller.js');
+    const restoredState = { hero: 'knight', pendingFinalVictory: true, runId: 'pending-final-run' };
+    let state = null;
+    let finishCalls = 0;
+    let shownScreen = '';
+    const controller = createProfileController({
+      profileService: {
+        setActive: () => true,
+        get: id => ({ id, hero: 'knight' })
+      },
+      heroes: { knight: {} },
+      window: { alert: () => {}, confirm: () => true },
+      getHighlightedSlotId: () => 'slot-1',
+      setHighlightedSlotId: () => {},
+      getSelectedSlotId: () => '',
+      setSelectedSlotId: () => {},
+      getSelectedHero: () => 'knight',
+      setSelectedHero: () => {},
+      getActiveProfile: () => null,
+      setActiveProfile: () => {},
+      getState: () => state,
+      setState: value => { state = value; },
+      setEnemy: () => {},
+      setActiveNode: () => {},
+      saveService: {
+        load: () => { state = restoredState; return true; }
+      },
+      getRouteController: () => ({ finishRouteNode: () => { finishCalls += 1; } }),
+      getCombatController: () => ({ resetLog: () => {} }),
+      getNodeUI: () => ({}),
+      showScreen: id => { shownScreen = id; },
+      renderProfiles: () => {},
+      refreshTitleMenu: () => {}
+    });
+    controller.continueProfile('slot-1');
+    return {
+      finishCalls,
+      shownScreen,
+      pendingFinalVictory: state.pendingFinalVictory,
+      runId: state.runId
+    };
+  });
+
+  expect(result).toEqual({
+    finishCalls: 1,
+    shownScreen: '',
+    pendingFinalVictory: true,
+    runId: 'pending-final-run'
+  });
+});
