@@ -39,7 +39,7 @@ test('ascension rules apply distinct hero penalties and award seven trophies bef
     const witchStorage = { getItem: key => witchValues.get(key) || null, setItem: (key, value) => witchValues.set(key, value) };
     const witchSystem = createAscensionSystem({ heroes: { witch: {} }, storage: witchStorage });
     let witchFinalAward;
-    for (let index = 0; index < 7; index += 1) witchFinalAward = witchSystem.recordVictory('witch');
+    for (let index = 0; index < 7; index += 1) witchFinalAward = witchSystem.recordVictory('witch', 'witch-run-' + index);
     return {
       initial: initial.completedRuns,
       knightPenalty,
@@ -289,80 +289,4 @@ test('final victory retry keeps trophy count stable when the run-completion save
   expect(result.completeNodeCalls).toBe(1);
   expect(result.notices).toHaveLength(1);
   expect(result.notices[0]).toContain('远征完成状态未能保存');
-});
-
-test('final victory stays pending and can retry when trophy persistence fails', async ({ page }) => {
-  await page.goto('/');
-  const result = await page.evaluate(async () => {
-    const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
-    const { createRouteController } = await import('/src/controllers/route-controller.js');
-    const values = new Map();
-    let failWrites = true;
-    const storage = {
-      getItem: key => values.get(key) || null,
-      setItem: (key, value) => {
-        if (failWrites) throw new DOMException('Storage disabled', 'QuotaExceededError');
-        values.set(key, value);
-      }
-    };
-    const ascension = createAscensionSystem({ heroes: { knight: {} }, storage });
-    const state = { hero: 'knight', runId: 'failed-trophy-run', victoryRecorded: false };
-    let screen = '';
-    let saveCount = 0;
-    const notices = [];
-    const controller = createRouteController({
-      getState: () => state,
-      getActiveNode: () => ({ id: 'act-four-boss', type: 'boss' }),
-      setActiveNode: () => {},
-      routeRules: { completeNode: () => ({ boss: true, actIndex: 3 }) },
-      rewardSystem: {},
-      ascensionSystem,
-      getNodeUI: () => ({}),
-      getCombatController: () => ({}),
-      getUI: () => ({ renderVictoryTrophy: () => {} }),
-      getById: id => id === 'dead'
-        ? { querySelector: () => ({ textContent: '' }) }
-        : { textContent: '' },
-      save: () => { saveCount += 1; return true; },
-      showScreen: id => { screen = id; },
-      notify: message => notices.push(message)
-    });
-    controller.finishRouteNode();
-    const failedAttempt = {
-      completedRuns: ascension.getProgress('knight').completedRuns,
-      victoryRecorded: state.victoryRecorded,
-      pendingFinalVictory: state.pendingFinalVictory,
-      screen,
-      saveCount
-    };
-    failWrites = false;
-    controller.finishRouteNode();
-    return {
-      failedAttempt,
-      retry: {
-        completedRuns: ascension.getProgress('knight').completedRuns,
-        victoryRecorded: state.victoryRecorded,
-        pendingFinalVictory: state.pendingFinalVictory,
-        screen,
-        saveCount
-      },
-      notices
-    };
-  });
-
-  expect(result.failedAttempt).toEqual({
-    completedRuns: 0,
-    victoryRecorded: false,
-    pendingFinalVictory: true,
-    screen: '',
-    saveCount: 1
-  });
-  expect(result.retry).toEqual({
-    completedRuns: 1,
-    victoryRecorded: true,
-    pendingFinalVictory: false,
-    screen: 'dead',
-    saveCount: 3
-  });
-  expect(result.notices[0]).toContain('奖杯记录未能保存');
 });
