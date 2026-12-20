@@ -46,7 +46,10 @@ function normalizeProgress(value) {
     completedRuns: Number.isSafeInteger(value.completedRuns) && value.completedRuns >= 0
       ? value.completedRuns : 0,
     bestInfiniteLevel: Number.isSafeInteger(value.bestInfiniteLevel) && value.bestInfiniteLevel >= 0
-      ? value.bestInfiniteLevel : 0
+      ? value.bestInfiniteLevel : 0,
+    completedRunIds: Array.isArray(value.completedRunIds)
+      ? [...new Set(value.completedRunIds.filter(id => typeof id === 'string' && id.length > 0))]
+      : []
   };
 }
 
@@ -81,22 +84,46 @@ export function createAscensionSystem({ heroes, storage = globalThis.localStorag
     return 1 + Math.max(0, level - (TROPHY_TIERS.length - 1)) * 0.05;
   }
 
-  function recordVictory(hero) {
-    if (!heroes[hero]) return null;
+  function recordVictory(hero, runId) {
+    if (!heroes[hero] || typeof runId !== 'string' || runId.length === 0) {
+      return { saved: false, progress: getProgress(hero), trophy: null };
+    }
+
     const profile = readProfile();
-    const previous = profile[hero] || { ...EMPTY_PROGRESS };
+    const previous = normalizeProgress(profile[hero]);
+    if (previous.completedRunIds.includes(runId)) {
+      return {
+        saved: true,
+        alreadyRecorded: true,
+        progress: getProgress(hero),
+        trophy: null
+      };
+    }
+
     const completedRuns = previous.completedRuns + 1;
-    const bestInfiniteLevel = Math.max(previous.bestInfiniteLevel, Math.max(0, completedRuns - TROPHY_TIERS.length));
-    profile[hero] = { completedRuns, bestInfiniteLevel };
+    const bestInfiniteLevel = Math.max(
+      previous.bestInfiniteLevel,
+      Math.max(0, completedRuns - TROPHY_TIERS.length)
+    );
+    profile[hero] = {
+      completedRuns,
+      bestInfiniteLevel,
+      completedRunIds: [...previous.completedRunIds, runId]
+    };
+
     try {
       storage.setItem(profileKey, JSON.stringify(profile));
     } catch {
       return { saved: false, progress: getProgress(hero), trophy: null };
     }
+
     return {
       saved: true,
+      alreadyRecorded: false,
       progress: getProgress(hero),
-      trophy: completedRuns <= TROPHY_TIERS.length ? getHeroTrophy(hero, TROPHY_TIERS[completedRuns - 1]) : null
+      trophy: completedRuns <= TROPHY_TIERS.length
+        ? getHeroTrophy(hero, TROPHY_TIERS[completedRuns - 1])
+        : null
     };
   }
 
