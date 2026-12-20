@@ -57,16 +57,29 @@ test('enemy sprites share a ground baseline and show idle, attack, hit and death
   const initial = await page.evaluate(() => {
     const player = document.querySelector('#playerArt').getBoundingClientRect();
     const enemy = document.querySelector('#enemyArt').getBoundingClientRect();
-    const intent = document.querySelector('#intent').getBoundingClientRect();
+    const sceneElement = document.querySelector('#battleScene');
+    const scene = sceneElement.getBoundingClientRect();
+    const intentElement = document.querySelector('#intent');
+    const intent = intentElement.getBoundingClientRect();
+    const intentStyle = getComputedStyle(intentElement);
     return {
       baselineDifference: Math.abs(player.bottom - enemy.bottom),
-      intentGap: enemy.top - intent.bottom,
+      intentInsideScene: sceneElement.contains(intentElement)
+        && intent.top >= scene.top
+        && intent.bottom <= scene.bottom
+        && intent.left >= scene.left
+        && intent.right <= scene.right,
+      intentVisible: intentStyle.display !== 'none'
+        && intentStyle.visibility !== 'hidden'
+        && intentElement.textContent.trim().length > 0,
+      intentPosition: intentStyle.position,
       idleAnimation: getComputedStyle(document.querySelector('#enemyArt')).animationName
     };
   });
   expect(initial.baselineDifference).toBeLessThanOrEqual(1);
-  expect(initial.intentGap).toBeGreaterThanOrEqual(0);
-  expect(initial.intentGap).toBeLessThanOrEqual(20);
+  expect(initial.intentInsideScene).toBe(true);
+  expect(initial.intentVisible).toBe(true);
+  expect(initial.intentPosition).toBe('absolute');
   expect(initial.idleAnimation).toBe('monsterIdle');
 
   await page.evaluate(() => {
