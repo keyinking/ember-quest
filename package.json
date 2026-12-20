@@ -15,7 +15,7 @@
     "test:damage": "playwright test tests/e2e/build3.spec.cjs --grep \"enemy damage consumes player block before reducing health and ends the run at zero HP|player death takes precedence when an enemy counter-kill happens in the same turn|enemy death from a player attack triggers victory rewards exactly once\"",
     "test:combat-safety": "playwright test tests/e2e/combat-recovery-animation.spec.cjs",
     "test:intent-layout": "playwright test tests/e2e/enemy-animations.spec.cjs --grep \"combatants share one ground line while the enemy intent stays fixed as the sprite animates|enemy idle motion respects reduced motion preference\"",
-    "test:data-integrity": "playwright test tests/e2e/save-hardening.spec.cjs tests/e2e/ascension-trophies.spec.cjs --grep \"profile slots reject deeply invalid saves and archive both raw snapshots before restart|slot progress uses the validated backup snapshot when the primary is corrupt|trophy victory recording is idempotent for the same completed run|failed trophy storage write can be retried without double-counting\""
+    "test:data-integrity": "playwright test tests/e2e/save-hardening.spec.cjs tests/e2e/ascension-trophies.spec.cjs --grep \"profile slots reject deeply invalid saves and archive both raw snapshots before restart|slot progress uses the validated backup snapshot when the primary is corrupt|trophy victory recording is idempotent for the same completed run|failed trophy storage write can be retried without double-counting|final victory retry keeps trophy count stable when the run-completion save fails|final victory does not complete when trophy persistence fails\""
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
