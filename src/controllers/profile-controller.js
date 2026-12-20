@@ -16,6 +16,7 @@ export function createProfileController({
   setEnemy,
   setActiveNode,
   saveService,
+  getRouteController,
   getCombatController,
   getNodeUI,
   showScreen,
@@ -52,7 +53,9 @@ export function createProfileController({
 
     if (saveService.load()) {
       const state = getState();
-      if (state.pendingRewards) {
+      if (state.pendingFinalVictory) {
+        getRouteController().finishRouteNode();
+      } else if (state.pendingRewards) {
         getCombatController().resumePendingVictory();
       } else if (state.combat?.enemy) {
         getCombatController().resetLog();
