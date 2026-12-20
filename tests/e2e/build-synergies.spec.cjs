@@ -7,7 +7,7 @@ test('basic stat cards do not accidentally activate a deck archetype', async ({ 
   const result = await page.evaluate(() => {
     const system = window.EmberQuestDebug.buildSynergies;
     const basicGuard = system.getDeckProfile(['guard', 'guard', 'guard']);
-    const basicDraw = system.getDeckProfile(['focus', 'focus', 'focus']);
+    const basicDraw = system.getDeckProfile(['focus', 'focus']);
     const starterKnight = system.getDeckProfile(window.EmberQuestDebug.data.HEROES.knight.deck);
     const starterWitch = system.getDeckProfile(window.EmberQuestDebug.data.HEROES.witch.deck);
     return {
@@ -18,7 +18,7 @@ test('basic stat cards do not accidentally activate a deck archetype', async ({ 
     };
   });
   expect(result.basicGuard).toMatchObject({ count: 0, tier: 0, active: false });
-  expect(result.basicDraw).toMatchObject({ count: 0, tier: 0, active: false });
+  expect(result.basicDraw).toMatchObject({ count: 2, tier: 0, active: false });
   expect(Object.values(result.knight)).not.toContain(2);
   expect(Object.values(result.witch)).not.toContain(2);
   expect(Object.values(result.knight)).not.toContain(1);

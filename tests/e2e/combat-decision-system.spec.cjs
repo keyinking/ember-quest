@@ -55,8 +55,8 @@ test('advanced cycle build only refunds energy after a real draw and displays th
     debug.enemy.hp = 999;
     debug.enemy.maxHp = 999;
     debug.enemy.block = 0;
-    state.deck = ['battleTrance', 'flameCyclone', 'quickInsight', 'witchOracle', 'witchComet'];
-    state.combat.hand = ['flameCyclone'];
+    state.deck = ['focus', 'battleTrance', 'flameCyclone', 'quickInsight', 'witchOracle'];
+    state.combat.hand = ['focus'];
     state.combat.draw = ['guard', 'strike'];
     state.combat.discard = [];
     state.combat.energy = 3;

@@ -71,7 +71,7 @@ const CARD_BUILD_IDS = Object.freeze({
   burn: ['emberBrand','cinderTrap','infernalBrand','phoenixSpark','witchKindle','witchWildfire','witchAshenSigil'],
   bulwark: ['ashenBulwark','knightAegis','knightRampart','knightBastion','knightShieldLine','guardianOath','emberShield','runeArmor','fortify','arcaneGuard'],
   counter: ['riposteGuard','knightRiposte','knightThornCrown','knightDuelist'],
-  cycle: ['battleTrance','doubleEdge','quickStudy','flameCyclone','quickInsight','witchOracle','witchComet','witchStarVeil'],
+  cycle: ['focus','meditate','battleTrance','doubleEdge','quickStudy','flameCyclone','quickInsight','witchOracle','witchComet','witchStarVeil'],
   sustain: ['soulHarvest','witchSoulMend','witchMoonWell','witchCinderSoul','soulSiphon','healingLight','vitalStrike','phoenix','drain']
 });
 Object.entries(CARD_BUILD_IDS).forEach(([build, ids]) => {
