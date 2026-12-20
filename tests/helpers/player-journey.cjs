@@ -151,6 +151,25 @@ async function chooseBestPlayableCard(page) {
   return true;
 }
 
+async function enemyIsDefeated(page) {
+  const text = await page.locator('#enemyHp').textContent();
+  const hp = Number(text?.match(/生命\s*(-?\d+)/)?.[1] ?? 1);
+  return hp <= 0;
+}
+
+async function waitForCombatOutcome(page) {
+  if (await page.locator('#reward.active').count()) return true;
+  if (await enemyIsDefeated(page)) {
+    await expect(page.locator('#reward')).toHaveClass(/active/);
+    return true;
+  }
+  if (await page.locator('#dead.active').count()) {
+    if (await isVictoryScreen(page)) return true;
+    throw new Error('The player was defeated while using visible combat controls.');
+  }
+  return false;
+}
+
 async function useVisiblePotions(page) {
   for (let used = 0; used < 2; used += 1) {
     const state = await page.evaluate(() => {
@@ -257,12 +276,7 @@ async function winBattleWithVisibleControls(page, maxTurns = 30) {
     if (await page.locator('#reward.active').count()) return;
     await page.locator('#endTurn').click();
     await page.waitForTimeout(430);
-
-    if (await page.locator('#reward.active').count()) return;
-    if (await page.locator('#dead.active').count()) {
-      if (await isVictoryScreen(page)) return;
-      throw new Error('The player was defeated while using visible combat controls.');
-    }
+    if (await waitForCombatOutcome(page)) return;
   }
 
   throw new Error('Combat did not reach its reward screen within ' + maxTurns + ' turns.');

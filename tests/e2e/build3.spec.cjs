@@ -574,6 +574,24 @@ test('route progression can complete all 60 floors and the final boss', async ({
 });
 
 
+async function enemyIsDefeated(page) {
+  const text = await page.locator('#enemyHp').textContent();
+  const hp = Number(text?.match(/生命\s*(-?\d+)/)?.[1] ?? 1);
+  return hp <= 0;
+}
+
+async function waitForCombatOutcome(page) {
+  if (await page.locator('#reward.active').count()) return true;
+  if (await enemyIsDefeated(page)) {
+    await expect(page.locator('#reward')).toHaveClass(/active/);
+    return true;
+  }
+  if (await page.locator('#dead.active').count()) {
+    throw new Error('The player was defeated while using only visible combat controls.');
+  }
+  return false;
+}
+
 async function winBattleWithVisibleControls(page) {
   for (let turn = 0; turn < 14; turn += 1) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
@@ -582,18 +600,12 @@ async function winBattleWithVisibleControls(page) {
       if (await playable.count() === 0) break;
       await playable.first().click();
       await page.waitForTimeout(480);
-      if (await page.locator('#reward.active').count()) return;
-      if (await page.locator('#dead.active').count()) {
-        throw new Error('The player was defeated while using only visible combat controls.');
-      }
+      if (await waitForCombatOutcome(page)) return;
     }
-    if (await page.locator('#reward.active').count()) return;
+    if (await waitForCombatOutcome(page)) return;
     await page.locator('#endTurn').click();
     await page.waitForTimeout(430);
-    if (await page.locator('#reward.active').count()) return;
-    if (await page.locator('#dead.active').count()) {
-      throw new Error('The player was defeated while using only visible combat controls.');
-    }
+    if (await waitForCombatOutcome(page)) return;
   }
   throw new Error('Combat did not reach the reward screen within 14 turns.');
 }
