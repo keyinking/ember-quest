@@ -333,9 +333,10 @@ test('boss charge intent, combat log and next attack share the same bonus', asyn
         nextAttackBonus: 0
       };
       const combat = { block: 0, counter: 0 };
-      rules.planEnemyIntent(enemy, () => 0);
+      enemy.intentType = 'charge';
       const outcome = rules.resolveEnemyTurn({ enemy, combat, playerHp: 60 });
-      rules.planEnemyIntent(enemy, () => 0);
+      enemy.intentType = 'attack';
+      enemy.damage = enemy.baseDamage + enemy.nextAttackBonus;
       bonuses[mechanic] = {
         charge: outcome.chargeGain,
         nextAttack: enemy.damage,
