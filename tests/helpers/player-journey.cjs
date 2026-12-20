@@ -51,10 +51,12 @@ async function chooseBestPlayableCard(page) {
     const bossBaseDamage = 14 + Math.floor((floor - 1) / 15) * 2;
     const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
+    const enemyBlock = document.querySelector('#enemyBlock')?.textContent?.match(/格挡\\s*(\\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
       enemyHp: enemy ? Number(enemy[1]) : 0,
+      enemyBlock: enemyBlock ? Number(enemyBlock[1]) : 0,
       enemyVulnerable,
       energy: Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0),
       floor,
@@ -120,7 +122,7 @@ async function chooseBestPlayableCard(page) {
     const requiredBlock = Math.max(0, state.incoming - survivableDamage);
     const usefulBlock = Math.min(block, requiredBlock);
     const excessBlock = Math.max(0, block - requiredBlock);
-    const effectiveDamage = damage * (state.enemyVulnerable ? 1.5 : 1);
+    // Respect visible boss guard; unblocked HP alone is not enough to infer a lethal card.\n    const effectiveDamage = Math.max(0, damage * (state.enemyVulnerable ? 1.5 : 1) - state.enemyBlock);
     let score = effectiveDamage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
     score += heal * healWeight;
     score += usefulBlock * 20 - excessBlock * 1.5;
