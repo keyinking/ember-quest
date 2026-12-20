@@ -24,12 +24,7 @@ export function createProfileController({
   refreshTitleMenu
 }) {
   function readSlotFloor(id) {
-    try {
-      const value = JSON.parse(storage.getItem(profileService.getSaveKey(id)) || 'null');
-      return value?.game?.floor || 1;
-    } catch {
-      return 1;
-    }
+    return profileService.get(id)?.floor || 1;
   }
 
   function openProfiles() {
