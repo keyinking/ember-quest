@@ -87,11 +87,27 @@ export function createProfileController({
 
   function restartSelectedJourney() {
     const slot = profileService.get(getHighlightedSlotId());
-    if (!slot?.occupied || !slot.valid) return;
-    if (!window.confirm('重新开始' + slot.name + '？当前旅途进度将被新旅途覆盖。')) return;
-    profileService.remove(slot.id);
+    if (!slot?.occupied) return;
+
+    if (!slot.valid) {
+      const confirmed = window.confirm(
+        slot.name + '的存档无法读取。系统会先将原始数据备份到浏览器本地恢复区，再清空该槽位并开始新旅途。原始数据不会直接删除。是否继续？'
+      );
+      if (!confirmed) return;
+      if (!profileService.archiveInvalid(slot.id)) {
+        window.alert('无法安全备份损坏的存档，原数据未改动。请检查浏览器本地存储空间后重试。');
+        return;
+      }
+    } else {
+      if (!window.confirm('重新开始' + slot.name + '？当前旅途进度将被新旅途覆盖。')) return;
+      profileService.remove(slot.id);
+    }
+
     setActiveProfile(null);
     setSelectedSlotId('');
+    setState(null);
+    setEnemy(null);
+    setActiveNode(null);
     beginSlotRun(slot.id);
   }
 
