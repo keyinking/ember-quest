@@ -226,6 +226,7 @@ main{padding-top:0}
 #camp .grid,#shop .grid,#event .grid,#reward .grid{gap:14px}
 #camp .choice,#shop .shop-card,#event .event-choice{border-radius:12px;background:linear-gradient(150deg,#35283a,#1d1724)}
 #reward .reward-card{min-height:230px}
+#reward .reward-card:hover{transform:none;z-index:1}
 #event .event-panel{max-width:960px}
 #deck .deck-card{padding:12px;border:1px solid #5d4a5d;border-radius:10px;background:#211a29}
 #battleLog:empty{display:none}
