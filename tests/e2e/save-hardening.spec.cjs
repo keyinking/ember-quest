@@ -232,6 +232,7 @@ test('combat save with an unknown active route node is rejected before continuin
 
 test('profile slots reject deeply invalid saves and archive both raw snapshots before restart', async ({ page }) => {
   await createCharacter(page);
+  await page.locator('#saveBtn').click();
   const key = await getActiveSaveKey(page);
   const corrupted = await page.evaluate(key => {
     const primary = JSON.parse(localStorage.getItem(key));
@@ -240,17 +241,12 @@ test('profile slots reject deeply invalid saves and archive both raw snapshots b
     backup.game.hp = -9;
     localStorage.setItem(key, JSON.stringify(primary));
     localStorage.setItem(key + '.backup', JSON.stringify(backup));
-    window.addEventListener('pagehide', event => event.stopImmediatePropagation(), {
-      capture: true,
-      once: true
-    });
     return {
       primary: localStorage.getItem(key),
       backup: localStorage.getItem(key + '.backup')
     };
   }, key);
 
-  await page.reload();
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.occupied').first().click();
   await expect(page.locator('#slotSummary')).toContainText('存档数据异常');
@@ -282,6 +278,7 @@ test('profile slots reject deeply invalid saves and archive both raw snapshots b
 
 test('slot progress uses the validated backup snapshot when the primary is corrupt', async ({ page }) => {
   await createCharacter(page);
+  await page.locator('#saveBtn').click();
   const key = await getActiveSaveKey(page);
   await page.evaluate(key => {
     const primary = JSON.parse(localStorage.getItem(key));
@@ -291,13 +288,8 @@ test('slot progress uses the validated backup snapshot when the primary is corru
     localStorage.setItem(key + '.backup', JSON.stringify(backup));
     primary.game.hp = -1;
     localStorage.setItem(key, JSON.stringify(primary));
-    window.addEventListener('pagehide', event => event.stopImmediatePropagation(), {
-      capture: true,
-      once: true
-    });
   }, key);
 
-  await page.reload();
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.occupied').first().click();
   await expect(page.locator('#slotSummary')).toContainText('第 9 层');
