@@ -12,7 +12,8 @@ export function createRouteController({
   getById,
   save,
   showScreen,
-  notify = message => window.alert(message)
+  notify = message => window.alert(message),
+  createRunId = () => 'run-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
 }) {
   const state = () => getState();
   const nodeUI = () => getNodeUI();
@@ -31,15 +32,36 @@ export function createRouteController({
       getById('routeNotice').textContent =
         '幕间休整：获得 50 金币，恢复 ' + healed + ' 点生命。新的区域已经开启。';
     } else if (progress.boss) {
-      const trophyResult = ascensionSystem?.recordVictory(current.hero);
+      // Persist a stable run identifier before awarding the trophy. If the page
+      // reloads after the trophy write but before the completion save, the
+      // same identifier makes the retry idempotent.
+      if (!current.runId) {
+        current.runId = createRunId();
+        if (!save()) {
+          current.runId = null;
+          notify('无法保存本次远征的完成标识。奖杯尚未记账，请检查浏览器存储空间后重试。');
+          return;
+        }
+      }
+
+      const trophyResult = ascensionSystem?.recordVictory(current.hero, current.runId);
+      if (!trophyResult?.saved) {
+        notify('奖杯记录未能保存，远征尚未完成。请检查浏览器本地存储空间后重试；当前远征进度已保留。');
+        return;
+      }
+
       current.victoryRecorded = true;
       getUI()?.renderVictoryTrophy({
         hero: current.hero,
-        trophy: trophyResult?.trophy || null,
-        progress: trophyResult?.progress || ascensionSystem?.getProgress(current.hero),
-        saved: trophyResult?.saved !== false
+        trophy: trophyResult.trophy || null,
+        progress: trophyResult.progress || ascensionSystem?.getProgress(current.hero),
+        saved: true
       });
-      save();
+      // If this save fails, the trophy ledger still contains runId. Reloading
+      // and completing the final node again will not award a duplicate trophy.
+      if (!save()) {
+        notify('奖杯已安全记录，但远征完成状态未能保存。请勿清除浏览器数据；重新载入后可继续恢复。');
+      }
       getById('deathStats').textContent =
         '征服四幕 · 击败 ' + current.wins + ' 个敌人 · 剩余生命 ' + current.hp + '/' + current.maxHp;
       getById('dead').querySelector('h1').textContent = '远征胜利';
