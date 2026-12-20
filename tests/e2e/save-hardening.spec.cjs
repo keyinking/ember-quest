@@ -291,6 +291,10 @@ test('slot progress uses the validated backup snapshot when the primary is corru
     localStorage.setItem(key + '.backup', JSON.stringify(backup));
     primary.game.hp = -1;
     localStorage.setItem(key, JSON.stringify(primary));
+    window.addEventListener('pagehide', event => event.stopImmediatePropagation(), {
+      capture: true,
+      once: true
+    });
   }, key);
 
   await page.reload();
