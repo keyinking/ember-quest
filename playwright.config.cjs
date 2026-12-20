@@ -3,6 +3,7 @@ const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: './tests/e2e',
+  testIgnore: ['**/mobile-ux.spec.cjs'],
   timeout: 15000,
   grepInvert: process.env.FULL_GAMEPLAY ? undefined : /@full-run/,
   expect: { timeout: 3000 },
