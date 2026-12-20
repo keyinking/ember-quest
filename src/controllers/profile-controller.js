@@ -63,6 +63,7 @@ export function createProfileController({
         showScreen('battle');
         getCombatController().renderBattle();
         getCombatController().log('已恢复该存档的上次战斗。');
+        if (state.combat.turnResolution) getCombatController().resumePendingTurn();
       } else {
         showScreen('map');
       }
