@@ -100,49 +100,84 @@ test('a lethal fire potion plays the monster death animation and opens rewards w
 });
 
 
-test('combatants share one ground line and the enemy intent is anchored above its head', async ({ page }) => {
+test('combatants share one ground line while the enemy intent stays fixed as the sprite animates', async ({ page }) => {
   await startBattle(page);
-  const result = await page.evaluate(() => {
+  const initial = await page.evaluate(() => {
     const player = document.querySelector('#battle .fighter.player');
     const enemy = document.querySelector('#enemyFighter');
     const playerArt = player.querySelector('.fighter-art').getBoundingClientRect();
     const enemyArt = enemy.querySelector('.fighter-art').getBoundingClientRect();
     const scene = document.querySelector('#battleScene').getBoundingClientRect();
+    const slotNode = document.querySelector('#enemyIntentSlot');
+    const slot = slotNode.getBoundingClientRect();
     const intentNode = document.querySelector('#intent');
     const intent = intentNode.getBoundingClientRect();
-    const artStyle = getComputedStyle(enemy.querySelector('.fighter-art'));
     return {
       playerBottom: playerArt.bottom,
       enemyBottom: enemyArt.bottom,
       sceneTop: scene.top,
       sceneBottom: scene.bottom,
+      slotTop: slot.top,
+      slotLeft: slot.left,
+      slotRight: slot.right,
+      slotBottom: slot.bottom,
       intentTop: intent.top,
       intentBottom: intent.bottom,
+      enemyArtTop: enemyArt.top,
       intentCenter: intent.left + intent.width / 2,
-      enemyArtCenter: enemyArt.left + enemyArt.width / 2,
+      enemyCenter: enemyArt.left + enemyArt.width / 2,
       intentDisplay: getComputedStyle(intentNode).display,
       intentText: intentNode.textContent.trim(),
-      enemyArtTop: enemyArt.top,
-      animationName: artStyle.animationName,
-      animationDuration: artStyle.animationDuration
+      intentParentId: intentNode.parentElement?.id,
+      slotPosition: getComputedStyle(slotNode).position,
+      animationName: getComputedStyle(enemy.querySelector('.fighter-art')).animationName,
+      animationDuration: getComputedStyle(enemy.querySelector('.fighter-art')).animationDuration
     };
   });
-  expect(Math.abs(result.playerBottom - result.enemyBottom)).toBeLessThanOrEqual(2);
-  expect(result.intentDisplay).not.toBe('none');
-  expect(result.intentText.length).toBeGreaterThan(0);
-  expect(result.intentTop).toBeGreaterThanOrEqual(result.sceneTop);
-  expect(result.intentBottom + 8).toBeLessThan(result.enemyArtTop);
-  expect(Math.abs(result.intentCenter - result.enemyArtCenter)).toBeLessThanOrEqual(4);
-  expect(result.intentBottom).toBeLessThan(result.sceneBottom);
-  expect(result.animationName).toBe('monsterIdle');
-  expect(parseFloat(result.animationDuration)).toBeGreaterThan(1);
+  expect(Math.abs(initial.playerBottom - initial.enemyBottom)).toBeLessThanOrEqual(2);
+  expect(initial.intentDisplay).not.toBe('none');
+  expect(initial.intentText.length).toBeGreaterThan(0);
+  expect(initial.intentParentId).toBe('enemyIntentSlot');
+  expect(initial.slotPosition).toBe('absolute');
+  expect(initial.slotTop).toBeGreaterThanOrEqual(initial.sceneTop);
+  expect(initial.slotBottom).toBeLessThan(initial.sceneBottom);
+  expect(initial.intentTop).toBeGreaterThanOrEqual(initial.sceneTop);
+  expect(initial.intentBottom).toBeLessThan(initial.sceneBottom);
+  expect(initial.intentBottom + 6).toBeLessThanOrEqual(initial.enemyArtTop);
+  expect(Math.abs(initial.intentCenter - initial.enemyCenter)).toBeLessThanOrEqual(4);
+  expect(initial.animationName).toBe('monsterIdle');
+  expect(parseFloat(initial.animationDuration)).toBeGreaterThan(1);
+
+  // The intent is a fixed UI anchor; only the sprite's visual transform may move.
+  const samples = [];
+  for (const animationTime of [0, 812, 1595, 2262]) {
+    await page.locator('#enemyArt').evaluate((node, time) => {
+      const idle = node.getAnimations().find(animation => animation.animationName === 'monsterIdle');
+      if (idle) idle.currentTime = time;
+    }, animationTime);
+    await page.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    ));
+    samples.push(await page.evaluate(() => {
+      const slot = document.querySelector('#enemyIntentSlot').getBoundingClientRect();
+      const intent = document.querySelector('#intent').getBoundingClientRect();
+      const art = document.querySelector('#enemyArt').getBoundingClientRect();
+      return { slotTop: slot.top, slotLeft: slot.left, intentTop: intent.top, intentLeft: intent.left, artTop: art.top };
+    }));
+  }
+  const maxDrift = key => Math.max(...samples.map(sample => sample[key])) - Math.min(...samples.map(sample => sample[key]));
+  expect(maxDrift('slotTop')).toBeLessThanOrEqual(1);
+  expect(maxDrift('slotLeft')).toBeLessThanOrEqual(1);
+  expect(maxDrift('intentTop')).toBeLessThanOrEqual(1);
+  expect(maxDrift('intentLeft')).toBeLessThanOrEqual(1);
+  expect(Math.max(...samples.map(sample => sample.artTop)) - Math.min(...samples.map(sample => sample.artTop))).toBeGreaterThan(1);
 });
 
-test('enemy idle motion remains visible when reduced motion is requested', async ({ page }) => {
+test('enemy idle motion respects reduced motion preference', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startBattle(page);
   const art = page.locator('#enemyFighter .fighter-art');
   await expect(art).toHaveCSS('animation-name', 'monsterIdle');
   const duration = await art.evaluate(node => parseFloat(getComputedStyle(node).animationDuration));
-  expect(duration).toBeGreaterThan(1);
+  expect(duration).toBeLessThan(0.001);
 });
