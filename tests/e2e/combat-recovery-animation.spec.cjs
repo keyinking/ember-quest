@@ -114,3 +114,28 @@ test('enemy sprites share a ground baseline and show idle, attack, hit and death
   await expect(page.locator('#reward')).toHaveClass(/active/);
   await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.wins)).toBe(1);
 });
+
+test('a death animation interrupted by reload resumes the same victory and reward screen once', async ({ page }) => {
+  await startBattle(page);
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.enemy.hp = 0;
+    debug.save();
+    debug.state.combat.victoryPending = true;
+    debug.save();
+  });
+
+  await page.reload();
+  await continueSavedBattle(page);
+  await expect(page.locator('#reward')).toHaveClass(/active/, { timeout: 5000 });
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.state.wins)).toBe(1);
+
+  // The persisted reward payload restores the same choice without awarding twice.
+  await page.reload();
+  await continueSavedBattle(page);
+  await expect(page.locator('#reward')).toHaveClass(/active/);
+  await expect.poll(() => page.evaluate(() => ({
+    wins: window.EmberQuestDebug.state.wins,
+    hasPendingRewards: Boolean(window.EmberQuestDebug.state.combat.pendingRewards)
+  }))).toEqual({ wins: 1, hasPendingRewards: true });
+});
