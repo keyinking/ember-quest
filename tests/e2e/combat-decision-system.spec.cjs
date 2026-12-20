@@ -118,3 +118,30 @@ test('multi-effect upgrades improve their real combat values and stay marked as 
     damageGain: 2, drawGain: 1, deckId: 'flameCyclonePlus'
   });
 });
+
+
+test('counter stance feedback is shown after multi-hit and entangling enemy attacks', async ({ page }) => {
+  await enterFirstBattle(page);
+  for (const intent of ['flurry', 'entangle']) {
+    await page.evaluate(intent => {
+      const debug = window.EmberQuestDebug;
+      debug.enemy.hp = 999;
+      debug.enemy.maxHp = 999;
+      debug.enemy.block = 0;
+      debug.enemy.intentType = intent;
+      debug.enemy.damage = 8;
+      debug.enemy.baseDamage = 8;
+      debug.state.combat.block = 0;
+      debug.state.combat.counter = 7;
+      debug.renderBattle();
+    }, intent);
+    await page.locator('#endTurn').click();
+    await expect(page.locator('#battleLog')).toContainText('反击造成 7 点伤害。');
+    if (intent === 'flurry') {
+      await expect(page.locator('#battleLog')).toContainText('连续扑击两次');
+    } else {
+      await expect(page.locator('#battleLog')).toContainText('根须缠绕');
+    }
+    await expect(page.locator('#battle')).toHaveClass(/active/);
+  }
+});

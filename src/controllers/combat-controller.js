@@ -422,13 +422,20 @@ export function createCombatController({
       return;
     }
 
-    if (outcome.intent === 'attack') {
+    if (['attack', 'flurry', 'entangle'].includes(outcome.intent)) {
       if (enemy.behavior === 'boss') ui().playSound('attack');
       const player = document.querySelector('.fighter.player');
       player.classList.remove('player-hit', 'player-guard');
       void player.offsetWidth;
       player.classList.add(outcome.blocked ? 'player-guard' : 'player-hit');
-      log(enemy.name + ' 发动攻击，造成 ' + outcome.playerDamage + ' 点伤害。');
+      if (outcome.intent === 'attack') {
+        log(enemy.name + ' 发动攻击，造成 ' + outcome.playerDamage + ' 点伤害。');
+      } else if (outcome.intent === 'flurry') {
+        log(enemy.name + ' 连续扑击两次，共造成 ' + outcome.playerDamage + ' 点伤害。');
+      } else {
+        log(enemy.name + ' 的根须缠绕造成 ' + outcome.playerDamage + ' 点伤害，并压制你下一回合 1 点能量。');
+        effect('能量压制', 'magic', 'playerArt');
+      }
       effect(
         outcome.playerDamage > 0 ? '-' + outcome.playerDamage : '格挡 ' + outcome.blocked,
         'playerArt',
@@ -436,11 +443,6 @@ export function createCombatController({
       );
       if (outcome.blocked > 0 && outcome.playerDamage > 0) {
         effect('格挡 ' + outcome.blocked, 'playerArt', 'blocked');
-      }
-      if (outcome.counter) {
-        log('反击造成 ' + outcome.counter.hit + ' 点伤害。');
-        if (outcome.counter.blocked) effect('格挡 ' + outcome.counter.blocked, 'block', 'enemyFighter');
-        if (outcome.counter.hit) effect('-' + outcome.counter.hit, 'damage', 'enemyFighter');
       }
     } else if (outcome.intent === 'defend') {
       if (enemy.behavior === 'boss') ui().playSound('guard');
@@ -450,14 +452,15 @@ export function createCombatController({
       const bonus = enemy.behavior === 'boss' && enemy.bossMechanic === 'star_titan' ? 15 : enemy.behavior === 'boss' && enemy.bossMechanic === 'ash_king' ? 13 : 5;
       log(enemy.name + ' 正在蓄力，下一次攻击伤害提高 ' + bonus + ' 点。');
       effect('蓄力', 'buff', 'enemyFighter');
-    } else if (outcome.intent === 'flurry') {
-      log(enemy.name + ' 连续扑击两次，共造成 ' + outcome.playerDamage + ' 点伤害。');
-    } else if (outcome.intent === 'entangle') {
-      log(enemy.name + ' 的根须缠绕造成 ' + outcome.playerDamage + ' 点伤害，并压制你下一回合 1 点能量。');
-      effect('能量压制', 'magic', 'playerArt');
     } else if (outcome.intent === 'hex') {
       log(enemy.name + ' 施放衰弱诅咒：你下一回合造成的伤害降低 25%。');
       effect('衰弱诅咒', 'magic', 'playerArt');
+    }
+
+    if (outcome.counter) {
+      log('反击造成 ' + outcome.counter.hit + ' 点伤害。');
+      if (outcome.counter.blocked) effect('格挡 ' + outcome.counter.blocked, 'block', 'enemyFighter');
+      if (outcome.counter.hit) effect('-' + outcome.counter.hit, 'damage', 'enemyFighter');
     }
 
     if (enemy.behavior === 'boss' && enemy.bossMechanic === 'moon_tree' && enemy.bossRegenerated > 0) log('月蚀根脉：未受到灼烧压制，恢复 ' + enemy.bossRegenerated + ' 点生命。');
