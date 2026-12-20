@@ -238,11 +238,7 @@ async function winBattleWithVisibleControls(page, maxTurns = 30) {
   for (let turn = 0; turn < maxTurns; turn += 1) {
     await expect(page.locator('#battle')).toHaveClass(/active/);
     await useVisiblePotions(page);
-    if (await page.locator('#reward.active').count()) return;
-    if (await page.locator('#dead.active').count()) {
-      if (await isVictoryScreen(page)) return;
-      throw new Error('The player was defeated while using visible combat controls.');
-    }
+    if (await waitForCombatOutcome(page)) return;
 
     const battleState = await page.evaluate(() => ({
       player: document.querySelector('#playerHp')?.textContent,
