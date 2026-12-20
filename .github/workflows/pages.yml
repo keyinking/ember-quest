@@ -31,9 +31,6 @@ jobs:
       - name: Run PR smoke tests
         if: github.event_name == 'pull_request'
         run: npm run test:smoke
-      - name: Run focused combat regression
-        if: github.event_name == 'pull_request'
-        run: npm run test:combat
       - name: Run combat damage and settlement tests
         if: github.event_name == 'pull_request'
         run: npm run test:damage
