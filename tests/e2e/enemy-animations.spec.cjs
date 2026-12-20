@@ -151,7 +151,7 @@ test('combatants share one ground line while the enemy intent stays fixed as the
   // The intent is a fixed UI anchor; only the sprite's visual transform may move.
   const samples = [];
   for (const animationTime of [0, 812, 1595, 2262]) {
-    await page.locator('#enemyArt').evaluate((node, time) => {
+    await page.locator('#enemyFighter .fighter-art').evaluate((node, time) => {
       const idle = node.getAnimations().find(animation => animation.animationName === 'monsterIdle');
       if (idle) idle.currentTime = time;
     }, animationTime);
@@ -159,10 +159,17 @@ test('combatants share one ground line while the enemy intent stays fixed as the
       requestAnimationFrame(() => requestAnimationFrame(resolve))
     ));
     samples.push(await page.evaluate(() => {
+      const fighter = document.querySelector('#enemyFighter').getBoundingClientRect();
       const slot = document.querySelector('#enemyIntentSlot').getBoundingClientRect();
       const intent = document.querySelector('#intent').getBoundingClientRect();
-      const art = document.querySelector('#enemyArt').getBoundingClientRect();
-      return { slotTop: slot.top, slotLeft: slot.left, intentTop: intent.top, intentLeft: intent.left, artTop: art.top };
+      const art = document.querySelector('#enemyFighter .fighter-art').getBoundingClientRect();
+      return {
+        slotTop: slot.top - fighter.top,
+        slotLeft: slot.left - fighter.left,
+        intentTop: intent.top - fighter.top,
+        intentLeft: intent.left - fighter.left,
+        artTop: art.top - fighter.top
+      };
     }));
   }
   const maxDrift = key => Math.max(...samples.map(sample => sample[key])) - Math.min(...samples.map(sample => sample[key]));
