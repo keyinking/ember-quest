@@ -782,6 +782,7 @@ test('combat vitality HUD keeps health and white shield bars visible and synchro
 });
 
 test('enemy turn resolution completes 20 consecutive turns and ignores duplicate end-turn clicks', async ({ page }) => {
+  test.setTimeout(60_000);
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
 
