@@ -227,25 +227,29 @@
 
 
 
-/* Enemy intent occupies its own layout row above the enemy sprite.
-   The slot participates in normal flow, so the badge never overlaps the art. */
+/* The intent is a fixed combat UI anchor, independent from animated enemy art.
+   Absolute positioning removes it from the fighter's layout flow: the sprite, name,
+   vitality HUD and ground baseline keep their own geometry while the badge stays put. */
 #enemyFighter {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  position: relative;
   min-width: 0;
 }
 
 #enemyFighter > #enemyIntentSlot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 5;
   box-sizing: border-box;
-  flex: 0 0 52px;
   width: 100%;
   min-width: 0;
+  height: auto;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 0 4px 16px;
+  padding: 0 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 #enemyIntentSlot > #intent {
@@ -274,10 +278,7 @@
   pointer-events: none;
 }
 
-#enemyIntentSlot > #intent[hidden] {
-  display: none;
-}
-
+#enemyIntentSlot > #intent[hidden] { display: none; }
 #enemyIntentSlot > #intent::before {
   content: "⚔";
   flex: 0 0 auto;
@@ -291,10 +292,6 @@
 #enemyIntentSlot > #intent.intent-entangle::before { content: "⌁"; color: #a9d58c; }
 
 @media (max-width: 899px) {
-  #enemyFighter > #enemyIntentSlot {
-    flex-basis: 44px;
-    padding-bottom: 16px;
-  }
   #enemyIntentSlot > #intent {
     max-width: min(260px, 100%);
     padding: 4px 7px;
@@ -302,12 +299,8 @@
   }
 }
 
-/* In short landscape, compact the badge and slot without reducing HUD space. */
+/* Keep the fixed badge compact on short landscape screens. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
-  #enemyFighter > #enemyIntentSlot {
-    flex-basis: 36px;
-    padding-bottom: 15px;
-  }
   #enemyIntentSlot > #intent {
     padding: 2px 6px;
     font-size: 9px;
