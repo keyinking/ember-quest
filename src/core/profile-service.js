@@ -48,6 +48,46 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
       return true;
     } catch { return false; }
   }
+  function archiveInvalid(id) {
+    if (!ids.includes(id) || hasSave(id)) return false;
+    const primaryKey = key(id);
+    let primary = null;
+    let backup = null;
+    try {
+      primary = storage.getItem(primaryKey);
+      backup = storage.getItem(primaryKey + '.backup');
+    } catch { return false; }
+    if (primary === null && backup === null) return false;
+
+    // Preserve exact stored bytes before reusing this slot.
+    let archiveIndex = 1;
+    while (archiveIndex < 1000 &&
+      (storage.getItem(primaryKey + '.recovery-' + archiveIndex) !== null ||
+       storage.getItem(primaryKey + '.backup.recovery-' + archiveIndex) !== null)) {
+      archiveIndex += 1;
+    }
+    if (archiveIndex >= 1000) return false;
+
+    const primaryArchive = primaryKey + '.recovery-' + archiveIndex;
+    const backupArchive = primaryKey + '.backup.recovery-' + archiveIndex;
+    try {
+      if (primary !== null) storage.setItem(primaryArchive, primary);
+      if (backup !== null) storage.setItem(backupArchive, backup);
+      if ((primary !== null && storage.getItem(primaryArchive) !== primary) ||
+          (backup !== null && storage.getItem(backupArchive) !== backup)) {
+        throw new Error('Recovery verification failed');
+      }
+      storage.removeItem(primaryKey);
+      storage.removeItem(primaryKey + '.backup');
+      if (storage.getItem(primaryKey) !== null || storage.getItem(primaryKey + '.backup') !== null) {
+        throw new Error('Could not clear invalid save slot');
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function migrateLegacy() {
     try {
       const slots = list();
@@ -82,5 +122,5 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
     } catch { /* Keep legacy data untouched if migration cannot complete. */ }
     return null;
   }
-  return Object.freeze({ list, get, create, setActive, getActiveId, getSaveKey, hasSave, hasStoredSave, touch, remove, migrateLegacy });
+  return Object.freeze({ list, get, create, setActive, getActiveId, getSaveKey, hasSave, hasStoredSave, touch, remove, archiveInvalid, migrateLegacy });
 }
