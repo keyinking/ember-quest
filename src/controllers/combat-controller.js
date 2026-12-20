@@ -363,6 +363,7 @@ export function createCombatController({
     }
     if (synergy.energyBonus && drawnCards > 0) {
       combat.energy = Math.min(5, combat.energy + synergy.energyBonus);
+      combat.maxEnergy = Math.max(combat.maxEnergy || 3, combat.energy);
       log('循环 II：回复 ' + synergy.energyBonus + ' 点能量。');
     }
     (synergy.consumeFlags || []).forEach(flag => {

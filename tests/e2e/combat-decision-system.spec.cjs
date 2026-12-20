@@ -47,6 +47,28 @@ test('basic and first-light energy are displayed with their real maximum', async
   await expect(page.locator('#energyOrbs span')).toHaveCount(4);
 });
 
+test('advanced cycle build only refunds energy after a real draw and displays the expanded energy cap', async ({ page }) => {
+  await enterFirstBattle(page);
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    const state = debug.state;
+    debug.enemy.hp = 999;
+    debug.enemy.maxHp = 999;
+    debug.enemy.block = 0;
+    state.deck = ['battleTrance', 'flameCyclone', 'quickInsight', 'witchOracle', 'witchComet'];
+    state.combat.hand = ['flameCyclone'];
+    state.combat.draw = ['guard', 'strike'];
+    state.combat.discard = [];
+    state.combat.energy = 3;
+    state.combat.maxEnergy = 3;
+    debug.renderBattle();
+  });
+  await page.locator('#hand .card').first().click();
+  await expect(page.locator('#energy')).toHaveText('4');
+  await expect(page.locator('#energyMax')).toHaveText('4');
+  await expect(page.locator('#energyOrbs span')).toHaveCount(4);
+});
+
 test('every standard card has a distinct upgrade path and merchant stock has four unique options', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.rewards));
