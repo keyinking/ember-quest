@@ -40,6 +40,9 @@ async function chooseBestPlayableCard(page) {
     const hp = document.querySelector('#playerHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const enemy = document.querySelector('#enemyHp')?.textContent?.match(/生命\s*(\d+)\/(\d+)/);
     const enemyVulnerable = /易伤/.test(document.querySelector('#enemyTitle')?.textContent || '');
+    const playerStatus = document.querySelector('#playerStatus')?.textContent || '';
+    const strength = Number(playerStatus.match(/力量\s*\+(\d+)/)?.[1] || 0);
+    const weakened = /衰弱/.test(playerStatus);
     const intent = document.querySelector('#intent')?.textContent || '';
     const attack = intent.match(/攻击\s*(\d+)\s*点/);
     const flurry = intent.match(/共\s*(\d+)\s*点/);
@@ -54,6 +57,8 @@ async function chooseBestPlayableCard(page) {
       enemyHp: enemy ? Number(enemy[1]) : 0,
       enemyBlock: enemyBlock ? Number(enemyBlock[1]) : 0,
       enemyVulnerable,
+      strength,
+      weakened,
       energy: Number(document.querySelector('#energy')?.textContent?.match(/(\d+)/)?.[1] || 0),
       floor,
       incoming: isCharging ? 0 : Math.max(0, Math.max(attack ? Number(attack[1]) : 0, flurry ? Number(flurry[1]) : 0, bossStrike ? Number(bossStrike[1]) : 0) - (playerBlock ? Number(playerBlock[1]) : 0))
@@ -71,6 +76,7 @@ async function chooseBestPlayableCard(page) {
       name: element.querySelector('.card-title')?.textContent || '',
       cost: Number(element.querySelector('.card-cost')?.textContent || 0),
       damage: amount(/造成\s*(\d+)\s*点伤害/),
+      attack: /攻击/.test(text),
       block: amount(/获得\s*(\d+)\s*点格挡/),
       heal: amount(/恢复\s*(\d+)\s*点生命/),
       draw: amount(/抽\s*(\d+)\s*张牌/),
@@ -101,7 +107,7 @@ async function chooseBestPlayableCard(page) {
       if (!(mask & (1 << index))) continue;
       const card = cards[index];
       cost += card.cost;
-      damage += card.damage;
+      damage += card.damage + (card.attack ? state.strength : 0);
       block += card.block;
       heal += card.heal;
       draw += card.draw;
@@ -119,7 +125,8 @@ async function chooseBestPlayableCard(page) {
     const usefulBlock = Math.min(block, requiredBlock);
     const excessBlock = Math.max(0, block - requiredBlock);
     // Respect visible boss guard; unblocked HP alone is not enough to infer a lethal card.
-    const effectiveDamage = Math.max(0, damage * (state.enemyVulnerable ? 1.5 : 1) - state.enemyBlock);
+    const damageAfterWeakness = state.weakened ? Math.floor(damage * 0.75) : damage;
+    const effectiveDamage = Math.max(0, Math.ceil(damageAfterWeakness * (state.enemyVulnerable ? 1.5 : 1)) - state.enemyBlock);
     let score = effectiveDamage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
     score += heal * healWeight;
     score += usefulBlock * 20 - excessBlock * 1.5;
