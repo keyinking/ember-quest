@@ -123,6 +123,7 @@ test('combatants share one ground line while the enemy intent stays fixed as the
       slotBottom: slot.bottom,
       intentTop: intent.top,
       intentBottom: intent.bottom,
+      enemyArtTop: enemyArt.top,
       intentCenter: intent.left + intent.width / 2,
       enemyCenter: enemyArt.left + enemyArt.width / 2,
       intentDisplay: getComputedStyle(intentNode).display,
@@ -142,6 +143,7 @@ test('combatants share one ground line while the enemy intent stays fixed as the
   expect(initial.slotBottom).toBeLessThan(initial.sceneBottom);
   expect(initial.intentTop).toBeGreaterThanOrEqual(initial.sceneTop);
   expect(initial.intentBottom).toBeLessThan(initial.sceneBottom);
+  expect(initial.intentBottom + 6).toBeLessThanOrEqual(initial.enemyArtTop);
   expect(Math.abs(initial.intentCenter - initial.enemyCenter)).toBeLessThanOrEqual(4);
   expect(initial.animationName).toBe('monsterIdle');
   expect(parseFloat(initial.animationDuration)).toBeGreaterThan(1);
