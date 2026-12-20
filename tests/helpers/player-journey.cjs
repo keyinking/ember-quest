@@ -120,16 +120,17 @@ async function chooseBestPlayableCard(page) {
 
     const effectiveIncoming = Math.max(0, state.incoming - block);
     const resultingHp = Math.min(state.playerMaxHp, state.playerHp + heal) - effectiveIncoming;
-    const survivableDamage = Math.max(8, state.playerHp - 8);
-    const requiredBlock = Math.max(0, state.incoming - survivableDamage);
-    const usefulBlock = Math.min(block, requiredBlock);
-    const excessBlock = Math.max(0, block - requiredBlock);
+    // Treat every point of visible incoming damage as a resource decision, not only lethal damage.
+    // Blocking becomes more valuable as the hero gets hurt, while excess block has diminishing value.
+    const usefulBlock = Math.min(block, state.incoming);
+    const excessBlock = Math.max(0, block - state.incoming);
+    const blockWeight = healthRatio <= 0.5 ? 2.8 : healthRatio <= 0.75 ? 2.1 : 1.35;
     // Respect visible boss guard; unblocked HP alone is not enough to infer a lethal card.
     const damageAfterWeakness = state.weakened ? Math.floor(damage * 0.75) : damage;
     const effectiveDamage = Math.max(0, Math.ceil(damageAfterWeakness * (state.enemyVulnerable ? 1.5 : 1)) - state.enemyBlock);
     let score = effectiveDamage * 2 + burn * 2 + draw * 4 + strength * 5 + vulnerable * 6;
     score += heal * healWeight;
-    score += usefulBlock * 20 - excessBlock * 1.5;
+    score += usefulBlock * blockWeight - excessBlock * 1.5;
     if (effectiveDamage >= state.enemyHp) score += 1000;
     if (resultingHp <= 0) score -= 10000;
     else if (resultingHp <= 5) score -= 100;
@@ -207,11 +208,11 @@ async function useVisiblePotions(page) {
       const bossFloor = state.floor % 15 === 0;
       const type = /生命药水/.test(text) ? 'heal' : /磐石药水/.test(text) ? 'guard' : /烈焰药水/.test(text) ? 'fire' : 'other';
       if (/生命药水/.test(text) && state.maxHp - state.hp >= 8 &&
-          (healthRatio <= (bossFloor ? 0.55 : 0.35) || state.incoming >= state.hp)) {
+          (healthRatio <= (bossFloor ? 0.7 : 0.55) || state.incoming >= state.hp)) {
         return { index, priority: 100, type };
       }
       if (/磐石药水/.test(text) && state.incoming >= 12 &&
-          (state.incoming >= state.hp - 12 || (healthRatio <= 0.3 && state.incoming >= 12))) {
+          (state.incoming >= state.hp - 12 || healthRatio <= 0.6)) {
         return { index, priority: 90, type };
       }
       if (/烈焰药水/.test(text) &&
