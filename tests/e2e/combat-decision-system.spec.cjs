@@ -171,6 +171,7 @@ test('new relics provide distinct combat bonuses and a one-time fatal save', asy
   await expect(page.locator('#enemyTitle')).toContainText('灼烧 8');
   await page.locator('#hand .card').filter({ hasText: '余烬护盾' }).click();
   await expect(page.locator('#playerBlock')).toHaveText('格挡 15');
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.cardActionBusy)).toBe(false);
 
   await page.evaluate(() => {
     const debug = window.EmberQuestDebug;
