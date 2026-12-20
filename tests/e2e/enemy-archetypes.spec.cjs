@@ -285,3 +285,35 @@ test('boss arena styling, phase transition cue, and opt-in sound control are acc
   await expect(page.locator('#battleScene .fx.phase')).toContainText('第二阶段');
   await expect(page.locator('#battleScene')).toHaveCSS('animation-name', 'boss-awakening');
 });
+
+
+test('charge telegraphs build damage for the next turn instead of hitting immediately', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.combatRules));
+  const result = await page.evaluate(() => {
+    const rules = window.EmberQuestDebug.combatRules;
+    const boss = {
+      name: '星陨巨像', behavior: 'boss', bossMechanic: 'star_titan',
+      bossTurn: 0, bossPhase: 1, baseDamage: 18, damage: 18,
+      hp: 180, maxHp: 180, block: 0, burn: 0, vulnerable: 0,
+      nextAttackBonus: 0
+    };
+    const combat = { block: 0, counter: 0 };
+    const charge = rules.planEnemyIntent(boss);
+    const chargeOutcome = rules.resolveEnemyTurn({ enemy: boss, combat, playerHp: 60 });
+    const attack = rules.planEnemyIntent(boss);
+    const attackOutcome = rules.resolveEnemyTurn({ enemy: boss, combat, playerHp: chargeOutcome.playerHp });
+    return {
+      charge,
+      chargeDamage: chargeOutcome.playerDamage,
+      attack,
+      attackDamage: attackOutcome.playerDamage
+    };
+  });
+  expect(result).toEqual({
+    charge: 'charge',
+    chargeDamage: 0,
+    attack: 'attack',
+    attackDamage: 28
+  });
+});
