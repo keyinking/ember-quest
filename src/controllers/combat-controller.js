@@ -52,6 +52,12 @@ export function createCombatController({
   function finishBattleAfterDeath() {
     if (battleFinishing) return;
     battleFinishing = true;
+    const current = state();
+    if (current?.combat) {
+      current.combat.turnResolution = null;
+      current.combat.victoryPending = true;
+      save();
+    }
     const fighter = $('enemyFighter');
     if (fighter) {
       fighter.classList.remove(...enemyActionClasses.filter(name => name !== 'enemy-defeated'));
@@ -190,29 +196,55 @@ export function createCombatController({
     return rewardSystem.rollRewardCards(type, state().hero);
   }
 
-  function winBattle() {
-    battleFinishing = false;
+  function renderVictoryRewards(payload) {
     const current = state();
-    const activeNode = getActiveNode();
-    const enemy = getEnemy();
-    const { earned, relicDrop, potionDrop } = rewardSystem.applyVictoryRewards(current, activeNode?.type);
-    save();
-    const ids = rollRewardCards(activeNode?.type);
     ui().renderRewards({
-      enemyName: enemy.name,
-      earned,
-      relicDrop,
-      potionDrop,
-      cardIds: ids,
-      skipText: activeNode?.type === 'boss'
-        ? (activeNode.floor === 60 ? '完成远征' : '进入下一幕')
-        : '跳过奖励',
+      ...payload,
       onChoose: id => {
         current.deck.push(id);
         finishRouteNode();
       }
     });
     showScreen('reward');
+  }
+
+  function winBattle() {
+    battleFinishing = false;
+    const current = state();
+    const combat = current?.combat;
+    if (!combat || combat.victorySettled) return;
+
+    const activeNode = getActiveNode();
+    const enemy = getEnemy();
+    const { earned, relicDrop, potionDrop } = rewardSystem.applyVictoryRewards(current, activeNode?.type);
+    const payload = {
+      enemyName: enemy.name,
+      earned,
+      relicDrop,
+      potionDrop,
+      cardIds: rollRewardCards(activeNode?.type),
+      skipText: activeNode?.type === 'boss'
+        ? (activeNode.floor === 60 ? '完成远征' : '进入下一幕')
+        : '跳过奖励'
+    };
+    combat.turnResolution = null;
+    combat.victoryPending = false;
+    combat.victorySettled = true;
+    combat.pendingRewards = payload;
+    save();
+    renderVictoryRewards(payload);
+  }
+
+  function resumePendingVictory() {
+    const combat = state()?.combat;
+    if (!combat) return false;
+    if (combat.pendingRewards) {
+      renderVictoryRewards(combat.pendingRewards);
+      return true;
+    }
+    if (!combat.victoryPending) return false;
+    finishBattleAfterDeath();
+    return true;
   }
 
   function usePotion(index) {
@@ -613,6 +645,7 @@ export function createCombatController({
     log,
     planEnemyIntent,
     resumePendingTurn,
+    resumePendingVictory,
     winBattle,
     rarityLabel,
     cardMarkup,
