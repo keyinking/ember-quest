@@ -9,7 +9,9 @@
     "format:check": "prettier --check .prettierrc.json eslint.config.js scripts/check-module-boundaries.cjs",
     "boundaries:check": "node scripts/check-module-boundaries.cjs",
     "quality:check": "npm run lint && npm run format:check && npm run boundaries:check",
-    "test:full": "FULL_GAMEPLAY=1 playwright test --grep @full-run"
+    "test:full": "FULL_GAMEPLAY=1 playwright test --grep @full-run",
+    "test:smoke": "playwright test tests/e2e/build3.spec.cjs --grep \"all playable heroes and enemies load pixel-art character portraits|application runs as ES modules without leaking runtime globals\"",
+    "test:combat": "playwright test tests/e2e/build3.spec.cjs --grep \"enemy turn resolution completes 20 consecutive turns and ignores duplicate end-turn clicks\""
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
