@@ -51,7 +51,7 @@ async function chooseBestPlayableCard(page) {
     const bossBaseDamage = 14 + Math.floor((floor - 1) / 15) * 2;
     const chargedIncoming = chargeEstimate ? Number(chargeEstimate[1]) : bossChargeBonus ? bossBaseDamage + Number(bossChargeBonus[1]) : namedChargeBonus ? bossBaseDamage + namedChargeBonus : 0;
     const playerBlock = document.querySelector('#playerBlock')?.textContent?.match(/格挡\s*(\d+)/);
-    const enemyBlock = document.querySelector('#enemyBlock')?.textContent?.match(/格挡\\s*(\\d+)/);
+    const enemyBlock = document.querySelector('#enemyBlock')?.textContent?.match(/格挡\s*(\d+)/);
     return {
       playerHp: hp ? Number(hp[1]) : 0,
       playerMaxHp: hp ? Number(hp[2]) : 0,
