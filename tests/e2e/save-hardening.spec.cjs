@@ -273,7 +273,7 @@ test('profile slots reject deeply invalid saves and archive both raw snapshots b
   expect(archived.backup).toBe(corrupted.backup);
   expect(archived.activePrimary).toBeNull();
   expect(archived.activeBackup).toBeNull();
-  await expect(page.locator('#characterSelect')).toHaveClass(/active/);
+  await expect(page.locator('#characters')).toHaveClass(/active/);
 });
 
 test('slot progress uses the validated backup snapshot when the primary is corrupt', async ({ page }) => {
