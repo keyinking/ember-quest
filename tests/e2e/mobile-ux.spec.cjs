@@ -127,6 +127,11 @@ test('short landscape combat keeps both vitality HUDs inside a compact scene', a
 
   expect(layout.pageWidth).toBeLessThanOrEqual(layout.viewportWidth + 1);
   expect(layout.sceneHeight).toBeLessThanOrEqual(250);
+  const intent = await page.locator('#intent').boundingBox();
+  const scene = await page.locator('#battleScene').boundingBox();
+  expect(intent).not.toBeNull();
+  expect(intent.y).toBeGreaterThanOrEqual(scene.y);
+  expect(intent.y + intent.height).toBeLessThanOrEqual(scene.y + scene.height);
   expect(layout.huds).toEqual([
     { insideScene: true, barsDoNotOverlap: true, shieldVisible: true },
     { insideScene: true, barsDoNotOverlap: true, shieldVisible: true }
