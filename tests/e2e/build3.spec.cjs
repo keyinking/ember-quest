@@ -831,3 +831,96 @@ test('enemy turn resolution completes 20 consecutive turns and ignores duplicate
   expect(pageErrors).toEqual([]);
 });
 
+
+
+test('enemy damage consumes player block before reducing health and ends the run at zero HP', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.state.hp = 5;
+    debug.state.combat.block = 2;
+    debug.enemy.intentType = 'attack';
+    debug.enemy.damage = 9;
+    debug.renderBattle();
+  });
+  await page.locator('#endTurn').click();
+  await expect(page.locator('#dead')).toHaveClass(/active/);
+  const result = await page.evaluate(() => ({
+    hp: window.EmberQuestDebug.state.hp,
+    block: window.EmberQuestDebug.state.combat.block,
+    wins: window.EmberQuestDebug.state.wins
+  }));
+  expect(result).toEqual({ hp: 0, block: 0, wins: 0 });
+  expect(pageErrors).toEqual([]);
+});
+
+test('player death takes precedence when an enemy counter-kill happens in the same turn', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.state.hp = 3;
+    debug.state.combat.block = 0;
+    debug.state.combat.counter = 3;
+    debug.enemy.hp = 3;
+    debug.enemy.maxHp = 3;
+    debug.enemy.intentType = 'attack';
+    debug.enemy.damage = 9;
+    debug.renderBattle();
+  });
+  await page.locator('#endTurn').click();
+  await expect(page.locator('#dead')).toHaveClass(/active/);
+  const result = await page.evaluate(() => ({
+    hp: window.EmberQuestDebug.state.hp,
+    enemyHp: window.EmberQuestDebug.enemy.hp,
+    wins: window.EmberQuestDebug.state.wins
+  }));
+  expect(result).toEqual({ hp: 0, enemyHp: 0, wins: 0 });
+  expect(pageErrors).toEqual([]);
+});
+
+test('enemy death from a player attack triggers victory rewards exactly once', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.enemy.hp = 1;
+    debug.enemy.maxHp = 1;
+    debug.enemy.block = 0;
+    debug.state.combat.hand = ['strike'];
+    debug.renderBattle();
+  });
+  await page.locator('#hand .card').first().click();
+  await expect(page.locator('#reward')).toHaveClass(/active/, { timeout: 5000 });
+  const winsBeforeRewardChoice = await page.evaluate(() => window.EmberQuestDebug.state.wins);
+  expect(winsBeforeRewardChoice).toBe(1);
+  await page.locator('#skipReward').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+  expect(await page.evaluate(() => window.EmberQuestDebug.state.routeStep)).toBe(1);
+  expect(pageErrors).toEqual([]);
+});
