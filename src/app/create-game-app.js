@@ -69,11 +69,12 @@ function showSlotDetail(slot){
  const detail=$('slotDetail');detail.hidden=false;
  $('slotTitle').textContent=slot.name;
  const hero=slot.hero?HEROES[slot.hero]:null;
- $('slotSummary').textContent=slot.occupied?(slot.valid?((hero?.name||'未知角色')+' · 第 '+Math.min(60,readSlotFloor(slot.id))+' 层 · 远征进行中'):'存档数据异常，请删除后重新开始。'):'空存档 · 选择英雄后开始一场新远征。';
- $('selectSlot').textContent=slot.occupied?'继续旅途':'开始新旅途';
- $('selectSlot').disabled=slot.occupied&&!slot.valid;
- $('restartJourney').hidden=!slot.occupied;
- $('restartJourney').disabled=!slot.valid;
+  $('slotSummary').textContent=slot.occupied?(slot.valid?((hero?.name||'未知角色')+' · 第 '+Math.min(60,readSlotFloor(slot.id))+' 层 · 远征进行中'):'存档数据异常。可先备份原始数据，再重新使用此槽位。'):'空存档 · 选择英雄后开始一场新远征。';
+  $('selectSlot').textContent=slot.occupied?'继续旅途':'开始新旅途';
+  $('selectSlot').disabled=slot.occupied&&!slot.valid;
+  $('restartJourney').hidden=!slot.occupied;
+  $('restartJourney').disabled=false;
+  $('restartJourney').textContent=slot.valid?'重新开始旅途':'备份损坏存档并重新开始';
 }
 function openProfiles(){profileController.openProfiles()}
 function beginSlotRun(id){profileController.beginSlotRun(id)}
