@@ -122,7 +122,7 @@ test('combatants share one ground line and the enemy intent is anchored above it
       enemyArtCenter: enemyArt.left + enemyArt.width / 2,
       intentDisplay: getComputedStyle(intentNode).display,
       intentText: intentNode.textContent.trim(),
-      intentParentId: intentNode.parentElement?.id,
+      intentParentId: intentNode.parentElement?.id,\n      intentSlotHeight: document.querySelector('#enemyIntentSlot').getBoundingClientRect().height,
       enemyArtTop: enemyArt.top,
       animationName: artStyle.animationName,
       animationDuration: artStyle.animationDuration
@@ -131,7 +131,7 @@ test('combatants share one ground line and the enemy intent is anchored above it
   expect(Math.abs(result.playerBottom - result.enemyBottom)).toBeLessThanOrEqual(2);
   expect(result.intentDisplay).not.toBe('none');
   expect(result.intentText.length).toBeGreaterThan(0);
-  expect(result.intentParentId).toBe('enemyFighter');
+  expect(result.intentParentId).toBe('enemyIntentSlot');\n  expect(result.intentSlotHeight).toBeGreaterThanOrEqual(36);
   expect(result.intentTop).toBeGreaterThanOrEqual(result.sceneTop);
   expect(result.intentBottom + 8).toBeLessThan(result.enemyArtTop);
   expect(Math.abs(result.intentCenter - result.enemyArtCenter)).toBeLessThanOrEqual(4);
