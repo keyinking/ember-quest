@@ -107,19 +107,30 @@ test('combatants share one ground line and the enemy intent is anchored above it
     const enemy = document.querySelector('#enemyFighter');
     const playerArt = player.querySelector('.fighter-art').getBoundingClientRect();
     const enemyArt = enemy.querySelector('.fighter-art').getBoundingClientRect();
-    const intent = document.querySelector('#intent').getBoundingClientRect();
+    const scene = document.querySelector('#battleScene').getBoundingClientRect();
+    const intentNode = document.querySelector('#intent');
+    const intent = intentNode.getBoundingClientRect();
     const artStyle = getComputedStyle(enemy.querySelector('.fighter-art'));
     return {
       playerBottom: playerArt.bottom,
       enemyBottom: enemyArt.bottom,
+      sceneTop: scene.top,
+      sceneBottom: scene.bottom,
+      intentTop: intent.top,
       intentBottom: intent.bottom,
+      intentDisplay: getComputedStyle(intentNode).display,
+      intentText: intentNode.textContent.trim(),
       enemyArtTop: enemyArt.top,
       animationName: artStyle.animationName,
       animationDuration: artStyle.animationDuration
     };
   });
   expect(Math.abs(result.playerBottom - result.enemyBottom)).toBeLessThanOrEqual(2);
-  expect(result.intentBottom).toBeLessThan(result.enemyArtTop);
+  expect(result.intentDisplay).not.toBe('none');
+  expect(result.intentText.length).toBeGreaterThan(0);
+  expect(result.intentTop).toBeGreaterThanOrEqual(result.sceneTop);
+  expect(result.intentBottom + 8).toBeLessThan(result.enemyArtTop);
+  expect(result.intentBottom).toBeLessThan(result.sceneBottom);
   expect(result.animationName).toBe('monsterIdle');
   expect(parseFloat(result.animationDuration)).toBeGreaterThan(1);
 });
