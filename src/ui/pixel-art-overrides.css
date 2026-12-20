@@ -232,8 +232,8 @@
    combatant ground line unchanged. */
 #battle .fighter.player .fighter-art,
 #battle .fighter.enemy .fighter-art {
-  flex-basis: clamp(150px, 23svh, 180px);
-  height: clamp(150px, 23svh, 180px);
+  flex-basis: clamp(190px, 27svh, 220px);
+  height: clamp(190px, 27svh, 220px);
 }
 
 #battleScene > #intent {
@@ -283,8 +283,8 @@
   }
   #battle .fighter.player .fighter-art,
   #battle .fighter.enemy .fighter-art {
-    flex-basis: clamp(118px, 19svh, 150px);
-    height: clamp(118px, 19svh, 150px);
+    flex-basis: clamp(185px, 25svh, 210px);
+    height: clamp(185px, 25svh, 210px);
   }
 }
 
