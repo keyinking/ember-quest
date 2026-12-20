@@ -217,3 +217,23 @@ test('golden talisman increases elite and boss rewards without affecting normal 
   expect(result.eliteGold).toBe(45);
   expect(result.normalGold).toBe(12);
 });
+
+test('combatant status readouts expose active buffs and debuffs', async ({ page }) => {
+  await enterFirstBattle(page);
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.state.combat.strength = 2;
+    debug.state.combat.weakenedTurns = 1;
+    debug.state.combat.counter = 8;
+    debug.state.combat.energyPenalty = 1;
+    debug.enemy.nextAttackBonus = 13;
+    debug.enemy.bossRegenerated = 4;
+    debug.renderBattle();
+  });
+  await expect(page.locator('#playerStatus')).toContainText('力量 +2');
+  await expect(page.locator('#playerStatus')).toContainText('伤害 -25%');
+  await expect(page.locator('#playerStatus')).toContainText('反击 8');
+  await expect(page.locator('#playerStatus')).toContainText('能量压制 -1');
+  await expect(page.locator('#enemyStatus')).toContainText('蓄力攻击 +13');
+  await expect(page.locator('#enemyStatus')).toContainText('根脉恢复 4');
+});

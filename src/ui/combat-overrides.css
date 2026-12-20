@@ -262,3 +262,14 @@
   .build-readout-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .build-chip { padding:6px 7px; }
 }
+
+/* Compact status readouts keep combat modifiers visible beside each fighter. */
+.fighter .combat-status,
+.fighter .muted.has-effects {
+  min-height: 1.2em;
+  margin-top: 5px;
+  color: #e8c98b;
+  font-size: 12px;
+  line-height: 1.45;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .85);
+}
