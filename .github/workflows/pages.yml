@@ -28,7 +28,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run static quality gates
         run: npm run quality:check
-      - name: Run Build 3.0 browser regression
+      - name: Run PR smoke tests
+        if: github.event_name == 'pull_request'
+        run: npm run test:smoke
+      - name: Run focused combat regression
+        if: github.event_name == 'pull_request'
+        run: npm run test:combat
+      - name: Run complete browser regression
+        if: github.event_name != 'pull_request'
         run: npm test
       - name: Upload browser regression diagnostics
         if: always()
@@ -42,7 +49,7 @@ jobs:
           retention-days: 14
 
   full-gameplay:
-    # Run the expensive four-act journey only after browser regression passes.
+    # The expensive four-act journey is reserved for main-branch validation.
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
