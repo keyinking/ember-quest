@@ -21,7 +21,7 @@ npm test
 
 `npm test` 会运行 `tests/e2e/` 中未被配置排除的 Playwright 测试。主分支 CI 还会单独执行双英雄四幕完整流程。PR CI 使用静态质量检查和按功能划分的专项测试，避免每次 PR 都运行耗时的全流程。
 
-注意：仓库目前没有提交 npm lockfile，依赖安装不具备完全锁定的可复现性。工作流使用 `npm install`，且显式关闭 npm audit；这属于依赖治理待办。
+注意：仓库目前没有提交 npm lockfile，依赖安装不具备完全锁定的可复现性。依赖治理仍是待办。
 
 ## 项目结构
 
@@ -102,6 +102,7 @@ npm test
 - `npm run test:damage`：伤害、死亡与胜利结算专项。
 - `npm run test:combat-safety`：战斗恢复和动画专项。
 - `npm run test:intent-layout`：桌面端敌人意图与战斗场景布局专项。
+- `npm run test:data-integrity`：存档损坏恢复、奖杯幂等和最终通关恢复专项。
 - `npm run test:full`：两名英雄各自完成四幕的完整流程。
 
 PR 工作流运行质量门禁和专项测试；推送到 `main` 后运行完整浏览器测试、双英雄四幕流程，二者通过后才部署 GitHub Pages。具体工作流行为和当前已知差异见 [开发与发布](docs/DEVELOPMENT.md)。
