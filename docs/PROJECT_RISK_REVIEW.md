@@ -99,7 +99,7 @@
 
 **等级：P2｜状态：PR #35 已将 cancel-in-progress 设为 false，等待 CI 验证**
 
-修复内容：正在执行的同 ref workflow 不再被新提交取消；GitHub 仍可能替换尚未开始的 pending run，因此最终仍需确认最新 main commit 的验证结果。
+修复内容：正在执行的同 ref workflow 不再被新提交取消；GitHub 仍可能替换尚未开始的 pending run。完整浏览器回归和双英雄四幕流程已改为手动触发，普通 PR/main push 只运行专项测试。
 
 证据：`.github/workflows/pages.yml` 顶层配置：
 
@@ -152,7 +152,7 @@ PC 产品的主分支完整测试仍会被历史移动端断言约束，容易�
 
 - 当前仓库文件树没有 `package-lock.json` 或其他 npm 锁文件。
 - `package.json` 中 ESLint/Prettier 使用范围版本。
-- 工作流使用 `npm install --no-audit --no-fund`。
+- 原工作流使用 `npm install --no-audit --no-fund`；PR #35 已移除 `--no-audit`，启用 npm install 默认审计，但 lockfile 缺失仍未解决。
 
 影响：
 
