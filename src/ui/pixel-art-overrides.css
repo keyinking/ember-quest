@@ -226,203 +226,20 @@
 }
 
 
-/* Combat staging: anchor both full-body sprites to one shared ground line.
-   The intent badge is an overlay, not part of the enemy's vertical layout. */
-#battle .combatants {
-  align-items: end;
-}
 
-#battle .fighter.player,
-#battle .fighter.enemy {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  min-width: 0;
-  height: 100%;
-}
-
+/* Enemy intent is anchored to the rendered enemy artwork by game-ui.js.
+   Reduce only the artwork box to create headroom; keep the HUD stack and
+   combatant ground line unchanged. */
 #battle .fighter.player .fighter-art,
 #battle .fighter.enemy .fighter-art {
-  flex: 0 0 clamp(190px, 27svh, 220px);
-  height: clamp(190px, 27svh, 220px);
-  margin-top: auto;
-  margin-bottom: 0;
+  flex-basis: clamp(150px, 23svh, 180px);
+  height: clamp(150px, 23svh, 180px);
 }
 
-#battle .fighter .fighter-name {
-  min-height: 1.55em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-#battle .fighter .vitality-hud {
-  flex: 0 0 auto;
-}
-
-#battle .fighter .muted {
-  min-height: 18px;
-}
-
-#battle .fighter.enemy #intent {
-  position: absolute;
-  z-index: 12;
-  left: 50%;
-  top: clamp(0px, 2%, 12px);
-  transform: translate(-50%, -100%);
-  width: max-content;
-  max-width: min(340px, 92vw);
-  margin: 0;
-  padding: 7px 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  white-space: normal;
-  text-align: center;
-  line-height: 1.3;
-  border: 2px solid #d4ad76;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #302333f5, #17121df5);
-  box-shadow: 0 4px 0 #08060d, 0 8px 18px #000a, inset 0 0 0 1px #fff2;
-  color: #ffe5b4;
-  font-size: clamp(11px, 1.2vw, 14px);
-  font-weight: 800;
-  pointer-events: none;
-}
-
-#battle .fighter.enemy #intent::before {
-  content: "⚔";
-  flex: 0 0 auto;
-  color: #ffd58d;
-  font-size: 1.15em;
-  text-shadow: 0 1px 4px #000;
-}
-
-#battle .fighter.enemy #intent.intent-defend::before { content: "◈"; color: #a9e4f3; }
-#battle .fighter.enemy #intent.intent-charge::before { content: "✦"; color: #ffd17a; }
-#battle .fighter.enemy #intent.intent-hex::before { content: "✧"; color: #d5a7ff; }
-#battle .fighter.enemy #intent.intent-entangle::before { content: "⌁"; color: #a9d58c; }
-
-@media (max-width: 899px) {
-  #battle .fighter.player .fighter-art,
-  #battle .fighter.enemy .fighter-art {
-    flex-basis: clamp(118px, 19svh, 165px);
-    height: clamp(118px, 19svh, 165px);
-  }
-  #battle .fighter.enemy #intent {
-    max-width: min(220px, 46vw);
-    padding: 5px 7px;
-    font-size: 10px;
-  }
-}
-
-/* Keep readable motion even when the OS requests reduced motion.
-   Idle motion is deliberately subtle; action feedback remains perceivable. */
-@media (prefers-reduced-motion: reduce) {
-  #battle .fighter.enemy .fighter-art {
-    animation-duration: 3.8s !important;
-    animation-iteration-count: infinite !important;
-  }
-  #battle .fighter.enemy.enemy-attacking .fighter-art,
-  #battle .fighter.enemy.enemy-flurrying .fighter-art,
-  #battle .fighter.enemy.enemy-entangling .fighter-art,
-  #battle .fighter.enemy.enemy-defending .fighter-art,
-  #battle .fighter.enemy.enemy-charging .fighter-art,
-  #battle .fighter.enemy.enemy-cursing .fighter-art,
-  #battle .fighter.enemy.enemy-hit .fighter-art,
-  #battle .fighter.enemy.enemy-defeated .fighter-art {
-    animation-duration: .22s !important;
-    animation-iteration-count: 1 !important;
-  }
-}
-
-
-/* Both fighters use content-height stacks so the shared arena baseline is their actual feet.
-   Variable enemy labels are clamped to a fixed two-line slot. */
-#battle .fighter.player,
-#battle .fighter.enemy {
-  height: auto;
-}
-
-#battle .fighter.player .fighter-art,
-#battle .fighter.enemy .fighter-art {
-  margin-top: 0;
-}
-
-#battle .fighter .fighter-name {
-  width: 100%;
-  height: 2.8em;
-  min-height: 2.8em;
-  max-height: 2.8em;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-#battle .fighter.enemy #intent {
-  top: -10px;
-}
-
-
-/* Compact short-landscape arena: preserve the shared baseline while reclaiming
-   a small amount of vertical space for both vitality HUDs. */
-@media (min-width: 651px) and (max-width: 899px) and (max-height: 450px) {
-  #battle .fighter.player .fighter-art,
-  #battle .fighter.enemy .fighter-art {
-    flex-basis: 112px;
-    height: 112px;
-  }
-  #battle .fighter .fighter-name {
-    height: 2.5em;
-    min-height: 2.5em;
-    max-height: 2.5em;
-  }
-}
-
-
-/* Keep both combatant stacks the same height so their sprite feet share one ground line.
-   The intent badge stays outside normal flow and is anchored just above the enemy sprite. */
-#battle .fighter .vitality-hud {
-  flex: 0 0 64px;
-  height: 64px;
-  min-height: 64px;
-  overflow: hidden;
-}
-
-#battle .fighter .block {
-  flex: 0 0 18px;
-  height: 18px;
-  min-height: 18px;
-  line-height: 18px;
-  overflow: hidden;
-}
-
-#battle .fighter .muted {
-  flex: 0 0 18px;
-  height: 18px;
-  min-height: 18px;
-  max-height: 18px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-#battle .fighter.enemy #intent {
-  top: -12px;
-}
-
-
-/* The intent is a battle-scene overlay, not a child of the enemy stack.
-   This keeps it inside the clipped arena on every viewport size. */
-#battle .battle-scene > #intent {
+#battleScene > #intent {
   position: absolute;
   z-index: 10;
-  top: 12px;
+  top: 4px;
   left: 75%;
   transform: translateX(-50%);
   width: max-content;
@@ -446,43 +263,35 @@
   pointer-events: none;
 }
 
-#battle .battle-scene > #intent::before {
+#battleScene > #intent::before {
   content: "⚔";
   flex: 0 0 auto;
   color: #ffd58d;
   font-size: 1.15em;
   text-shadow: 0 1px 4px #000;
 }
-
-#battle .battle-scene > #intent.intent-defend::before { content: "◈"; color: #a9e4f3; }
-#battle .battle-scene > #intent.intent-charge::before { content: "✦"; color: #ffd17a; }
-#battle .battle-scene > #intent.intent-hex::before { content: "✧"; color: #d5a7ff; }
-#battle .battle-scene > #intent.intent-entangle::before { content: "⌁"; color: #a9d58c; }
+#battleScene > #intent.intent-defend::before { content: "◈"; color: #a9e4f3; }
+#battleScene > #intent.intent-charge::before { content: "✦"; color: #ffd17a; }
+#battleScene > #intent.intent-hex::before { content: "✧"; color: #d5a7ff; }
+#battleScene > #intent.intent-entangle::before { content: "⌁"; color: #a9d58c; }
 
 @media (max-width: 899px) {
-  #battle .battle-scene > #intent {
+  #battleScene > #intent {
     max-width: min(220px, 44%);
     padding: 5px 7px;
     font-size: 10px;
   }
-}
-
-
-/* Reserve a dedicated top lane for the enemy intent overlay.
-   The previous 12px offset placed the badge over the sprite because the
-   combatant artwork started too close to the arena's top edge. */
-#battle .combatants {
-  padding-top: clamp(58px, 8vh, 76px);
-}
-
-@media (max-width: 899px) {
-  #battle .combatants {
-    padding-top: clamp(46px, 7vh, 62px);
+  #battle .fighter.player .fighter-art,
+  #battle .fighter.enemy .fighter-art {
+    flex-basis: clamp(118px, 19svh, 150px);
+    height: clamp(118px, 19svh, 150px);
   }
 }
 
 @media (min-width: 651px) and (max-width: 899px) and (max-height: 450px) {
-  #battle .combatants {
-    padding-top: 42px;
+  #battle .fighter.player .fighter-art,
+  #battle .fighter.enemy .fighter-art {
+    flex-basis: 112px;
+    height: 112px;
   }
 }
