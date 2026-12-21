@@ -4,7 +4,7 @@
 
 Ember Quest 当前正式版本仍是静态前端单页游戏：index.html 提供页面，浏览器通过原生 ES Modules 加载 JavaScript；游戏状态在内存中运行，持久化依赖浏览器 localStorage。当前没有应用服务器、数据库、账号服务或远程 API。
 
-目标产品方向为 Web、Windows、macOS、Android、iOS。新客户端引擎尚未最终通过技术验证；Godot 4.x + GDScript 是首选验证候选，Unity 是条件备选。详细计划见 PLATFORM_ROADMAP_3.0.md。
+长期产品方向为 Web、Windows、macOS、Android、iOS。当前执行目标是完成并打磨现有 Web 2.0；Godot/Unity 选型与新客户端迁移均暂缓，不创建第二套客户端。多平台路线仅作为未来规划，须在 2.0 品质验收完成后重新评估。
 
 现有 Web 客户端在迁移期间继续作为可运行版本，不应在新客户端达到平台验收门槛前删除或停止部署。
 
@@ -41,7 +41,7 @@ index.html -> src/main.js -> createGameApp() -> data/core/systems/controllers/ui
 - core、data、systems 不应依赖应用、控制器或 UI。
 - controllers 不应依赖应用组合根或 UI 实现细节。
 - ui 不应直接依赖业务系统或存档服务；业务变更通过回调完成。
-- 新客户端不得复制 DOM 或 localStorage 依赖；跨客户端协作通过版本化数据契约和规则 fixtures 验证。
+- 未来若启动新客户端，不得复制 DOM 或 localStorage 依赖；跨客户端协作通过版本化数据契约和规则 fixtures 验证。当前不为尚未启动的客户端提前增加抽象层。
 
 ## 4. 两种玩法现状
 
