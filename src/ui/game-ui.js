@@ -15,7 +15,7 @@
     function cardMarkup(id) {
       const card = cards[id], rarity = card.rarity || 'common';
       const typeClass = ({ '攻击': 'attack', '技能': 'skill', '法术': 'spell' })[card.type] || 'other';
-      return '<div class="card-frame card-' + typeClass + ' rarity-' + rarity + '" data-card-id="' + id + '"><div class="card-cost" aria-label="能量消耗 ' + card.cost + '">' + card.cost + '</div><div class="card-title">' + card.name + '</div><div class="card-art" data-art="' + card.art + '">' + svgArt(card.art) + '</div><p class="card-desc">' + card.desc + '</p><div class="card-type"><span>' + card.type + '</span><span class="rarity rarity-' + rarity + '">' + rarityLabel(rarity) + '</span></div></div>';
+      return '<div class="card-frame card-' + typeClass + ' rarity-' + rarity + '" data-card-id="' + id + '"><div class="card-cost" aria-label="能量消耗 ' + card.cost + '">' + card.cost + '</div><div class="card-title">' + card.name + '</div><div class="card-art" data-art="' + card.art + '">' + svgArt(id, card) + '</div><p class="card-desc">' + card.desc + '</p><div class="card-type"><span>' + card.type + '</span><span class="rarity rarity-' + rarity + '">' + rarityLabel(rarity) + '</span></div></div>';
     }
     function renderRelics() {
       const state = getState(), relicHost = $('relicInventory'), potionHost = $('potionInventory');
@@ -196,7 +196,7 @@
       Object.keys(counts).forEach(id => {
         const card = CARD[id], element = document.createElement('div');
         element.className = 'deck-card';
-        element.innerHTML = '<div class="deck-card-art">' + svgArt(card.art) + '</div><div><h3 class="gold">' + card.name + ' × ' + counts[id] + '</h3><p>' + card.desc + '</p><small class="rarity rarity-' + (card.rarity || 'common') + '">' + rarityLabel(card.rarity) + '</small><br><small class="muted">' + card.type + ' · 能量 ' + card.cost + '</small></div>';
+        element.innerHTML = '<div class="deck-card-art">' + svgArt(id, card) + '</div><div><h3 class="gold">' + card.name + ' × ' + counts[id] + '</h3><p>' + card.desc + '</p><small class="rarity rarity-' + (card.rarity || 'common') + '">' + rarityLabel(card.rarity) + '</small><br><small class="muted">' + card.type + ' · 能量 ' + card.cost + '</small></div>';
         $('deckList').appendChild(element);
       });
       show('deck');
