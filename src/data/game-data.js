@@ -62,7 +62,9 @@ quickInsight:{name:'瞬息洞察',cost:1,type:'技能',desc:'抽 2 张牌。',dr
   witchOracle:{name:'星盘启示',cost:1,type:'技能',desc:'抽 2 张牌。',draw:2,rarity:'uncommon',hero:'witch',archetype:'秘仪'},
   witchComet:{name:'彗星密语',cost:1,type:'法术',desc:'造成 6 点伤害，抽 2 张牌。',damage:6,draw:2,rarity:'rare',hero:'witch',archetype:'秘仪'},
   witchStarVeil:{name:'星纱护体',cost:1,type:'技能',desc:'获得 11 点格挡，抽 1 张牌。',block:11,draw:1,rarity:'uncommon',hero:'witch',archetype:'秘仪'},
-  witchNova:{name:'群星坠落',cost:3,type:'法术',desc:'造成 27 点伤害。',damage:27,rarity:'rare',hero:'witch',archetype:'秘仪'}
+  witchNova:{name:'群星坠落',cost:3,type:'法术',desc:'造成 27 点伤害。',damage:27,rarity:'rare',hero:'witch',archetype:'秘仪'},
+  witchHexBrand:{name:'噬心咒印',cost:1,type:'技能',desc:'使敌人易伤 2 回合，施加 4 点灼烧。',vulnerable:2,burn:4,rarity:'uncommon',hero:'witch',archetype:'诅咒'},
+  witchNightmare:{name:'梦魇缠身',cost:2,type:'技能',desc:'使敌人易伤 3 回合，造成 8 点伤害。',vulnerable:3,damage:8,rarity:'rare',hero:'witch',archetype:'诅咒'}
 });
 Object.keys(CARD).forEach(id=>{CARD[id].art='card-'+id;});
 
@@ -72,7 +74,8 @@ const CARD_BUILD_IDS = Object.freeze({
   bulwark: ['ashenBulwark','knightAegis','knightRampart','knightBastion','knightShieldLine','guardianOath','emberShield','runeArmor','fortify','arcaneGuard'],
   counter: ['riposteGuard','knightRiposte','knightThornCrown','knightDuelist'],
   cycle: ['focus','meditate','battleTrance','doubleEdge','quickStudy','flameCyclone','quickInsight','witchOracle','witchComet','witchStarVeil'],
-  sustain: ['soulHarvest','witchSoulMend','witchMoonWell','witchCinderSoul','soulSiphon','healingLight','vitalStrike','phoenix','drain']
+  sustain: ['soulHarvest','witchSoulMend','witchMoonWell','witchCinderSoul','soulSiphon','healingLight','vitalStrike','phoenix','drain'],
+  hex: ['witchHex','witchEclipse','exposeWeakness','witchHexBrand','witchNightmare']
 });
 Object.entries(CARD_BUILD_IDS).forEach(([build, ids]) => {
   ids.forEach(id => {
