@@ -31,15 +31,21 @@ function heroArt(kind){
  const item=portraits[kind]||portraits.knight;
  return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image '+item[3]+'" src="'+item[2]+'" alt="" aria-hidden="true"></div>';
 }
-function enemyArt(kind){
+function enemyArt(kind,bossMechanic){
  const portraits={
   tree:['portrait-tree','腐化树妖','./assets/characters/tree-pixel.png','pixel-sprite'],
   wolf:['portrait-wolf','灰烬狼','./assets/characters/wolf-pixel.png','pixel-sprite'],
   knight:['portrait-enemy-knight','墓穴骑士','./assets/characters/tomb-knight.png','pixel-sprite'],
   warlock:['portrait-warlock','深渊术士','./assets/characters/warlock-pixel.png','pixel-sprite']
  };
- const item=portraits[kind]||portraits.knight;
- return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image '+(item[3]||'')+'" src="'+item[2]+'" alt="" aria-hidden="true"></div>';
+ const bosses={
+  ash_king:['portrait-boss-ash-king','灰烬君王','./assets/characters/boss-ash-king.svg'],
+  moon_tree:['portrait-boss-moon-tree','月蚀古树','./assets/characters/boss-moon-tree.svg'],
+  underworld_regent:['portrait-boss-underworld-regent','冥府执政官','./assets/characters/boss-underworld-regent.svg'],
+  star_titan:['portrait-boss-star-titan','星陨巨像','./assets/characters/boss-star-titan.svg']
+ };
+ const item=(bossMechanic&&bosses[bossMechanic])||portraits[kind]||portraits.knight;
+ return '<div class="character-portrait '+item[0]+'" role="img" aria-label="'+item[1]+'"><img class="character-sprite-image pixel-sprite" src="'+item[2]+'" alt="" aria-hidden="true"></div>';
 }
 let s=null,enemy=null,selectedHero='knight',activeNode=null,activeProfile=null,selectedSlotId='',highlightedSlotId='';
 const profileService=createProfileService({storage:window.localStorage,heroes:HEROES});
