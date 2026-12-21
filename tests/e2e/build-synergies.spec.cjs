@@ -1,88 +1,34 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-test('basic stat cards do not accidentally activate a deck archetype', async ({ page }) => {
+test('card interactions depend on the current combat state, not deck counts', async ({ page }) => {
   await page.goto('/');
-  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.buildSynergies));
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.combatRules));
   const result = await page.evaluate(() => {
-    const system = window.EmberQuestDebug.buildSynergies;
-    const basicGuard = system.getDeckProfile(['guard', 'guard', 'guard']);
-    const basicDraw = system.getDeckProfile(['focus', 'focus']);
-    const starterKnight = system.getDeckProfile(window.EmberQuestDebug.data.HEROES.knight.deck);
-    const starterWitch = system.getDeckProfile(window.EmberQuestDebug.data.HEROES.witch.deck);
+    const { resolveCardInteractions } = window.EmberQuestDebug.combatRules;
+    const cards = window.EmberQuestDebug.data.CARD;
+    const burnDetonation = resolveCardInteractions({ card: cards.cinderRain, enemy: { burn: 9, vulnerable: 0 }, combat: {} });
+    const cometWithoutOpening = resolveCardInteractions({ card: cards.witchComet, enemy: { burn: 0, vulnerable: 0 }, combat: {} });
+    const cometWithOpening = resolveCardInteractions({ card: cards.witchComet, enemy: { burn: 0, vulnerable: 2 }, combat: {} });
+    const shieldWithoutGuard = resolveCardInteractions({ card: cards.shieldBash, enemy: {}, combat: { block: 3 } });
+    const shieldWithGuard = resolveCardInteractions({ card: cards.shieldBash, enemy: {}, combat: { block: 20 } });
     return {
-      basicGuard: basicGuard.bulwark,
-      basicDraw: basicDraw.cycle,
-      knight: Object.fromEntries(Object.entries(starterKnight).map(([key, item]) => [key, item.tier])),
-      witch: Object.fromEntries(Object.entries(starterWitch).map(([key, item]) => [key, item.tier]))
+      burn: { bonus: burnDetonation.damageBonus, consumed: burnDetonation.burnConsumed },
+      comet: [cometWithoutOpening.damageBonus, cometWithOpening.damageBonus],
+      shield: [shieldWithoutGuard.damageBonus, shieldWithGuard.damageBonus]
     };
   });
-  expect(result.basicGuard).toMatchObject({ count: 0, tier: 0, active: false });
-  expect(result.basicDraw).toMatchObject({ count: 2, tier: 0, active: false });
-  expect(Object.values(result.knight)).not.toContain(2);
-  expect(Object.values(result.witch)).not.toContain(2);
-  expect(Object.values(result.knight)).not.toContain(1);
-  expect(Object.values(result.witch)).not.toContain(1);
+  expect(result).toEqual({ burn: { bonus: 9, consumed: 9 }, comet: [0, 6], shield: [0, 8] });
 });
 
-test('six explicitly tagged builds activate at three cards and unlock a second milestone at five', async ({ page }) => {
+test('combat UI does not reserve space for deck-bond progress panels', async ({ page }) => {
   await page.goto('/');
-  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.buildSynergies));
-  const result = await page.evaluate(() => {
-    const system = window.EmberQuestDebug.buildSynergies;
-    const cases = [
-      { key: 'power', ids: ['battleFervor', 'battleRhythm', 'overwhelmingForce'], card: 'strike', field: 'damageBonus', expected: 2, advanced: 5 },
-      { key: 'burn', ids: ['emberBrand', 'cinderTrap', 'infernalBrand'], card: 'emberBrand', field: 'burnBonus', expected: 2, advanced: 5 },
-      { key: 'bulwark', ids: ['ashenBulwark', 'knightAegis', 'knightRampart'], card: 'knightAegis', field: 'blockBonus', expected: 2, advanced: 6 },
-      { key: 'counter', ids: ['riposteGuard', 'knightRiposte', 'knightThornCrown'], card: 'riposteGuard', field: 'counterBonus', expected: 2, advanced: 5 },
-      { key: 'cycle', ids: ['battleTrance', 'flameCyclone', 'quickInsight'], card: 'flameCyclone', field: 'drawBonus', expected: 1, advanced: 1 },
-      { key: 'sustain', ids: ['soulHarvest', 'witchSoulMend', 'witchCinderSoul'], card: 'soulHarvest', field: 'healBonus', expected: 2, advanced: 2 }
-    ];
-    return cases.map(item => {
-      const before = system.getDeckProfile(item.ids.slice(0, 2))[item.key];
-      const three = system.getDeckProfile(item.ids)[item.key];
-      const fiveDeck = item.ids.concat(
-        item.key === 'power' ? ['knightOathfire', 'knightWarpath'] :
-        item.key === 'burn' ? ['witchKindle', 'witchWildfire'] :
-        item.key === 'bulwark' ? ['knightBastion', 'emberShield'] :
-        item.key === 'counter' ? ['knightDuelist', 'knightThornCrown'] :
-        item.key === 'cycle' ? ['witchOracle', 'witchComet'] :
-        ['witchMoonWell', 'soulSiphon']
-      );
-      const five = system.getDeckProfile(fiveDeck)[item.key];
-      const base = system.getCardSynergy({ cardId: item.card, deck: item.ids, combat: {} });
-      const advanced = system.getCardSynergy({ cardId: item.card, deck: fiveDeck, combat: {} });
-      return {
-        key: item.key,
-        before: before.tier,
-        count: three.count,
-        tier: three.tier,
-        baseBonus: base[item.field],
-        advancedTier: five.tier,
-        advancedBonus: advanced[item.field],
-        advancedSideEffect: item.key === 'cycle' ? advanced.energyBonus :
-          item.key === 'sustain' ? advanced.healBlockBonus : advanced.consumeFlags.length
-      };
-    });
-  });
-  expect(result).toEqual([
-    { key: 'power', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 5, advancedSideEffect: 1 },
-    { key: 'burn', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 5, advancedSideEffect: 1 },
-    { key: 'bulwark', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 6, advancedSideEffect: 1 },
-    { key: 'counter', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 5, advancedSideEffect: 1 },
-    { key: 'cycle', before: 0, count: 3, tier: 1, baseBonus: 1, advancedTier: 2, advancedBonus: 1, advancedSideEffect: 1 },
-    { key: 'sustain', before: 0, count: 3, tier: 1, baseBonus: 2, advancedTier: 2, advancedBonus: 2, advancedSideEffect: 4 }
-  ]);
-});
-
-test('a mixed deck progresses multiple builds without converting generic starter cards', async ({ page }) => {
-  await page.goto('/');
-  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.buildSynergies));
-  const result = await page.evaluate(() => {
-    const system = window.EmberQuestDebug.buildSynergies;
-    const deck = ['emberBrand', 'cinderTrap', 'infernalBrand', 'knightAegis', 'knightRampart', 'knightBastion', 'guard', 'guard'];
-    const profile = system.getDeckProfile(deck);
-    return { burn: profile.burn.tier, bulwark: profile.bulwark.tier, genericGuardsCounted: profile.bulwark.count };
-  });
-  expect(result).toEqual({ burn: 1, bulwark: 1, genericGuardsCounted: 3 });
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+  await expect(page.locator('#buildReadout')).toHaveCount(0);
+  await expect(page.locator('#hand')).toBeVisible();
 });
