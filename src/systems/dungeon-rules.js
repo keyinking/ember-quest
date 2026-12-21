@@ -1,8 +1,13 @@
 export function createDungeonState() {
   return {
     player: { x: 150, y: 270, hp: 100, maxHp: 100, facingX: 1, facingY: 0, attackCooldown: 0, dodgeTime: 0, invulnerable: 0, swingTime: 0 },
-    enemy: { x: 470, y: 270, hp: 38, maxHp: 38, speed: 0.72, cooldown: 0, kind: '骷髅战士', boss: false, hitFlash: 0 },
+    enemy: { x: 470, y: 270, hp: 42, maxHp: 42, speed: 0.78, cooldown: 0.7, kind: '骷髅战士', boss: false, hitFlash: 0 },
     kills: 0,
+    gold: 0,
+    weaponDamage: 22,
+    roomIndex: 0,
+    roomCleared: false,
+    treasureClaimed: false,
     wave: 1,
     spawnDelay: 0,
     enemyAttackFlash: 0,
