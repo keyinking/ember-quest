@@ -38,4 +38,24 @@ test.describe('独立动作地牢模式', () => {
     await expect(page.locator('#gameTop')).toBeHidden();
     await expect(page.locator('#newRun')).toBeVisible();
   });
+
+  test('退出后重新进入会重置地牢入口，非地牢页面保留正常空格输入', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#openDeveloper').click();
+    const name = page.locator('#devCardName');
+    await name.fill('Ember');
+    await name.focus();
+    await page.keyboard.press('Space');
+    await expect(name).toHaveValue('Ember ');
+
+    await page.locator('#developerBack').click();
+    await page.locator('#openDungeonMode').click();
+    await page.locator('#startDungeon').click();
+    await page.locator('#dungeonExit').click();
+    await page.locator('#openDungeonMode').click();
+    await expect(page.locator('#dungeonIntro')).toBeVisible();
+    await expect(page.locator('#dungeonGamePanel')).toBeHidden();
+    await page.locator('#startDungeon').click();
+    await expect(page.locator('#dungeonCanvas')).toBeVisible();
+  });
 });
