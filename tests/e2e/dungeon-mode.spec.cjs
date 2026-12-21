@@ -26,6 +26,7 @@ test.describe('独立动作地牢模式', () => {
     const after = await canvas.getAttribute('data-player-x');
     expect(Number(after)).toBeGreaterThan(Number(before));
 
+    await page.locator('#dungeonJoystick').scrollIntoViewIfNeeded();
     const pad = await page.locator('#dungeonJoystick').boundingBox();
     await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
     await page.mouse.down();
