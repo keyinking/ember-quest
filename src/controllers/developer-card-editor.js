@@ -1,4 +1,4 @@
-/* Developer card editor: persistence and form orchestration isolated from the app entry. */
+/* Built-in card balance editor. Legacy custom definitions are loaded read-only for old saves. */
 export function createDeveloperCardEditor({
   cards,
   baseCards,
@@ -6,14 +6,12 @@ export function createDeveloperCardEditor({
   getById,
   getStorage,
   rarityLabel,
-  confirmAction = message => window.confirm(message),
-  isCardReferenced = () => false,
-  now = () => Date.now()
+  confirmAction = message => window.confirm(message)
 }) {
   const document = documentRef;
   const $ = getById;
   let overrides = {};
-  let custom = {};
+  let legacyCustom = {};
   let editingId = null;
 
   function storage() {
@@ -23,77 +21,67 @@ export function createDeveloperCardEditor({
   function load() {
     try {
       const savedOverrides = JSON.parse(storage().getItem('emberQuestDevOverrides_v1') || '{}');
-      const savedCustom = JSON.parse(storage().getItem('emberQuestDevCustom_v1') || '{}');
+      const savedLegacyCustom = JSON.parse(storage().getItem('emberQuestDevCustom_v1') || '{}');
       overrides = savedOverrides && typeof savedOverrides === 'object' && !Array.isArray(savedOverrides)
         ? savedOverrides : {};
-      custom = savedCustom && typeof savedCustom === 'object' && !Array.isArray(savedCustom)
-        ? savedCustom : {};
-      Object.entries(custom).forEach(([id, card]) => { cards[id] = card; });
+      legacyCustom = savedLegacyCustom && typeof savedLegacyCustom === 'object' && !Array.isArray(savedLegacyCustom)
+        ? savedLegacyCustom : {};
+
+      // Keep old custom-card definitions available only to existing saved runs.
+      // They are not exposed in the card library, rewards, shop, or editor.
+      Object.entries(legacyCustom).forEach(([id, card]) => {
+        if (!baseCards[id] && card && typeof card === 'object') cards[id] = card;
+      });
       Object.entries(overrides).forEach(([id, card]) => {
-        if (cards[id] && baseCards[id]) {
+        if (baseCards[id] && card && typeof card === 'object') {
           cards[id] = { ...baseCards[id], ...card, builds: card.builds || baseCards[id].builds || [] };
         }
       });
-    } catch (error) {
+    } catch {
       overrides = {};
-      custom = {};
+      legacyCustom = {};
     }
   }
 
   function persist() {
     storage().setItem('emberQuestDevOverrides_v1', JSON.stringify(overrides));
-    storage().setItem('emberQuestDevCustom_v1', JSON.stringify(custom));
   }
 
   function reset() {
     editingId = null;
-    const deleteButton = $('devDeleteCard');
-    if (deleteButton) deleteButton.remove();
-    $('devCardId').disabled = false;
-    ['devCardId', 'devCardName', 'devCardDesc'].forEach(id => { $(id).value = ''; });
+    const restoreButton = $('devDeleteCard');
+    if (restoreButton) restoreButton.remove();
+    ['devCardName', 'devCardDesc'].forEach(id => { $(id).value = ''; });
     $('devCost').value = 1;
     $('devType').value = '攻击';
     $('devRarity').value = 'common';
     ['devDamage', 'devBlock', 'devDraw', 'devHeal'].forEach(id => { $(id).value = 0; });
     $('devArt').value = 'sword';
-    $('devStatus').textContent = '填写信息后保存新卡牌。';
+    $('devStatus').textContent = '从固定卡牌库中选择一张卡牌进行数值调整。';
   }
 
-  function deleteCard(id) {
-    const current = cards[id];
-    if (!current) return;
-    if (!baseCards[id] && isCardReferenced(id)) {
-      $('devStatus').textContent = '无法删除：已有存档仍在使用这张卡。请先结束或移除相关旅途中的卡牌。';
-      return false;
-    }
-    const isBaseCard = Boolean(baseCards[id]);
-    const message = isBaseCard
-      ? '恢复「' + current.name + '」的默认数值？'
-      : '删除自定义卡牌「' + current.name + '」？';
-    if (!confirmAction(message)) return;
-
-    if (isBaseCard) {
-      delete overrides[id];
-      cards[id] = baseCards[id];
-    } else {
-      delete custom[id];
-      delete cards[id];
-    }
+  function restoreDefaults(id) {
+    if (!baseCards[id]) return false;
+    const current = cards[id] || baseCards[id];
+    if (!confirmAction('恢复「' + current.name + '」的默认数值？')) return false;
+    delete overrides[id];
+    cards[id] = baseCards[id];
     try {
       persist();
       reset();
       render();
-    } catch (error) {
+      return true;
+    } catch {
       $('devStatus').textContent = '保存失败：浏览器本地存储不可用。';
+      return false;
     }
   }
 
   function edit(id) {
+    if (!baseCards[id]) return;
     const card = cards[id];
     if (!card) return;
     editingId = id;
-    $('devCardId').value = id;
-    $('devCardId').disabled = true;
     $('devCardName').value = card.name;
     $('devCardDesc').value = card.desc;
     $('devCost').value = card.cost;
@@ -104,28 +92,28 @@ export function createDeveloperCardEditor({
     $('devDraw').value = card.draw || 0;
     $('devHeal').value = card.heal || 0;
     $('devArt').value = card.art || 'spark';
-    $('devStatus').textContent = '正在编辑：' + card.name;
+    $('devStatus').textContent = '正在编辑基础卡牌：' + card.name;
 
-    let deleteButton = $('devDeleteCard');
-    if (!deleteButton) {
-      deleteButton = document.createElement('button');
-      deleteButton.id = 'devDeleteCard';
-      deleteButton.textContent = '删除自定义卡 / 恢复默认';
-      $('devSaveCard').parentNode.appendChild(deleteButton);
+    let restoreButton = $('devDeleteCard');
+    if (!restoreButton) {
+      restoreButton = document.createElement('button');
+      restoreButton.id = 'devDeleteCard';
+      restoreButton.textContent = '恢复默认数值';
+      $('devSaveCard').parentNode.appendChild(restoreButton);
     }
-    deleteButton.onclick = () => deleteCard(id);
+    restoreButton.onclick = () => restoreDefaults(id);
   }
 
   function render() {
     const query = ($('devSearch').value || '').trim().toLowerCase();
-    const ids = Object.keys(cards)
-      .filter(id => (id + ' ' + cards[id].name).toLowerCase().includes(query))
-      .sort((a, b) => cards[a].name.localeCompare(cards[b].name));
-    $('devCardCount').textContent = '（' + ids.length + ' 张）';
+    const ids = Object.keys(baseCards)
+      .filter(id => (id + ' ' + baseCards[id].name).toLowerCase().includes(query))
+      .sort((a, b) => baseCards[a].name.localeCompare(baseCards[b].name));
+    $('devCardCount').textContent = '（' + ids.length + ' 张基础卡牌）';
     const list = $('devCardList');
     list.innerHTML = '';
     ids.forEach(id => {
-      const card = cards[id];
+      const card = cards[id] || baseCards[id];
       const element = document.createElement('button');
       element.className = 'panel dev-card-item';
       element.dataset.cardId = id;
@@ -142,7 +130,11 @@ export function createDeveloperCardEditor({
   }
 
   function save() {
-    const id = editingId || $('devCardId').value.trim() || ('custom_' + now().toString(36));
+    if (!editingId || !baseCards[editingId]) {
+      $('devStatus').textContent = '自定义卡牌已停用。请先从固定卡牌库选择一张基础卡牌。';
+      return false;
+    }
+    const id = editingId;
     const name = $('devCardName').value.trim();
     const desc = $('devCardDesc').value.trim();
     if (!name || !desc) {
@@ -150,10 +142,8 @@ export function createDeveloperCardEditor({
       return false;
     }
 
-    // Keep non-editable gameplay metadata (for example card interaction rules)
-    // when an existing built-in or custom card is edited in Developer Mode.
     const card = {
-      ...(cards[id] || {}),
+      ...baseCards[id],
       name,
       cost: Math.max(0, Math.min(5, Number($('devCost').value) || 0)),
       type: $('devType').value,
@@ -166,17 +156,15 @@ export function createDeveloperCardEditor({
       art: $('devArt').value
     };
 
-    if (editingId || baseCards[id]) overrides[id] = card;
-    else custom[id] = card;
+    overrides[id] = card;
     cards[id] = card;
     try {
       persist();
-    } catch (error) {
+    } catch {
       $('devStatus').textContent = '保存失败：浏览器本地存储不可用。';
       return false;
     }
-    $('devCardId').disabled = false;
-    $('devStatus').textContent = '已保存：' + name + '。图鉴、奖励和商店已同步。';
+    $('devStatus').textContent = '已保存基础卡牌调整：' + name + '。';
     render();
     return true;
   }
@@ -186,5 +174,5 @@ export function createDeveloperCardEditor({
     render();
   }
 
-  return Object.freeze({ load, open, reset, edit, render, save, deleteCard });
+  return Object.freeze({ load, open, reset, edit, render, save, restoreDefaults });
 }
