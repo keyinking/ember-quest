@@ -1,7 +1,6 @@
 /* Coordinates save-slot and hero-run lifecycle without owning profile DOM rendering. */
 export function createProfileController({
   profileService,
-  heroes,
   window,
   getHighlightedSlotId,
   setHighlightedSlotId,
