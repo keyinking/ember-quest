@@ -35,8 +35,11 @@ test.describe('独立动作地牢模式', () => {
     const afterJoystick = await canvas.getAttribute('data-player-x');
     expect(Number(afterJoystick)).toBeGreaterThan(Number(after));
 
+    await page.keyboard.down('d');
+    await page.waitForTimeout(500);
+    await page.keyboard.up('d');
     await page.locator('#dungeonAttack').click();
-    await expect(page.locator('#dungeonStatus')).not.toHaveText('准备战斗');
+    await expect(page.locator('#dungeonStatus')).toContainText('长剑命中');
     await page.locator('#dungeonDodge').click();
     await expect(page.locator('#dungeonStatus')).toContainText('翻滚');
   });
