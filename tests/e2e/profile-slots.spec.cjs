@@ -175,6 +175,12 @@ test('deleting the active profile clears only its slot and preserves another occ
   const slot2Before = await page.evaluate(() => localStorage.getItem('emberQuestRunSlot_v1_slot-2'));
   expect(slot2Before).not.toBeNull();
 
+  // Make slot 1 the active profile before deleting it; slot 2 remains occupied.
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card').nth(0).click();
+  await page.locator('#selectSlot').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#newRun').click();
   const firstSlot = page.locator('#profileList .profile-card').nth(0);
