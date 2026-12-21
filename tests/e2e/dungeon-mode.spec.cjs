@@ -1,0 +1,39 @@
+const { test, expect } = require('@playwright/test');
+
+test.describe('独立动作地牢模式', () => {
+  test('主菜单可以进入独立地牢入口并开始挑战', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#openDungeonMode').click();
+    await expect(page.locator('#dungeonMode')).toHaveClass(/active/);
+    await expect(page.getByRole('heading', { name: '余烬地牢' })).toBeVisible();
+    await page.locator('#startDungeon').click();
+    await expect(page.locator('#dungeonCanvas')).toBeVisible();
+    await expect(page.locator('#dungeonHp')).toHaveText('100 / 100');
+    await expect(page.locator('#dungeonKills')).toHaveText('0 / 3');
+  });
+
+  test('键盘移动会改变角色位置，近战攻击与闪避按钮可用', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#openDungeonMode').click();
+    await page.locator('#startDungeon').click();
+    const canvas = page.locator('#dungeonCanvas');
+    const before = await canvas.getAttribute('data-player-x');
+    await page.keyboard.down('d');
+    await page.waitForTimeout(300);
+    await page.keyboard.up('d');
+    const after = await canvas.getAttribute('data-player-x');
+    expect(Number(after)).toBeGreaterThan(Number(before));
+    await page.locator('#dungeonAttack').click();
+    await expect(page.locator('#dungeonStatus')).not.toHaveText('准备战斗');
+    await page.locator('#dungeonDodge').click();
+    await expect(page.locator('#dungeonStatus')).toContainText('翻滚');
+  });
+
+  test('退出动作地牢会返回主菜单且不影响卡牌远征入口', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#openDungeonMode').click();
+    await page.locator('#dungeonExit').click();
+    await expect(page.locator('#title')).toHaveClass(/active/);
+    await expect(page.locator('#newRun')).toBeVisible();
+  });
+});

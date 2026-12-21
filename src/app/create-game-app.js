@@ -16,6 +16,7 @@ import { createCombatController } from '../controllers/combat-controller.js';
 import { createRouteController } from '../controllers/route-controller.js';
 import { createDeveloperCardEditor } from '../controllers/developer-card-editor.js';
 import { createProfileController } from '../controllers/profile-controller.js';
+import { createDungeonController } from '../controllers/dungeon-controller.js';
 
 export function createGameApp({ document: documentRef = globalThis.document, window: windowRef = globalThis.window } = {}) {
   const document = documentRef;
@@ -262,6 +263,7 @@ profileController = createProfileController({
  renderProfiles,
  refreshTitleMenu
 });
+const dungeonController = createDungeonController({ document, window });
 const debugApi = {};
 Object.defineProperties(debugApi, {
  state: { get: () => s, set: value => { s = value; } },
@@ -285,6 +287,13 @@ bindGameEvents({
  document,window,
  clicks:{
   openDeveloper:openDeveloper,
+  openDungeonMode:()=>{show('dungeonMode');dungeonController.open()},
+  startDungeon:()=>dungeonController.start(),
+  dungeonAttack:()=>dungeonController.attack(),
+  dungeonDodge:()=>dungeonController.dodge(),
+  dungeonExit:()=>{dungeonController.stop();show('title')},
+  dungeonRestart:()=>dungeonController.start(),
+  dungeonResultExit:()=>{dungeonController.stop();show('title')},
   developerBack:()=>show('title'),
   devSaveCard:saveDevCard,
   devNewCard:resetDevEditor,

@@ -10,6 +10,7 @@
     "boundaries:check": "node scripts/check-module-boundaries.cjs",
     "quality:check": "npm run lint && npm run format:check && npm run boundaries:check",
     "test:full": "FULL_GAMEPLAY=1 playwright test --grep @full-run",
+    "test:dungeon": "playwright test tests/e2e/dungeon-mode.spec.cjs",
     "test:smoke": "playwright test tests/e2e/build3.spec.cjs --grep \"all playable heroes and enemies load pixel-art character portraits|application runs as ES modules without leaking runtime globals\"",
     "test:combat": "playwright test tests/e2e/build3.spec.cjs --grep \"enemy turn resolution completes 20 consecutive turns and ignores duplicate end-turn clicks\"",
     "test:damage": "playwright test tests/e2e/build3.spec.cjs --grep \"enemy damage consumes player block before reducing health and ends the run at zero HP|player death takes precedence when an enemy counter-kill happens in the same turn|enemy death from a player attack triggers victory rewards exactly once\"",
