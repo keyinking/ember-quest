@@ -61,9 +61,8 @@ const ascensionSystem = createAscensionSystem({ heroes: HEROES, storage: window.
 
 const fresh=hero=>createRunState({hero,heroes:HEROES,ascensionSystem,buildRoute});
 function refreshTitleMenu(){ui.refreshTitleMenu(profileService.list().some(slot=>slot.occupied))}
-const saveService = createSaveService({saveKey:()=>profileService.getSaveKey(activeProfile?.id),heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,storage:window.localStorage,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
+const saveService = createSaveService({saveKey:()=>profileService.getSaveKey(activeProfile?.id),heroes:HEROES,cards:CARD,relics:RELICS,potions:POTIONS,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,storage:window.localStorage,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
 profileService.setPayloadValidator(saveService.isValidPayload);
-profileService.migrateLegacy();
 function save(){return profileController.save()}
 function hasSave(){return saveService.hasSave()}
 function load(){return saveService.load()}
@@ -75,7 +74,7 @@ function start(){return profileController.startSelectedRun()}
 
 
 
-const rewardSystem=createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS});
+const rewardSystem=createRewardSystem({cards:CARD,availableCardIds:Object.keys(BASE_CARD_DATA),relics:RELICS,potions:POTIONS});
 function grantRelic(){return rewardSystem.grantRelic(s)}
 function grantPotion(){return rewardSystem.grantPotion(s)}
 function renderRelics(){ui.renderRelics()}
@@ -157,13 +156,12 @@ const developerCardEditor = createDeveloperCardEditor({
 });
 const renderDevLibrary=()=>developerCardEditor.render();
 const saveDevCard=()=>developerCardEditor.save();
-const resetDevEditor=()=>developerCardEditor.reset();
 const openDeveloper=()=>{developerCardEditor.open();show('developer')};
 const deckView=()=>ui.deckView();
 
 ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
- heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
+ heroes:HEROES,cards:CARD,cardDexIds:Object.keys(BASE_CARD_DATA),acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
  getAscensionProgress:ascensionSystem.getProgress,
  trophyTiers:TROPHY_TIERS,
  ascensionRules:HERO_ASCENSION_RULES,
@@ -233,6 +231,8 @@ Object.assign(debugApi, {
 });
 window.EmberQuestDebug = Object.freeze(debugApi);
 developerCardEditor.load();
+// Load developer-defined card IDs before validating or migrating legacy run saves.
+profileService.migrateLegacy();
 bindGameEvents({
  document,window,
  clicks:{
@@ -246,7 +246,6 @@ bindGameEvents({
   dungeonResultExit:()=>{dungeonController.stop();show('title')},
   developerBack:()=>show('title'),
   devSaveCard:saveDevCard,
-  devNewCard:resetDevEditor,
   openCardDex:()=>{renderCardDex('all');show('cardDex')},
   openTrophyRoom:()=>show('trophies'),
   trophyRoomBack:()=>show('title'),

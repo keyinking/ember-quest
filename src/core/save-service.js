@@ -1,6 +1,6 @@
 /* Persistence boundary for the current browser save format. */
 export function createSaveService({
-  saveKey, heroes, buildRoute, getState, setState, getEnemy, setEnemy,
+  saveKey, heroes, cards, relics, potions, buildRoute, getState, setState, getEnemy, setEnemy,
   getActiveNode, setActiveNode, refreshTitleMenu, onSaveError, storage
 }) {
   function isValidEnemy(enemy) {
@@ -15,12 +15,17 @@ export function createSaveService({
     );
   }
 
+  function hasKnownIds(ids, catalog) {
+    return Array.isArray(ids) && ids.every(id =>
+      typeof id === 'string' && id.length > 0 &&
+      (!catalog || Object.prototype.hasOwnProperty.call(catalog, id))
+    );
+  }
+
   function isValidCombat(combat) {
     if (combat === null || combat === undefined) return true;
     if (typeof combat !== 'object' || Array.isArray(combat)) return false;
-    if (!['draw', 'discard', 'hand'].every(key =>
-      Array.isArray(combat[key]) && combat[key].every(id => typeof id === 'string' && id.length > 0)
-    )) return false;
+    if (!['draw', 'discard', 'hand'].every(key => hasKnownIds(combat[key], cards))) return false;
     if (!Number.isInteger(combat.turn) || combat.turn < 1) return false;
     if (!Number.isFinite(combat.energy) || combat.energy < 0) return false;
     if (!Number.isFinite(combat.block) || combat.block < 0) return false;
@@ -35,18 +40,20 @@ export function createSaveService({
 
   function isValidGameState(state) {
     if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
-    if (!heroes[state.hero] || !Array.isArray(state.deck)) return false;
-    if (!state.deck.every(id => typeof id === 'string' && id.length > 0)) return false;
+    if (!heroes[state.hero] || !hasKnownIds(state.deck, cards)) return false;
 
     const requiredNumbers = ['hp', 'maxHp', 'gold', 'floor', 'routeStep', 'wins'];
     if (!requiredNumbers.every(key => Number.isFinite(state[key]))) return false;
     if (state.maxHp <= 0 || state.hp < 0 || state.hp > state.maxHp) return false;
     if (state.gold < 0 || state.floor < 1 || state.floor > 61 ||
         state.routeStep < 0 || state.routeStep > 60 || state.wins < 0) return false;
-    if (state.relics !== undefined &&
-        (!Array.isArray(state.relics) || !state.relics.every(id => typeof id === 'string'))) return false;
-    if (state.potions !== undefined &&
-        (!Array.isArray(state.potions) || !state.potions.every(id => typeof id === 'string'))) return false;
+    if (state.relics !== undefined && !hasKnownIds(state.relics, relics)) return false;
+    if (state.potions !== undefined && !hasKnownIds(state.potions, potions)) return false;
+    if (state.pendingRewards !== undefined && state.pendingRewards !== null) {
+      const pendingRewards = state.pendingRewards;
+      if (typeof pendingRewards !== 'object' || Array.isArray(pendingRewards)) return false;
+      if (pendingRewards.cardIds !== undefined && !hasKnownIds(pendingRewards.cardIds, cards)) return false;
+    }
     if (state.ascensionLevel !== undefined && (!Number.isSafeInteger(state.ascensionLevel) || state.ascensionLevel < 0)) return false;
     if (state.startingHandSize !== undefined && (!Number.isInteger(state.startingHandSize) || state.startingHandSize < 1 || state.startingHandSize > 5)) return false;
     if (!isValidCombat(state.combat)) return false;

@@ -336,7 +336,7 @@ test('combat rules resolve cards, draw recycling, enemy intent, block and counte
     recycled: 1,
     hand: 2,
     discard: 0,
-    spell: { damage: 7, resonance: true, weakened: false },
+    spell: { damage: 7, damageBeforeWeakness: 7, resonance: true, weakened: false },
     damage: { blocked: 4, hit: 11, hp: 39 },
     enemyTurn: { playerHp: 15, blocked: 4, damage: 5, counterHit: 5, enemyHp: 45, vulnerable: 0 },
     defendCounter: null,
@@ -705,34 +705,32 @@ test('player completes a real UI journey through combat, camp, treasure, shop, e
   expect(pageErrors).toEqual([]);
 });
 
-test('developer card editor creates, edits, persists and deletes a custom card through its UI', async ({ page }) => {
+test('developer card editor only edits built-in cards and restores their defaults', async ({ page }) => {
   page.on('dialog', dialog => dialog.accept());
   await page.goto('/');
   await page.locator('#openDeveloper').click();
   await expect(page.locator('#developer')).toHaveClass(/active/);
 
-  await page.locator('#devCardId').fill('qa_custom_card');
-  await page.locator('#devCardName').fill('自动化测试卡');
-  await page.locator('#devCardDesc').fill('通过开发者界面创建的测试卡牌。');
-  await page.locator('#devCost').fill('1');
-  await page.locator('#devDamage').fill('7');
+  await expect(page.locator('#devNewCard')).toHaveCount(0);
+  await expect(page.locator('#devCardId')).toHaveCount(0);
+  await page.locator('#devCardList [data-card-id="strike"]').click();
+  await page.locator('#devCardName').fill('测试基础攻击');
+  await page.locator('#devDamage').fill('9');
   await page.locator('#devSaveCard').click();
-  await expect(page.locator('#devStatus')).toContainText('已保存：自动化测试卡');
-  await expect(page.locator('#devCardList button').filter({ hasText: '自动化测试卡' })).toHaveCount(1);
+  await expect(page.locator('#devStatus')).toContainText('已保存基础卡牌调整：测试基础攻击');
 
   await page.reload();
   await page.locator('#openDeveloper').click();
-  await page.locator('#devSearch').fill('qa_custom_card');
-  const customCard = page.locator('#devCardList button').filter({ hasText: '自动化测试卡' });
-  await expect(customCard).toHaveCount(1);
-  await customCard.click();
-  await page.locator('#devCardDesc').fill('已从持久化数据重新载入并完成编辑。');
-  await page.locator('#devSaveCard').click();
-  await expect(page.locator('#devStatus')).toContainText('已保存：自动化测试卡');
+  await page.locator('#devSearch').fill('strike');
+  await page.locator('#devCardList [data-card-id="strike"]').click();
+  await expect(page.locator('#devCardName')).toHaveValue('测试基础攻击');
+  await expect(page.locator('#devDamage')).toHaveValue('9');
 
   await page.locator('#devDeleteCard').click();
-  await expect(page.locator('#devCardList button').filter({ hasText: '自动化测试卡' })).toHaveCount(0);
-  await expect(page.locator('#devStatus')).toContainText('填写信息后保存新卡牌。');
+  await expect(page.locator('#devStatus')).toContainText('从固定卡牌库中选择一张卡牌');
+  await page.locator('#devCardList [data-card-id="strike"]').click();
+  await expect(page.locator('#devCardName')).not.toHaveValue('测试基础攻击');
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('emberQuestDevCustom_v1') || '{}')))).toEqual([]);
 });
 
 
