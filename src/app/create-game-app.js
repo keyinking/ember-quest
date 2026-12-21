@@ -46,12 +46,6 @@ const profileService=createProfileService({storage:window.localStorage,heroes:HE
 function renderProfiles(){return profileSlotsUI.renderProfiles()}
 function showSlotDetail(slot){return profileSlotsUI.showSlotDetail(slot)}
 function openProfiles(){profileController.openProfiles()}
-function beginSlotRun(id){profileController.beginSlotRun(id)}
-function continueProfile(id){profileController.continueProfile(id)}
-function chooseSelectedSlot(){profileController.chooseSelectedSlot()}
-function restartSelectedJourney(){profileController.restartSelectedJourney()}
-function deleteProfile(slot){profileController.deleteProfile(slot)}
-function readSlotFloor(id){return profileController.readSlotFloor(id)}
 
 const ascensionSystem = createAscensionSystem({ heroes: HEROES, storage: window.localStorage });
 
@@ -97,8 +91,8 @@ const profileSlotsUI=createProfileSlotsUI({
  profileService,
  getHighlightedSlotId:()=>highlightedSlotId,
  setHighlightedSlotId:value=>{highlightedSlotId=value},
- readSlotFloor,
- onDeleteProfile:deleteProfile
+ readSlotFloor:id=>profileController.readSlotFloor(id),
+ onDeleteProfile:slot=>profileController.deleteProfile(slot)
 });
 const routeController = createRouteController({
  getState:()=>s,
@@ -274,8 +268,8 @@ bindGameEvents({
   newRun:openProfiles,
   profilesBack:()=>show('title'),
   backToSlots:()=>{highlightedSlotId='';renderProfiles();},
-  selectSlot:chooseSelectedSlot,
-  restartJourney:restartSelectedJourney,
+  selectSlot:profileController.chooseSelectedSlot,
+  restartJourney:profileController.restartSelectedJourney,
   confirmCharacter:start,
   continueRun:openProfiles,
   saveBtn:saveAndQuit,
