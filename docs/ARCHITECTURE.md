@@ -24,7 +24,8 @@ index.html
 | --- | --- | --- |
 | `src/main.js` | 调用应用工厂启动游戏 | 不承载业务规则 |
 | `src/app/create-game-app.js` | 运行时状态、依赖注入、服务/控制器/UI 装配、调试接口 | 当前组合根较大；新业务逻辑应下沉到对应模块 |
-| `src/controllers/combat-controller.js` | 战斗开始/结束、出牌、药水、敌人行动、回合恢复和胜利流程 | 编排流程，不重复实现规则 |
+| `src/controllers/combat-controller.js` | 卡牌远征战斗开始/结束、出牌、药水、敌人行动、回合恢复和胜利流程 | 编排流程，不重复实现规则 |
+| `src/controllers/dungeon-controller.js` | 动作地牢实时帧循环、移动输入、近战攻击、闪避、敌人波次和 Boss 结算 | 只持有动作地牢内存状态，不接入卡牌远征存档与回合控制器 |
 | `src/controllers/route-controller.js` | 路线节点、营火、商店、事件、幕间奖励和最终通关 | 通过系统服务和 UI 回调完成状态转换 |
 | `src/controllers/profile-controller.js` | 存档槽选择、继续、重开、删除和损坏存档归档 | 不负责存档格式的完整校验 |
 | `src/controllers/developer-card-editor.js` | 开发者卡牌编辑和本地持久化 | 仅处理开发者卡牌配置 |
@@ -32,7 +33,8 @@ index.html
 | `src/core/profile-service.js` | 三个存档槽、旧档迁移、槽位备份与恢复归档 | 当前槽位有效性判断比主存档校验浅，详见风险审查 |
 | `src/data/game-data.js` | 卡牌、英雄、敌人和基础卡牌数据 | 不依赖 DOM |
 | `src/data/game-config.js` | 路线节点、幕配置、遗物、药水和图鉴分类 | 不持有对局状态 |
-| `src/systems/combat-rules.js` | 洗牌、抽牌、意图规划、伤害、格挡和敌人回合结算 | 规则模块，不操作 DOM |
+| `src/systems/combat-rules.js` | 卡牌远征洗牌、抽牌、意图规划、伤害、格挡和敌人回合结算 | 规则模块，不操作 DOM |
+| `src/systems/dungeon-rules.js` | 动作地牢初始状态、向量归一化、距离和边界计算 | 与卡牌战斗规则隔离的纯规则模块 |
 | `src/systems/route-system.js` | 四幕路线生成、连通性、节点可选性和进度结算 | 规则模块，不操作 DOM |
 | `src/systems/reward-system.js` | 战斗奖励、遗物、药水、商店、移牌、休息和锻造 | 规则模块，不操作 DOM |
 | `src/systems/event-system.js` | 随机事件池、选项条件和效果 | 通过注入的状态访问器工作 |
@@ -43,7 +45,7 @@ index.html
 | `src/ui/event-bindings.js` | 静态控件事件与页面生命周期事件 | 将 DOM 事件转发给控制器/UI |
 | `src/ui/card-art.js` | 卡牌 SVG 插画生成 | 无网络图片依赖 |
 | `src/ui/*.css` | 设计令牌、基础样式、页面布局和功能覆盖 | 样式不应改变游戏规则 |
-| `tests/e2e/` | Playwright 浏览器和规则回归 | UI 测试与调试接口测试需区分 |
+| `tests/e2e/` | Playwright 浏览器和规则回归，包括 `dungeon-mode.spec.cjs` 的动作地牢专项验证 | UI 测试与调试接口测试需区分 |
 
 ## 3. 运行状态与依赖方向
 
@@ -73,7 +75,14 @@ index.html
 - 战斗胜利后奖励系统结算资源，控制器保存待处理奖励，用户选取/跳过奖励后才推进路线。
 - 战斗存档包括敌人快照和活动节点 ID，刷新后可以恢复进行中的战斗。
 
-### 4.3 奖杯与进阶
+### 4.3 独立动作地牢模式
+
+- 主菜单的“动作地牢”入口进入独立 screen；经典卡牌远征入口、战斗控制器和存档服务不参与该模式。
+- `dungeon-controller.js` 使用 `requestAnimationFrame` 驱动实时战斗，支持 WASD/方向键、屏幕虚拟摇杆、长剑攻击和带短暂无敌帧的翻滚。
+- 当前原型包含单场地牢战斗、普通敌人波次和地牢守卫 Boss。动作地牢状态只保存在内存中，退出即重置，不会改写卡牌远征的 localStorage 键。
+- 后续扩展应继续保持模式隔离：地牢房间、宝箱、装备和局外成长进入独立的 dungeon 数据/规则/存档命名空间，不复用卡牌远征的回合制战斗流程。
+
+### 4.4 奖杯与进阶
 
 - `ascension-system.js` 分英雄保存通关次数和无限挑战纪录。
 - 七次成功完成四幕远征后解锁全部奖杯；后续通关记录无限挑战进度。
