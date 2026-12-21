@@ -5,7 +5,8 @@ export const BUILD_ARCHETYPES = Object.freeze({
   bulwark: Object.freeze({ name: '壁垒', threshold: 3, advancedThreshold: 5, effect: '卡牌格挡 +2', advancedEffect: '每回合首次获得格挡额外 +4' }),
   counter: Object.freeze({ name: '反击', threshold: 3, advancedThreshold: 5, effect: '反击伤害 +2', advancedEffect: '每回合首次架势反击额外 +3' }),
   cycle: Object.freeze({ name: '循环', threshold: 3, advancedThreshold: 5, effect: '每回合首次抽牌效果额外抽 1 张', advancedEffect: '触发循环时额外回复 1 点能量' }),
-  sustain: Object.freeze({ name: '续航', threshold: 3, advancedThreshold: 5, effect: '治疗效果 +2', advancedEffect: '每回合首次治疗额外获得 4 点格挡' })
+  sustain: Object.freeze({ name: '续航', threshold: 3, advancedThreshold: 5, effect: '治疗效果 +2', advancedEffect: '每回合首次治疗额外获得 4 点格挡' }),
+  hex: Object.freeze({ name: '诅咒', threshold: 3, advancedThreshold: 5, effect: '施加易伤 +1 回合', advancedEffect: '每回合首次施加易伤再额外 +1 回合' })
 });
 
 export function createBuildSynergySystem({ cards }) {
@@ -35,7 +36,7 @@ export function createBuildSynergySystem({ cards }) {
     const profile = getDeckProfile(deck);
     const result = {
       damageBonus: 0, burnBonus: 0, blockBonus: 0, counterBonus: 0,
-      drawBonus: 0, healBonus: 0, energyBonus: 0, healBlockBonus: 0,
+      drawBonus: 0, healBonus: 0, energyBonus: 0, healBlockBonus: 0, vulnerableBonus: 0,
       consumeFlags: [], triggered: []
     };
     if (profile.power.tier > 0 && card.type === '攻击' && card.damage) {
@@ -86,6 +87,14 @@ export function createBuildSynergySystem({ cards }) {
         result.consumeFlags.push('sustainWardUsed');
         result.triggered.push('续航 II：本回合首次治疗额外获得 4 点格挡');
       } else result.triggered.push('续航：治疗 +2');
+    }
+    if (profile.hex.tier > 0 && card.vulnerable) {
+      result.vulnerableBonus = 1;
+      if (profile.hex.tier >= 2 && !combat.hexAmplifiedUsed) {
+        result.vulnerableBonus += 1;
+        result.consumeFlags.push('hexAmplifiedUsed');
+        result.triggered.push('诅咒 II：本回合首次施加易伤额外 +1 回合');
+      } else result.triggered.push('诅咒：易伤持续时间 +1 回合');
     }
     return Object.freeze(result);
   }
