@@ -43,6 +43,9 @@ jobs:
       - name: Run save and trophy integrity tests
         if: github.event_name != 'workflow_dispatch'
         run: npm run test:data-integrity
+      - name: Run card interaction tests
+        if: github.event_name != 'workflow_dispatch'
+        run: npm run test:card-interactions
       - name: Run complete browser regression (manual dispatch only)
         if: github.event_name == 'workflow_dispatch'
         run: npm test
