@@ -114,3 +114,35 @@ test('random events do not repeat within an act until the pool is exhausted', as
   expect(result.resetAfterExhaustion).toBe(1);
   expect(result.nextActFirst).toBe('event-0');
 });
+
+
+test('event controller owns act-scoped selection state and saves each selection', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.eventController));
+  const result = await page.evaluate(() => {
+    const events = Array.from({ length: 3 }, (_, index) => ({ title: 'event-' + index }));
+    const state = { routeStep: 0 };
+    let saves = 0;
+    const controller = window.EmberQuestDebug.eventController.createEventController({
+      getState: () => state,
+      getActiveNode: () => ({ act: 2 }),
+      events,
+      chooseEventForAct: window.EmberQuestDebug.events.chooseEventForAct,
+      save: () => { saves += 1; return true; },
+      random: () => 0
+    });
+    const firstAct = [controller.getRandomEvent().title, controller.getRandomEvent().title, controller.getRandomEvent().title];
+    const nextSelection = controller.getRandomEvent().title;
+    return {
+      firstAct,
+      uniqueFirstAct: new Set(firstAct).size,
+      nextSelection,
+      seen: state.eventsSeenByAct[2],
+      saves
+    };
+  });
+  expect(result.uniqueFirstAct).toBe(3);
+  expect(result.nextSelection).toBe('event-0');
+  expect(result.seen).toEqual(['event-0']);
+  expect(result.saves).toBe(4);
+});
