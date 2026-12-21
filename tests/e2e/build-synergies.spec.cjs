@@ -51,11 +51,12 @@ test('Burn detonation consumes the live burn stack and converts it into immediat
     debug.enemy.vulnerable = 0;
     debug.state.combat.hand = ['cinderRain'];
     debug.state.combat.energy = 3;
+    debug.state.combat.weakenedTurns = 1;
     debug.renderBattle();
   });
   await page.locator('#hand .card').click();
   await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.cardActionBusy)).toBe(false);
-  await expect(page.locator('#enemyHp')).toHaveText('生命 77/100');
+  await expect(page.locator('#enemyHp')).toHaveText('生命 83/100');
   await expect(page.locator('#enemyTitle')).not.toContainText('灼烧');
   await expect(page.locator('#battleLog')).toContainText('消耗 7 层灼烧');
 });
