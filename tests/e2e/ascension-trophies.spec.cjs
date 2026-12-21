@@ -290,3 +290,57 @@ test('final victory retry keeps trophy count stable when the run-completion save
   expect(result.notices).toHaveLength(1);
   expect(result.notices[0]).toContain('远征完成状态未能保存');
 });
+
+test('retrying a final-boss reward choice cannot grant multiple cards', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createCombatController } = await import('/src/controllers/combat-controller.js');
+    const state = {
+      hero: 'knight',
+      deck: [],
+      combat: { turn: 1 },
+      pendingRewards: null,
+      relics: [],
+      potions: []
+    };
+    let rewardPayload;
+    let finishAttempts = 0;
+    const controller = createCombatController({
+      getState: () => state,
+      getEnemy: () => ({ name: '星陨巨像', hp: 0 }),
+      setEnemy: () => {},
+      getActiveNode: () => ({ type: 'boss', floor: 60 }),
+      cards: {},
+      heroes: {},
+      enemies: [],
+      acts: [],
+      relics: {},
+      rewardSystem: {
+        applyVictoryRewards: () => ({ earned: 100, relicDrop: null, potionDrop: null }),
+        rollRewardCards: () => ['card-a', 'card-b']
+      },
+      combatRules: {},
+      getUI: () => ({ renderRewards: payload => { rewardPayload = payload; } }),
+      getById: () => ({}),
+      document: {},
+      showScreen: () => {},
+      save: () => true,
+      finishRouteNode: () => { finishAttempts += 1; }
+    });
+
+    controller.winBattle();
+    rewardPayload.onChoose('card-a');
+    rewardPayload.onChoose('card-b');
+    return {
+      deck: state.deck,
+      pendingRewards: state.pendingRewards,
+      finishAttempts
+    };
+  });
+
+  expect(result).toEqual({
+    deck: ['card-a'],
+    pendingRewards: null,
+    finishAttempts: 2
+  });
+});
