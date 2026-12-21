@@ -531,14 +531,16 @@ test('developer mode manages only built-in cards and does not create custom card
   );
   expect(legacyDefinition.name).toBe('历史自定义卡');
 
-  const { createRewardSystem } = await import('/src/systems/reward-system.js');
-  const rewards = createRewardSystem({
-    cards: {
-      strike: { rarity: 'common', hero: 'knight' },
-      legacy_custom: { rarity: 'common', hero: 'knight' }
-    },
-    availableCardIds: ['strike'],
-    relics: {}, potions: {}, random: () => 0
+  const rewardCards = await page.evaluate(() => {
+    const rewards = window.EmberQuestDebug.rewards.createRewardSystem({
+      cards: {
+        strike: { rarity: 'common', hero: 'knight' },
+        legacy_custom: { rarity: 'common', hero: 'knight' }
+      },
+      availableCardIds: ['strike'],
+      relics: {}, potions: {}, random: () => 0
+    });
+    return rewards.rollRewardCards('normal', 'knight');
   });
-  expect(rewards.rollRewardCards('normal', 'knight')).toEqual(['strike']);
+  expect(rewardCards).toEqual(['strike']);
 });
