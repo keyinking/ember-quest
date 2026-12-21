@@ -71,6 +71,9 @@ export function createDungeonController({ document: documentRef, window: windowR
     opened = false;
     keys.clear();
     joystick = { x: 0, y: 0 };
+    state = null;
+    if ($('dungeonIntro')) $('dungeonIntro').hidden = false;
+    if ($('dungeonGamePanel')) $('dungeonGamePanel').hidden = true;
   }
 
   function attack() {
