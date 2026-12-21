@@ -152,8 +152,11 @@ test('save validation refuses corrupt in-memory state without overwriting the la
   await page.reload();
 
   await expect(page.locator('#newRun')).toBeEnabled();
-  await openActiveProfile(page);
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.occupied .profile-continue').first().click();
   await expect(page.locator('#profiles')).toHaveClass(/active/);
+  await expect(page.locator('#slotSummary')).toContainText('存档数据异常');
+  await expect(page.locator('#selectSlot')).toBeDisabled();
   expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
 
@@ -308,8 +311,9 @@ test('combat save without a valid enemy snapshot is rejected instead of resuming
   await expect(page.locator('#newRun')).toBeEnabled();
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.occupied .profile-continue').first().click();
-  await page.locator('#selectSlot').click();
   await expect(page.locator('#profiles')).toHaveClass(/active/);
+  await expect(page.locator('#slotSummary')).toContainText('存档数据异常');
+  await expect(page.locator('#selectSlot')).toBeDisabled();
   expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
 
@@ -333,8 +337,9 @@ test('combat save with an unknown active route node is rejected before continuin
   await expect(page.locator('#newRun')).toBeEnabled();
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card.occupied .profile-continue').first().click();
-  await page.locator('#selectSlot').click();
   await expect(page.locator('#profiles')).toHaveClass(/active/);
+  await expect(page.locator('#slotSummary')).toContainText('存档数据异常');
+  await expect(page.locator('#selectSlot')).toBeDisabled();
   expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
 
