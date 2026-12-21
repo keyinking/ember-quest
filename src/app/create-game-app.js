@@ -209,8 +209,6 @@ nodeUI = createNodeUI({
 });
 profileController = createProfileController({
  profileService,
- heroes: HEROES,
- storage: window.localStorage,
  window,
  getHighlightedSlotId: () => highlightedSlotId,
  setHighlightedSlotId: value => { highlightedSlotId = value; },
