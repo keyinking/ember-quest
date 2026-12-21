@@ -199,3 +199,38 @@ test('deleting the active profile clears only its slot and preserves another occ
   expect(JSON.parse(remaining.slot2).game.gold).toBe(88);
   expect(remaining.active).toBeNull();
 });
+
+
+test('profile controller owns save-and-quit and abandon journey lifecycle', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => {
+    window.EmberQuestDebug.state.gold = 73;
+  });
+
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('#title')).toHaveClass(/active/);
+  const saved = await page.evaluate(() => {
+    const id = localStorage.getItem('emberQuestActiveSaveSlot_v1');
+    const payload = JSON.parse(localStorage.getItem('emberQuestRunSlot_v1_' + id) || 'null');
+    return { id, gold: payload?.game?.gold };
+  });
+  expect(saved).toEqual({ id: 'slot-1', gold: 73 });
+
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.occupied').first().locator('.profile-continue').click();
+  await page.locator('#selectSlot').click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#abandonRun').click();
+
+  await expect(page.locator('#title')).toHaveClass(/active/);
+  const abandoned = await page.evaluate(() => ({
+    active: localStorage.getItem('emberQuestActiveSaveSlot_v1'),
+    primary: localStorage.getItem('emberQuestRunSlot_v1_slot-1'),
+    backup: localStorage.getItem('emberQuestRunSlot_v1_slot-1.backup')
+  }));
+  expect(abandoned).toEqual({ active: null, primary: null, backup: null });
+});
