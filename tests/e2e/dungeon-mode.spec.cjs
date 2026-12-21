@@ -7,6 +7,8 @@ test.describe('独立动作地牢模式', () => {
     await expect(page.locator('.mode-grid .mode-card')).toHaveCount(2);
     await expect(page.locator('#cardModeTitle')).toHaveText('经典卡牌远征');
     await expect(page.locator('#dungeonModeTitle')).toHaveText('余烬地牢');
+    await expect(page.locator('.mode-card--dungeon .mode-card-kicker')).toContainText('实验玩法');
+    await expect(page.locator('.mode-card--dungeon .mode-card-features')).toContainText('刷新页面会重置');
     await expect(page.locator('.mode-card--cards .mode-card-features')).toContainText('卡组构筑');
     await expect(page.locator('.mode-card--dungeon .mode-card-features')).toContainText('自由移动');
     await expect(page.locator('#newRun')).toBeVisible();
