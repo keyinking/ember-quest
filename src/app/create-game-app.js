@@ -22,7 +22,7 @@ export function createGameApp({ document: documentRef = globalThis.document, win
   const document = documentRef;
   const window = windowRef;
 const $=id=>document.getElementById(id),SAVE_KEY='emberQuestSave_v2';
-function svgArt(kind){ return renderCardArt(kind); }
+function svgArt(kind, card=null){ return renderCardArt(kind, card); }
 function heroArt(kind){
  const portraits={
   knight:['portrait-hero-knight','灰烬骑士','./assets/characters/ash-knight.png','pixel-sprite'],
