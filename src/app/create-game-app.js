@@ -151,6 +151,7 @@ const developerCardEditor = createDeveloperCardEditor({
  document,
  getById:$,
  getStorage:()=>window.localStorage,
+ isCardReferenced:cardId=>profileService.referencesCard(cardId),
  rarityLabel,
  confirmAction:message=>window.confirm(message)
 });
