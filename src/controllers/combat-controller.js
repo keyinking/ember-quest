@@ -327,13 +327,15 @@ export function createCombatController({
     combat.energy -= card.cost;
     combat.hand.splice(index, 1);
     combat.discard.push(id);
-    const { damage: baseDamage, resonance } = calculateCardDamage({
+    const { damage: baseDamage, damageBeforeWeakness, weakened, resonance } = calculateCardDamage({
       card,
       hero: current.hero,
       combat
     });
     const interaction = resolveCardInteractions({ card, enemy, combat });
-    let damage = baseDamage + interaction.damageBonus;
+    let damage = weakened
+      ? Math.floor((damageBeforeWeakness + interaction.damageBonus) * 0.75)
+      : damageBeforeWeakness + interaction.damageBonus;
     if (interaction.burnConsumed > 0) enemy.burn = Math.max(0, enemy.burn - interaction.burnConsumed);
     interaction.messages.forEach(log);
     if (card.type === '攻击' && current.relics.includes('hunterMark') && !combat.hunterMarkUsed) {
