@@ -40,7 +40,7 @@ export function renderCardArt(key='card-default', card=null) {
   const artKey=String(card?.art || '');
   const hero=card?.hero || (id.startsWith('knight')?'knight':id.startsWith('witch')?'witch':'neutral');
   const p=PALETTES[PALETTES[hero] ? hero : 'neutral'];
-  const motif=motifFor(id+'-'+artKey), seed=hash(id+'-'+artKey), uid='art-'+seed.toString(36);
+  const motif=motifFor(artKey || id), seed=hash(id+'-'+artKey), uid='art-'+seed.toString(36);
   const scene=SCENES[motif], sparks=Array.from({length:18},(_,i)=>{
     const x=(seed*(i+11)*17)%210+5, y=(seed*(i+7)*13)%180+5, r=1+(seed+i*5)%3;
     return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+p.light+'" opacity="'+(.22+(i%4)*.12)+'"/>';
