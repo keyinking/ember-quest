@@ -16,24 +16,24 @@
 | `combat-decision-system.spec.cjs` | 力量倍率、能量、构筑协同、卡牌升级、遗物和状态展示 |
 | `combat-recovery-animation.spec.cjs` | 战斗恢复、敌人行动动画及恢复状态 |
 | `enemy-animations.spec.cjs` | 玩家/敌人基线、敌人动画、意图固定锚点和 reduced-motion |
-| `save-hardening.spec.cjs` | 存档校验、备份恢复、战斗恢复、路线迁移、存储失败和无效战斗快照 |
+| `save-hardening.spec.cjs` | 存档校验、备份恢复、战斗恢复、路线迁移、存储失败、深层损坏归档和待完成通关恢复 |
 | `profile-slots.spec.cjs` | 三个存档槽隔离、旧档/损坏档归档和重开 |
 | `run-lifecycle.spec.cjs` | 保存退出、继续旅途和放弃确认 |
 | `route-generation.spec.cjs` | 路线生成、连通性和节点选择 |
 | `four-act-player-journey.spec.cjs` | 双英雄四幕完整流程，需显式运行 `test:full` |
-| `ascension-trophies.spec.cjs` | 奖杯、进阶惩罚和无限挑战记录 |
+| `ascension-trophies.spec.cjs` | 奖杯、进阶惩罚、无限挑战记录、同一 run ID 幂等和写入失败重试 |
 | `build-synergies.spec.cjs` | 六类构筑阶段和协同效果 |
 | `card-content.spec.cjs` | 卡牌字段、英雄归属和卡牌内容展示 |
 | `event-variety.spec.cjs` | 事件池选择和每幕事件多样性 |
 | `expedition-ui.spec.cjs` / `hero-player-flow.spec.cjs` | 远征界面和英雄可见操作流程 |
 
-测试目录中还保留 `mobile-ux.spec.cjs`，但移动端不是当前产品验收目标；该文件目前仍会被 main push 的默认 `npm test` 发现，这是待清理的范围不一致。
+测试目录中还保留 `mobile-ux.spec.cjs`，但 PR #35 已通过 Playwright `testIgnore` 将其排除在默认测试集合之外；移动端不是当前产品验收目标。
 
 ## CI 执行策略
 
-- PR：质量门禁 + 冒烟 + 与战斗、伤害、恢复、意图布局相关的专项测试。
-- main push：完整默认 Playwright 测试 + 双英雄四幕完整流程 + Pages 部署。
-- 每日/手动完整玩法工作流：单独执行双英雄四幕流程。
+- PR：质量门禁 + 冒烟 + 伤害、恢复、意图布局和存档/奖杯数据完整性专项测试；不默认执行 20 回合专项或完整玩家旅程。
+- main push：质量门禁 + 冒烟、伤害、恢复、意图布局和数据完整性专项 + Pages 部署。
+- 完整浏览器回归与双英雄四幕流程仅在手动触发时执行。
 - 工作流顶层并发组会取消同一 ref 上较旧的运行；检查 CI 时必须区分被取消、跳过和真正失败的 job。
 
 ## 已知验证边界

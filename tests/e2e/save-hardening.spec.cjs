@@ -229,3 +229,122 @@ test('combat save with an unknown active route node is rejected before continuin
   await expect(page.locator('#profiles')).toHaveClass(/active/);
   expect(await page.evaluate(() => window.EmberQuestDebug.hasSave())).toBe(false);
 });
+
+test('profile slots reject deeply invalid saves and archive both raw snapshots before restart', async ({ page }) => {
+  await createCharacter(page);
+  await page.locator('#saveBtn').click();
+  const key = await getActiveSaveKey(page);
+  const corrupted = await page.evaluate(key => {
+    const primary = JSON.parse(localStorage.getItem(key));
+    const backup = JSON.parse(localStorage.getItem(key + '.backup') || localStorage.getItem(key));
+    primary.game.hp = -7;
+    backup.game.hp = -9;
+    localStorage.setItem(key, JSON.stringify(primary));
+    localStorage.setItem(key + '.backup', JSON.stringify(backup));
+    return {
+      primary: localStorage.getItem(key),
+      backup: localStorage.getItem(key + '.backup')
+    };
+  }, key);
+
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.occupied').first().click();
+  await expect(page.locator('#slotSummary')).toContainText('存档数据异常');
+  await expect(page.locator('#restartJourney')).toContainText('备份损坏存档');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#restartJourney').click();
+
+  const archived = await page.evaluate(key => {
+    const primaryKey = Object.keys(localStorage).find(name =>
+      name.startsWith(key + '.recovery-')
+    );
+    const backupKey = Object.keys(localStorage).find(name =>
+      name.startsWith(key + '.backup.recovery-')
+    );
+    return {
+      primary: primaryKey ? localStorage.getItem(primaryKey) : null,
+      backup: backupKey ? localStorage.getItem(backupKey) : null,
+      activePrimary: localStorage.getItem(key),
+      activeBackup: localStorage.getItem(key + '.backup')
+    };
+  }, key);
+
+  expect(archived.primary).toBe(corrupted.primary);
+  expect(archived.backup).toBe(corrupted.backup);
+  expect(archived.activePrimary).toBeNull();
+  expect(archived.activeBackup).toBeNull();
+  await expect(page.locator('#characters')).toHaveClass(/active/);
+});
+
+test('slot progress uses the validated backup snapshot when the primary is corrupt', async ({ page }) => {
+  await createCharacter(page);
+  await page.locator('#saveBtn').click();
+  const key = await getActiveSaveKey(page);
+  await page.evaluate(key => {
+    const primary = JSON.parse(localStorage.getItem(key));
+    const backup = JSON.parse(localStorage.getItem(key + '.backup') || localStorage.getItem(key));
+    backup.game.floor = 9;
+    backup.game.routeStep = 8;
+    localStorage.setItem(key + '.backup', JSON.stringify(backup));
+    primary.game.hp = -1;
+    localStorage.setItem(key, JSON.stringify(primary));
+  }, key);
+
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.occupied').first().click();
+  await expect(page.locator('#slotSummary')).toContainText('第 9 层');
+});
+
+test('continuing a run resumes a persisted pending final victory', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createProfileController } = await import('/src/controllers/profile-controller.js');
+    const restoredState = { hero: 'knight', pendingFinalVictory: true, runId: 'pending-final-run' };
+    let state = null;
+    let finishCalls = 0;
+    let shownScreen = '';
+    const controller = createProfileController({
+      profileService: {
+        setActive: () => true,
+        get: id => ({ id, hero: 'knight' })
+      },
+      heroes: { knight: {} },
+      window: { alert: () => {}, confirm: () => true },
+      getHighlightedSlotId: () => 'slot-1',
+      setHighlightedSlotId: () => {},
+      getSelectedSlotId: () => '',
+      setSelectedSlotId: () => {},
+      getSelectedHero: () => 'knight',
+      setSelectedHero: () => {},
+      getActiveProfile: () => null,
+      setActiveProfile: () => {},
+      getState: () => state,
+      setState: value => { state = value; },
+      setEnemy: () => {},
+      setActiveNode: () => {},
+      saveService: {
+        load: () => { state = restoredState; return true; }
+      },
+      getRouteController: () => ({ finishRouteNode: () => { finishCalls += 1; } }),
+      getCombatController: () => ({ resetLog: () => {} }),
+      getNodeUI: () => ({}),
+      showScreen: id => { shownScreen = id; },
+      renderProfiles: () => {},
+      refreshTitleMenu: () => {}
+    });
+    controller.continueProfile('slot-1');
+    return {
+      finishCalls,
+      shownScreen,
+      pendingFinalVictory: state.pendingFinalVictory,
+      runId: state.runId
+    };
+  });
+
+  expect(result).toEqual({
+    finishCalls: 1,
+    shownScreen: '',
+    pendingFinalVictory: true,
+    runId: 'pending-final-run'
+  });
+});

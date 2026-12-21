@@ -41,7 +41,7 @@ npm run test:full
 
 当前产品验收目标为 PC 桌面浏览器。新增 UI、战斗布局、卡牌交互和视觉验收均以桌面环境为准，不将移动端适配或移动端布局测试作为 PC 功能 PR 的验收条件。
 
-仓库仍保留 `src/ui/mobile-ux.css` 和 `tests/e2e/mobile-ux.spec.cjs`。当前 `pages.yml` 在 main push 时执行通用 `npm test`，因此该移动端测试仍会被默认测试命令发现；PR 专项命令没有单独调用它。该现状与产品验收范围不一致，属于后续代码清理事项。本次文档更新不删除样式或测试文件。
+仓库仍保留 `src/ui/mobile-ux.css` 和 `tests/e2e/mobile-ux.spec.cjs`。PR #35 在 Playwright 配置中将 `mobile-ux.spec.cjs` 加入 `testIgnore`，因此 main 默认 `npm test` 和 PR 测试均不再执行该移动端测试；遗留 CSS/测试文件仍保留。该变更等待 CI 验证。
 
 ## 4. 开发约束
 
@@ -60,9 +60,10 @@ npm run test:full
 
 - 触发：推送到 `main`、面向 `main` 的 Pull Request、手动触发。
 - PR：运行静态质量门禁、冒烟、战斗回合、伤害结算、战斗恢复/动画、敌人意图布局专项；PR 不部署 Pages。
-- main push：运行 `npm test` 完整默认浏览器测试；之后执行双英雄四幕完整流程；两项均通过后才运行 Pages 部署。
+- main push：运行质量门禁、冒烟、伤害、恢复、意图布局和数据完整性专项；通过后部署 Pages。
+- 完整浏览器回归和双英雄四幕完整流程仅由手动 `workflow_dispatch` 触发，不作为每次 PR/main push 的默认门禁。
 - 部署 job 单独使用 `pages` 并发组，并设置 `cancel-in-progress: false`。
-- 但 workflow 顶层并发组设置了 `cancel-in-progress: true`。因此同一 ref 的新 workflow 可能取消旧 workflow；不能笼统声称所有测试和部署都不会被取消。
+- PR #35 将 workflow 顶层并发组调整为 `cancel-in-progress: false`：正在执行的 run 不会被新提交取消，但 GitHub 仍可能替换尚未开始的 pending run。
 - 测试 job 不获得 Pages 写权限；部署 job 才获得 `pages: write` 和 OIDC 权限。
 
 ### `full-gameplay.yml`

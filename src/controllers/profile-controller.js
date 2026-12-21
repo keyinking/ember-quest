@@ -2,7 +2,6 @@
 export function createProfileController({
   profileService,
   heroes,
-  storage,
   window,
   getHighlightedSlotId,
   setHighlightedSlotId,
@@ -17,6 +16,7 @@ export function createProfileController({
   setEnemy,
   setActiveNode,
   saveService,
+  getRouteController,
   getCombatController,
   getNodeUI,
   showScreen,
@@ -24,12 +24,7 @@ export function createProfileController({
   refreshTitleMenu
 }) {
   function readSlotFloor(id) {
-    try {
-      const value = JSON.parse(storage.getItem(profileService.getSaveKey(id)) || 'null');
-      return value?.game?.floor || 1;
-    } catch {
-      return 1;
-    }
+    return profileService.get(id)?.floor || 1;
   }
 
   function openProfiles() {
@@ -58,7 +53,9 @@ export function createProfileController({
 
     if (saveService.load()) {
       const state = getState();
-      if (state.pendingRewards) {
+      if (state.pendingFinalVictory) {
+        getRouteController().finishRouteNode();
+      } else if (state.pendingRewards) {
         getCombatController().resumePendingVictory();
       } else if (state.combat?.enemy) {
         getCombatController().resetLog();

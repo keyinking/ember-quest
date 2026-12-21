@@ -33,13 +33,13 @@ test('ascension rules apply distinct hero penalties and award seven trophies bef
     const witchFinalPenalty = system.getRunModifiers('witch', 54, 6);
     const awards = [];
     for (let index = 0; index < 8; index += 1) {
-      awards.push(system.recordVictory('knight'));
+      awards.push(system.recordVictory('knight', 'knight-run-' + index));
     }
     const witchValues = new Map();
     const witchStorage = { getItem: key => witchValues.get(key) || null, setItem: (key, value) => witchValues.set(key, value) };
     const witchSystem = createAscensionSystem({ heroes: { witch: {} }, storage: witchStorage });
     let witchFinalAward;
-    for (let index = 0; index < 7; index += 1) witchFinalAward = witchSystem.recordVictory('witch');
+    for (let index = 0; index < 7; index += 1) witchFinalAward = witchSystem.recordVictory('witch', 'witch-run-' + index);
     return {
       initial: initial.completedRuns,
       knightPenalty,
@@ -108,4 +108,239 @@ test('hero selection explains the next run penalty before starting an expedition
   await expect(page.locator('#characterChoices')).toContainText('秘仪试炼');
   await expect(page.locator('#characterChoices')).toContainText('每次进阶降低 10 点最大生命');
   await expect(page.locator('#characterChoices')).toContainText('每次进阶少抽 1 张初始手牌');
+});
+
+test('trophy victory recording is idempotent for the same completed run', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
+    const values = new Map();
+    const storage = {
+      getItem: key => values.get(key) || null,
+      setItem: (key, value) => values.set(key, value)
+    };
+    const system = createAscensionSystem({ heroes: { knight: {}, witch: {} }, storage });
+    const first = system.recordVictory('knight', 'stable-run-001');
+    const duplicate = system.recordVictory('knight', 'stable-run-001');
+    const secondRun = system.recordVictory('knight', 'stable-run-002');
+    return {
+      firstSaved: first.saved,
+      firstAlreadyRecorded: first.alreadyRecorded,
+      duplicateSaved: duplicate.saved,
+      duplicateAlreadyRecorded: duplicate.alreadyRecorded,
+      secondRunAlreadyRecorded: secondRun.alreadyRecorded,
+      progress: system.getProgress('knight')
+    };
+  });
+
+  expect(result).toEqual({
+    firstSaved: true,
+    firstAlreadyRecorded: false,
+    duplicateSaved: true,
+    duplicateAlreadyRecorded: true,
+    secondRunAlreadyRecorded: false,
+    progress: {
+      completedRuns: 2,
+      bestInfiniteLevel: 0,
+      unlockedTrophies: 2,
+      nextChallengeLevel: 3,
+      infiniteLevel: 0
+    }
+  });
+});
+
+test('failed trophy storage write can be retried without double-counting', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
+    const values = new Map();
+    let failWrites = true;
+    const storage = {
+      getItem: key => values.get(key) || null,
+      setItem: (key, value) => {
+        if (failWrites) throw new DOMException('Storage disabled', 'QuotaExceededError');
+        values.set(key, value);
+      }
+    };
+    const system = createAscensionSystem({ heroes: { knight: {} }, storage });
+    const failed = system.recordVictory('knight', 'retryable-run-001');
+    failWrites = false;
+    const retry = system.recordVictory('knight', 'retryable-run-001');
+    const duplicate = system.recordVictory('knight', 'retryable-run-001');
+    return {
+      failed: failed.saved,
+      retry: retry.saved,
+      duplicate: duplicate.alreadyRecorded,
+      progress: system.getProgress('knight')
+    };
+  });
+
+  expect(result).toEqual({
+    failed: false,
+    retry: true,
+    duplicate: true,
+    progress: {
+      completedRuns: 1,
+      bestInfiniteLevel: 0,
+      unlockedTrophies: 1,
+      nextChallengeLevel: 2,
+      infiniteLevel: 0
+    }
+  });
+});
+
+test('final victory retry keeps trophy count stable when the run-completion save fails', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createAscensionSystem } = await import('/src/systems/ascension-system.js');
+    const { createRouteController } = await import('/src/controllers/route-controller.js');
+    const values = new Map();
+    const storage = {
+      getItem: key => values.get(key) || null,
+      setItem: (key, value) => values.set(key, value)
+    };
+    const ascension = createAscensionSystem({ heroes: { knight: {} }, storage });
+    const state = {
+      hero: 'knight',
+      runId: 'final-boss-run-001',
+      wins: 24,
+      hp: 31,
+      maxHp: 72,
+      victoryRecorded: false
+    };
+    let saveCount = 0;
+    let durable = null;
+    let screen = '';
+    const notices = [];
+    let completeNodeCalls = 0;
+    const controller = createRouteController({
+      getState: () => state,
+      getActiveNode: () => ({ id: 'act-four-boss', type: 'boss' }),
+      setActiveNode: () => {},
+      routeRules: {
+        completeNode: () => {
+          completeNodeCalls += 1;
+          return { boss: true, actIndex: 3 };
+        }
+      },
+      rewardSystem: {},
+      ascensionSystem: ascension,
+      getNodeUI: () => ({}),
+      getCombatController: () => ({}),
+      getUI: () => ({ renderVictoryTrophy: () => {} }),
+      getById: id => id === 'dead'
+        ? { querySelector: () => ({ textContent: '' }) }
+        : { textContent: '' },
+      save: () => {
+        saveCount += 1;
+        if (saveCount === 2) return false;
+        durable = {
+          pendingFinalVictory: state.pendingFinalVictory,
+          runId: state.runId,
+          victoryRecorded: state.victoryRecorded
+        };
+        return true;
+      },
+      showScreen: id => { screen = id; },
+      notify: message => notices.push(message)
+    });
+
+    controller.finishRouteNode();
+    const afterFirstAttempt = {
+      completedRuns: ascension.getProgress('knight').completedRuns,
+      victoryRecorded: state.victoryRecorded,
+      pendingFinalVictory: state.pendingFinalVictory,
+      screen,
+      saveCount
+    };
+
+    // Restore the last durable pending marker as if the page had reloaded.
+    Object.assign(state, durable, { victoryRecorded: false });
+    screen = '';
+    controller.finishRouteNode();
+    return {
+      afterFirstAttempt,
+      afterRetry: {
+        completedRuns: ascension.getProgress('knight').completedRuns,
+        victoryRecorded: state.victoryRecorded,
+        pendingFinalVictory: state.pendingFinalVictory,
+        screen,
+        saveCount
+      },
+      completeNodeCalls,
+      notices
+    };
+  });
+
+  expect(result.afterFirstAttempt).toEqual({
+    completedRuns: 1,
+    victoryRecorded: true,
+    pendingFinalVictory: false,
+    screen: 'dead',
+    saveCount: 2
+  });
+  expect(result.afterRetry).toEqual({
+    completedRuns: 1,
+    victoryRecorded: true,
+    pendingFinalVictory: false,
+    screen: 'dead',
+    saveCount: 4
+  });
+  expect(result.completeNodeCalls).toBe(1);
+  expect(result.notices).toHaveLength(1);
+  expect(result.notices[0]).toContain('远征完成状态未能保存');
+});
+
+test('retrying a final-boss reward choice cannot grant multiple cards', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createCombatController } = await import('/src/controllers/combat-controller.js');
+    const state = {
+      hero: 'knight',
+      deck: [],
+      combat: { turn: 1 },
+      pendingRewards: null,
+      relics: [],
+      potions: []
+    };
+    let rewardPayload;
+    let finishAttempts = 0;
+    const controller = createCombatController({
+      getState: () => state,
+      getEnemy: () => ({ name: '星陨巨像', hp: 0 }),
+      setEnemy: () => {},
+      getActiveNode: () => ({ type: 'boss', floor: 60 }),
+      cards: {},
+      heroes: {},
+      enemies: [],
+      acts: [],
+      relics: {},
+      rewardSystem: {
+        applyVictoryRewards: () => ({ earned: 100, relicDrop: null, potionDrop: null }),
+        rollRewardCards: () => ['card-a', 'card-b']
+      },
+      combatRules: {},
+      getUI: () => ({ renderRewards: payload => { rewardPayload = payload; } }),
+      getById: () => ({}),
+      document: {},
+      showScreen: () => {},
+      save: () => true,
+      finishRouteNode: () => { finishAttempts += 1; }
+    });
+
+    controller.winBattle();
+    rewardPayload.onChoose('card-a');
+    rewardPayload.onChoose('card-b');
+    return {
+      deck: state.deck,
+      pendingRewards: state.pendingRewards,
+      finishAttempts
+    };
+  });
+
+  expect(result).toEqual({
+    deck: ['card-a'],
+    pendingRewards: null,
+    finishAttempts: 2
+  });
 });

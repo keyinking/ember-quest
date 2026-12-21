@@ -3,13 +3,22 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
   const ids = ['slot-1', 'slot-2', 'slot-3'];
   const labels = ['存档一', '存档二', '存档三'];
   const key = id => 'emberQuestRunSlot_v1_' + id;
+  let validatePayload = payload => Boolean(
+    payload && payload.version === 2 && payload.game &&
+    heroes[payload.game.hero]
+  );
+  function setPayloadValidator(validator) {
+    if (typeof validator !== 'function') throw new TypeError('Payload validator must be a function');
+    validatePayload = validator;
+    return true;
+  }
   function readPayload(id) {
     let primary = null;
     let backup = null;
     try { primary = JSON.parse(storage.getItem(key(id)) || 'null'); } catch {}
-    if (primary && primary.version === 2 && primary.game && heroes[primary.game.hero]) return primary;
+    if (validatePayload(primary)) return primary;
     try { backup = JSON.parse(storage.getItem(key(id) + '.backup') || 'null'); } catch {}
-    return backup && backup.version === 2 && backup.game && heroes[backup.game.hero] ? backup : null;
+    return validatePayload(backup) ? backup : null;
   }
   function list() {
     return ids.map((id, index) => {
@@ -17,7 +26,16 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
       const game = payload?.game;
       let stored = false;
       try { stored = storage.getItem(key(id)) !== null || storage.getItem(key(id) + '.backup') !== null; } catch {}
-      return { id, name: labels[index], hero: game?.hero || null, createdAt: payload?.createdAt || null, updatedAt: payload?.updatedAt || null, occupied: stored, valid: Boolean(payload) };
+      return {
+        id,
+        name: labels[index],
+        hero: game?.hero || null,
+        floor: Number.isFinite(game?.floor) ? game.floor : 1,
+        createdAt: payload?.createdAt || null,
+        updatedAt: payload?.updatedAt || null,
+        occupied: stored,
+        valid: Boolean(payload)
+      };
     });
   }
   function get(id) { return list().find(slot => slot.id === id) || null; }
@@ -122,5 +140,5 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
     } catch { /* Keep legacy data untouched if migration cannot complete. */ }
     return null;
   }
-  return Object.freeze({ list, get, create, setActive, getActiveId, getSaveKey, hasSave, hasStoredSave, touch, remove, archiveInvalid, migrateLegacy });
+  return Object.freeze({ list, get, create, setActive, getActiveId, getSaveKey, hasSave, hasStoredSave, touch, remove, archiveInvalid, migrateLegacy, setPayloadValidator });
 }

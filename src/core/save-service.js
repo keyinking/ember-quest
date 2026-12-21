@@ -234,5 +234,5 @@ export function createSaveService({
     }
   }
 
-  return Object.freeze({ save, hasSave, load, clear, isValidGameState, inspect });
+  return Object.freeze({ save, hasSave, load, clear, isValidGameState, isValidPayload, inspect });
 }

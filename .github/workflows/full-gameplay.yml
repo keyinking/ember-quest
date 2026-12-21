@@ -1,10 +1,6 @@
 name: Full Gameplay Validation
 
 on:
-  push:
-    branches: [quality/gameplay-validation-foundation, feature/hero-trophy-ascension]
-  schedule:
-    - cron: '0 18 * * *'
   workflow_dispatch:
 
 permissions:
@@ -12,7 +8,7 @@ permissions:
 
 concurrency:
   group: full-gameplay-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   full-gameplay:
@@ -26,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - name: Install test dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run static quality gates
