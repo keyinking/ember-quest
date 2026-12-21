@@ -51,24 +51,27 @@ test.describe('独立动作地牢模式', () => {
     await page.goto('/');
     await page.locator('#openDungeonMode').click();
     await page.locator('#startDungeon').click();
-    await page.keyboard.down('d');
-    await page.waitForTimeout(1700);
-    await page.keyboard.up('d');
-    await page.locator('#dungeonAttack').click();
-    await page.waitForTimeout(380);
-    await page.locator('#dungeonAttack').click();
-    await expect(page.locator('#dungeonDoor')).toBeVisible();
+
+    const moveRight = async duration => {
+      await page.keyboard.down('d');
+      await page.waitForTimeout(duration);
+      await page.keyboard.up('d');
+    };
+    const attackUntilDoor = async hits => {
+      for (let i = 0; i < hits; i += 1) {
+        await page.locator('#dungeonAttack').click();
+        if (i < hits - 1) await page.waitForTimeout(380);
+      }
+      await expect(page.locator('#dungeonDoor')).toBeVisible();
+    };
+
+    await moveRight(1000);
+    await attackUntilDoor(2);
     await page.locator('#dungeonDoor').click();
     await expect(page.locator('#dungeonWave')).toHaveText('骨骸回廊');
-    await page.keyboard.down('d');
-    await page.waitForTimeout(500);
-    await page.keyboard.up('d');
-    await page.locator('#dungeonAttack').click();
-    await page.waitForTimeout(380);
-    await page.locator('#dungeonAttack').click();
-    await page.waitForTimeout(380);
-    await page.locator('#dungeonAttack').click();
-    await expect(page.locator('#dungeonDoor')).toBeVisible();
+
+    await moveRight(2200);
+    await attackUntilDoor(3);
     await page.locator('#dungeonDoor').click();
     await expect(page.locator('#dungeonWave')).toHaveText('失落宝库');
     await expect(page.locator('#dungeonTreasure')).toBeVisible();
