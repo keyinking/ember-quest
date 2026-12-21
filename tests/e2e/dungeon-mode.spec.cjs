@@ -3,6 +3,7 @@ const { test, expect } = require('@playwright/test');
 test.describe('独立动作地牢模式', () => {
   test('主菜单可以进入独立地牢入口并开始挑战', async ({ page }) => {
     await page.goto('/');
+    await expect(page.locator('#newRun')).toHaveText('经典卡牌远征');
     await page.locator('#openDungeonMode').click();
     await expect(page.locator('#dungeonMode')).toHaveClass(/active/);
     await expect(page.locator('#gameTop')).toBeHidden();
