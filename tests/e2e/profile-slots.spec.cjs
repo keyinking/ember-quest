@@ -180,6 +180,8 @@ test('deleting the active profile clears only its slot and preserves another occ
   await page.locator('#profileList .profile-card').nth(0).click();
   await page.locator('#selectSlot').click();
   await expect(page.locator('#map')).toHaveClass(/active/);
+  // Return to the title screen before opening the profile list again.
+  await page.locator('#saveBtn').click();
 
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#newRun').click();
