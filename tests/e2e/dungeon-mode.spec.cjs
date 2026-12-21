@@ -25,6 +25,16 @@ test.describe('独立动作地牢模式', () => {
     await page.keyboard.up('d');
     const after = await canvas.getAttribute('data-player-x');
     expect(Number(after)).toBeGreaterThan(Number(before));
+
+    const pad = await page.locator('#dungeonJoystick').boundingBox();
+    await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(pad.x + pad.width / 2 + 24, pad.y + pad.height / 2);
+    await page.waitForTimeout(250);
+    await page.mouse.up();
+    const afterJoystick = await canvas.getAttribute('data-player-x');
+    expect(Number(afterJoystick)).toBeGreaterThan(Number(after));
+
     await page.locator('#dungeonAttack').click();
     await expect(page.locator('#dungeonStatus')).not.toHaveText('准备战斗');
     await page.locator('#dungeonDodge').click();
