@@ -64,6 +64,7 @@ npm test
 - [架构说明](docs/ARCHITECTURE.md)
 - [开发与发布](docs/DEVELOPMENT.md)
 - [玩法验证与测试策略](docs/GAMEPLAY_VALIDATION_QUALITY_ENGINEERING.md)
+- [2.0 品质审计基线](docs/QUALITY_AUDIT_2.0.md)
 - [项目风险审查](docs/PROJECT_RISK_REVIEW.md)
 - [UI 样式架构](docs/UI_STYLESHEET_ARCHITECTURE.md)
 - [卡牌内容与视觉系统](docs/CARD_CONTENT_AND_VISUAL_SYSTEM.md)
