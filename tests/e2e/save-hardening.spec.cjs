@@ -63,7 +63,10 @@ test('save validation rejects unknown card, relic, potion, and combat-pile refer
       unknownPotion: { ...valid, potions: ['missing-potion'] },
       unknownCombatDraw: { ...valid, combat: { ...combat, draw: ['missing-card'] } },
       unknownCombatDiscard: { ...valid, combat: { ...combat, discard: ['missing-card'] } },
-      unknownCombatHand: { ...valid, combat: { ...combat, hand: ['missing-card'] } }
+      unknownCombatHand: { ...valid, combat: { ...combat, hand: ['missing-card'] } },
+      validPendingRewards: { ...valid, pendingRewards: { cardIds: ['strike'] } },
+      unknownPendingRewardCard: { ...valid, pendingRewards: { cardIds: ['missing-card'] } },
+      malformedPendingRewardCards: { ...valid, pendingRewards: { cardIds: 'missing-card' } }
     };
     return Object.fromEntries(Object.entries(variants).map(([key, state]) => [key, check(state)]));
   });
@@ -75,7 +78,10 @@ test('save validation rejects unknown card, relic, potion, and combat-pile refer
     unknownPotion: false,
     unknownCombatDraw: false,
     unknownCombatDiscard: false,
-    unknownCombatHand: false
+    unknownCombatHand: false,
+    validPendingRewards: true,
+    unknownPendingRewardCard: false,
+    malformedPendingRewardCards: false
   });
 });
 
