@@ -504,32 +504,41 @@ test('save service reads only from its injected storage adapter', async ({ page 
   expect(result.reads).toEqual(['engineering-baseline-storage-probe', 'engineering-baseline-storage-probe.backup']);
 });
 
-test('developer mode cannot delete a custom card referenced by any saved run', async ({ page }) => {
-  const customCardId = 'custom_referenced_save_guard';
-  await page.addInitScript(customCardId => {
+test('developer mode manages only built-in cards and does not create custom cards', async ({ page }) => {
+  const legacyCardId = 'custom_referenced_save_guard';
+  await page.addInitScript(legacyCardId => {
     localStorage.setItem('emberQuestDevCustom_v1', JSON.stringify({
-      [customCardId]: {
-        name: '存档引用保护卡', cost: 1, type: '攻击',
-        desc: '用于验证存档引用保护。', rarity: 'common', damage: 5, art: 'sword'
+      [legacyCardId]: {
+        name: '历史自定义卡', cost: 1, type: '攻击',
+        desc: '仅用于兼容旧存档。', rarity: 'common', damage: 5, art: 'sword'
       }
     }));
-  }, customCardId);
-  await createCharacter(page);
-  await page.evaluate(customCardId => {
-    window.EmberQuestDebug.state.deck.push(customCardId);
-    if (!window.EmberQuestDebug.save()) throw new Error('Could not save custom-card reference');
-  }, customCardId);
+  }, legacyCardId);
 
+  await page.goto('/');
   await page.locator('#openDeveloper').click();
-  await page.locator('#devSearch').fill(customCardId);
-  await page.locator('#devCardList [data-card-id="' + customCardId + '"]').click();
-  await page.locator('#devDeleteCard').click();
+  await expect(page.locator('#devNewCard')).toHaveCount(0);
+  await expect(page.locator('#devCardId')).toHaveCount(0);
+  await expect(page.locator('#devCardList [data-card-id="' + legacyCardId + '"]')).toHaveCount(0);
+  await expect(page.locator('#devCardList [data-card-id="strike"]')).toHaveCount(1);
 
-  await expect(page.locator('#devStatus')).toContainText('已有存档仍在使用这张卡');
-  const persisted = await page.evaluate(customCardId => ({
-    customCard: JSON.parse(localStorage.getItem('emberQuestDevCustom_v1') || '{}')[customCardId],
-    savedDeck: JSON.parse(localStorage.getItem('emberQuestRunSlot_v1_slot-1')).game.deck
-  }), customCardId);
-  expect(persisted.customCard.name).toBe('存档引用保护卡');
-  expect(persisted.savedDeck).toContain(customCardId);
+  await page.locator('#devSaveCard').click();
+  await expect(page.locator('#devStatus')).toContainText('自定义卡牌已停用');
+
+  const legacyDefinition = await page.evaluate(legacyCardId =>
+    JSON.parse(localStorage.getItem('emberQuestDevCustom_v1') || '{}')[legacyCardId],
+    legacyCardId
+  );
+  expect(legacyDefinition.name).toBe('历史自定义卡');
+
+  const { createRewardSystem } = await import('/src/systems/reward-system.js');
+  const rewards = createRewardSystem({
+    cards: {
+      strike: { rarity: 'common', hero: 'knight' },
+      legacy_custom: { rarity: 'common', hero: 'knight' }
+    },
+    availableCardIds: ['strike'],
+    relics: {}, potions: {}, random: () => 0
+  });
+  expect(rewards.rollRewardCards('normal', 'knight')).toEqual(['strike']);
 });
