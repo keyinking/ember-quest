@@ -63,7 +63,7 @@ function refreshTitleMenu(){ui.refreshTitleMenu(profileService.list().some(slot=
 const saveService = createSaveService({saveKey:()=>profileService.getSaveKey(activeProfile?.id),heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,storage:window.localStorage,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
 profileService.setPayloadValidator(saveService.isValidPayload);
 profileService.migrateLegacy();
-function save(){const ok=saveService.save();if(ok&&activeProfile)profileService.touch(activeProfile.id);return ok}
+function save(){return profileController.save()}
 function hasSave(){return saveService.hasSave()}
 function load(){return saveService.load()}
 
