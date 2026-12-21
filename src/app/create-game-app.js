@@ -74,7 +74,7 @@ function start(){return profileController.startSelectedRun()}
 
 
 
-const rewardSystem=createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS});
+const rewardSystem=createRewardSystem({cards:CARD,availableCardIds:Object.keys(BASE_CARD_DATA),relics:RELICS,potions:POTIONS});
 function grantRelic(){return rewardSystem.grantRelic(s)}
 function grantPotion(){return rewardSystem.grantPotion(s)}
 function renderRelics(){ui.renderRelics()}
@@ -151,19 +151,17 @@ const developerCardEditor = createDeveloperCardEditor({
  document,
  getById:$,
  getStorage:()=>window.localStorage,
- isCardReferenced:cardId=>profileService.referencesCard(cardId),
  rarityLabel,
  confirmAction:message=>window.confirm(message)
 });
 const renderDevLibrary=()=>developerCardEditor.render();
 const saveDevCard=()=>developerCardEditor.save();
-const resetDevEditor=()=>developerCardEditor.reset();
 const openDeveloper=()=>{developerCardEditor.open();show('developer')};
 const deckView=()=>ui.deckView();
 
 ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
- heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
+ heroes:HEROES,cards:CARD,cardDexIds:Object.keys(BASE_CARD_DATA),acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
  getAscensionProgress:ascensionSystem.getProgress,
  trophyTiers:TROPHY_TIERS,
  ascensionRules:HERO_ASCENSION_RULES,
@@ -248,7 +246,6 @@ bindGameEvents({
   dungeonResultExit:()=>{dungeonController.stop();show('title')},
   developerBack:()=>show('title'),
   devSaveCard:saveDevCard,
-  devNewCard:resetDevEditor,
   openCardDex:()=>{renderCardDex('all');show('cardDex')},
   openTrophyRoom:()=>show('trophies'),
   trophyRoomBack:()=>show('title'),
