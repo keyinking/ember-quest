@@ -123,6 +123,7 @@ export function createDeveloperCardEditor({
       const card = cards[id];
       const element = document.createElement('button');
       element.className = 'panel dev-card-item';
+      element.dataset.cardId = id;
       const name = document.createElement('b');
       name.textContent = card.name;
       const meta = document.createElement('small');
