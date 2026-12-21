@@ -1,5 +1,6 @@
 /* Reward, shop, potion, relic and camp rules without DOM dependencies. */
-export function createRewardSystem({ cards, relics, potions, random = Math.random }) {
+export function createRewardSystem({ cards, availableCardIds = null, relics, potions, random = Math.random }) {
+  const availableIds = availableCardIds ? new Set(availableCardIds) : null;
   const rarityPools = Object.freeze({
     normal: ['common', 'uncommon', 'common'],
     elite: ['uncommon', 'rare', 'uncommon'],
@@ -18,7 +19,7 @@ export function createRewardSystem({ cards, relics, potions, random = Math.rando
   function eligibleCards(hero, excluded = new Set()) {
     return Object.keys(cards).filter(id => {
       const card = cards[id];
-      return !card.upgraded && (!card.hero || !hero || card.hero === hero) && !excluded.has(id);
+      return (!availableIds || availableIds.has(id)) && !card.upgraded && (!card.hero || !hero || card.hero === hero) && !excluded.has(id);
     });
   }
 
