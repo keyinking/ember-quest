@@ -7,6 +7,8 @@ export function createDungeonController({ document: documentRef, window: windowR
   const $ = id => documentRef.getElementById(id);
   const canvas = $('dungeonCanvas');
   const context = canvas?.getContext('2d');
+  const spriteSheet = new windowRef.Image();
+  spriteSheet.src = './assets/characters/character-sprite.svg';
   const keys = new Set();
   let state = null;
   let frame = 0;
@@ -288,8 +290,45 @@ export function createDungeonController({ document: documentRef, window: windowR
     const y = Math.round(entity.y);
     ctx.fillStyle = 'rgba(0,0,0,.42)';
     ctx.beginPath();
-    ctx.ellipse(x, y + 17, player ? 19 : entity.boss ? 27 : 20, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 17, player ? 19 : entity.boss ? 30 : 22, 8, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    if (spriteSheet.complete && spriteSheet.naturalWidth > 0) {
+      const sprite = player
+        ? { x: 0, y: 0 }
+        : entity.boss
+          ? { x: 280, y: 140 }
+          : entity.kind === '骸骨猎犬'
+            ? { x: 0, y: 140 }
+            : { x: 140, y: 140 };
+      const size = entity.boss ? 154 : player ? 126 : 118;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      if (!player && entity.hitFlash > 0) ctx.globalAlpha = 0.78;
+      ctx.drawImage(spriteSheet, sprite.x, sprite.y, 140, 140, x - size / 2, y - size + 18, size, size);
+      ctx.restore();
+
+      if (player && entity.swingTime > 0) {
+        ctx.strokeStyle = '#fff0b0';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(x + entity.facingX * 22, y - 5 + entity.facingY * 12, 38, -1.1, 1.1);
+        ctx.stroke();
+      }
+      if (!player) {
+        const barWidth = entity.boss ? 88 : 58;
+        const barY = y - (entity.boss ? 83 : 68);
+        ctx.fillStyle = '#2b1c25';
+        ctx.fillRect(x - barWidth / 2, barY, barWidth, 7);
+        ctx.fillStyle = '#e85c55';
+        ctx.fillRect(x - barWidth / 2, barY, barWidth * Math.max(0, entity.hp / entity.maxHp), 7);
+        ctx.strokeStyle = '#d9c19a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x - barWidth / 2, barY, barWidth, 7);
+      }
+      return;
+    }
+
     if (player) {
       ctx.fillStyle = entity.invulnerable > 0 ? '#a7d9ff' : '#d9d5d1';
       ctx.fillRect(x - 11, y - 22, 22, 34);
