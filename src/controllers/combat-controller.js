@@ -375,7 +375,8 @@ export function createCombatController({
       log('施加 ' + burn + ' 点灼烧。');
     }
     if (card.vulnerable) {
-      enemy.vulnerable = Math.max(enemy.vulnerable || 0, card.vulnerable);
+      const vulnerableDuration = card.vulnerable + (synergy.vulnerableBonus || 0);
+      enemy.vulnerable = Math.max(enemy.vulnerable || 0, vulnerableDuration);
       effect('易伤', 'magic', 'enemyFighter');
       log('敌人陷入易伤状态。');
     }
@@ -575,6 +576,7 @@ export function createCombatController({
     combat.counterMasteryUsed = false;
     combat.cycleEnergyUsed = false;
     combat.sustainWardUsed = false;
+    combat.hexAmplifiedUsed = false;
     combat.emberPrismUsed = false;
     combat.ironOathUsed = false;
     drawCards(5);
