@@ -119,7 +119,7 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
           if (!profile || typeof profile.id !== 'string') continue;
           let payload = null;
           try { payload = JSON.parse(storage.getItem('emberQuestProfileSave_v1_' + profile.id) || 'null'); } catch {}
-          if (payload?.version !== 2 || !payload.game || !heroes[payload.game.hero]) continue;
+          if (!validatePayload(payload)) continue;
           storage.setItem(key(ids[migrated]), JSON.stringify(payload));
           migrated++;
         }
@@ -128,7 +128,7 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
       if (!migrated) {
         let legacy = null;
         try { legacy = JSON.parse(storage.getItem('emberQuestSave_v2') || 'null'); } catch {}
-        if (legacy?.version === 2 && legacy.game && heroes[legacy.game.hero]) {
+        if (validatePayload(legacy)) {
           storage.setItem(key(ids[0]), JSON.stringify(legacy));
           migrated = 1;
         }

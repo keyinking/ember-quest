@@ -348,3 +348,45 @@ test('continuing a run resumes a persisted pending final victory', async ({ page
     runId: 'pending-final-run'
   });
 });
+
+test('save service reads only from its injected storage adapter', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const key = 'engineering-baseline-storage-probe';
+    localStorage.setItem(key, JSON.stringify({
+      version: 2,
+      game: {
+        hero: 'knight',
+        deck: [],
+        hp: 10,
+        maxHp: 10,
+        gold: 0,
+        floor: 1,
+        routeStep: 0,
+        wins: 0
+      }
+    }));
+    const { createSaveService } = await import('/src/core/save-service.js');
+    const reads = [];
+    const isolatedStorage = {
+      getItem(name) {
+        reads.push(name);
+        return null;
+      }
+    };
+    const service = createSaveService({
+      saveKey: key,
+      heroes: { knight: {} },
+      storage: isolatedStorage
+    });
+    return {
+      hasSave: service.hasSave(),
+      reads,
+      globalSnapshotExists: localStorage.getItem(key) !== null
+    };
+  });
+
+  expect(result.globalSnapshotExists).toBe(true);
+  expect(result.hasSave).toBe(false);
+  expect(result.reads).toEqual(['engineering-baseline-storage-probe', 'engineering-baseline-storage-probe.backup']);
+});

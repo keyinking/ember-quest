@@ -72,3 +72,34 @@ test('corrupt legacy slot data can be safely archived and replaced by a new run'
   expect(recovery.savedGame?.version).toBe(2);
   expect(recovery.savedGame?.game?.hero).toBe('knight');
 });
+
+test('legacy migration rejects deeply invalid payloads and preserves the original legacy snapshot', async ({ page }) => {
+  const legacyPayload = JSON.stringify({
+    version: 2,
+    game: {
+      hero: 'knight',
+      hp: -50
+    }
+  });
+  await page.addInitScript(payload => {
+    localStorage.setItem('emberQuestProfiles_v1', JSON.stringify({
+      version: 1,
+      profiles: [{ id: 'legacy-invalid-run' }]
+    }));
+    localStorage.setItem('emberQuestProfileSave_v1_legacy-invalid-run', payload);
+  }, legacyPayload);
+
+  await page.goto('/');
+  await page.locator('#newRun').click();
+
+  await expect(page.locator('#profileList .profile-card.empty')).toHaveCount(3);
+  const preservedLegacy = await page.evaluate(() => ({
+    index: JSON.parse(localStorage.getItem('emberQuestProfiles_v1')),
+    payload: localStorage.getItem('emberQuestProfileSave_v1_legacy-invalid-run'),
+    migratedSlot: localStorage.getItem('emberQuestRunSlot_v1_slot-1')
+  }));
+
+  expect(preservedLegacy.index.version).toBe(1);
+  expect(preservedLegacy.payload).toBe(legacyPayload);
+  expect(preservedLegacy.migratedSlot).toBeNull();
+});
