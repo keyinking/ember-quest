@@ -55,6 +55,7 @@ export function createDungeonController({ document: documentRef, window: windowR
 
   function open() {
     opened = true;
+    $('gameTop').hidden = true;
     if (!state || state.finished) {
       $('dungeonIntro').hidden = false;
       $('dungeonGamePanel').hidden = true;
@@ -74,6 +75,7 @@ export function createDungeonController({ document: documentRef, window: windowR
     state = null;
     if ($('dungeonIntro')) $('dungeonIntro').hidden = false;
     if ($('dungeonGamePanel')) $('dungeonGamePanel').hidden = true;
+    if ($('gameTop')) $('gameTop').hidden = false;
   }
 
   function attack() {
