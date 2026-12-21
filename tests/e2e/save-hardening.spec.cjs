@@ -23,6 +23,114 @@ async function openActiveProfile(page) {
   await page.locator('#selectSlot').click();
 }
 
+
+test('save validation rejects unknown card, relic, potion, and combat-pile references', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createSaveService } = await import('/src/core/save-service.js');
+    const service = createSaveService({
+      heroes: { knight: {} },
+      cards: { strike: {} },
+      relics: { emberHeart: {} },
+      potions: { fire: {} }
+    });
+    const valid = {
+      hero: 'knight',
+      deck: ['strike'],
+      relics: ['emberHeart'],
+      potions: ['fire'],
+      hp: 72,
+      maxHp: 72,
+      gold: 0,
+      floor: 1,
+      routeStep: 0,
+      wins: 0
+    };
+    const combat = {
+      draw: ['strike'],
+      discard: [],
+      hand: [],
+      turn: 1,
+      energy: 3,
+      block: 0,
+      enemy: { name: '训练傀儡', hp: 10, maxHp: 10, damage: 1, intentType: 'attack' }
+    };
+    const check = state => service.isValidGameState(state);
+    const variants = {
+      valid: { ...valid },
+      unknownDeckCard: { ...valid, deck: ['missing-card'] },
+      unknownRelic: { ...valid, relics: ['missing-relic'] },
+      unknownPotion: { ...valid, potions: ['missing-potion'] },
+      unknownCombatDraw: { ...valid, combat: { ...combat, draw: ['missing-card'] } },
+      unknownCombatDiscard: { ...valid, combat: { ...combat, discard: ['missing-card'] } },
+      unknownCombatHand: { ...valid, combat: { ...combat, hand: ['missing-card'] } }
+    };
+    return Object.fromEntries(Object.entries(variants).map(([key, state]) => [key, check(state)]));
+  });
+
+  expect(result).toEqual({
+    valid: true,
+    unknownDeckCard: false,
+    unknownRelic: false,
+    unknownPotion: false,
+    unknownCombatDraw: false,
+    unknownCombatDiscard: false,
+    unknownCombatHand: false
+  });
+});
+
+test('legacy profile migration recognizes developer custom cards loaded from local storage', async ({ page }) => {
+  const customCardId = 'custom_legacy_archive_test';
+  const legacyPayload = JSON.stringify({
+    version: 2,
+    game: {
+      hero: 'knight',
+      deck: [customCardId, 'strike'],
+      hp: 72,
+      maxHp: 72,
+      gold: 0,
+      floor: 1,
+      routeStep: 0,
+      wins: 0,
+      relics: [],
+      potions: []
+    }
+  });
+  await page.addInitScript(({ customCardId, legacyPayload }) => {
+    localStorage.setItem('emberQuestDevCustom_v1', JSON.stringify({
+      [customCardId]: {
+        name: '遗留自定义卡',
+        cost: 1,
+        type: '攻击',
+        desc: '验证旧档自定义卡牌引用。',
+        rarity: 'common',
+        damage: 5,
+        art: 'sword'
+      }
+    }));
+    localStorage.setItem('emberQuestProfiles_v1', JSON.stringify({
+      version: 1,
+      profiles: [{ id: 'legacy-custom-card-profile' }]
+    }));
+    localStorage.setItem('emberQuestProfileSave_v1_legacy-custom-card-profile', legacyPayload);
+  }, { customCardId, legacyPayload });
+
+  await page.goto('/');
+  const migrated = await page.evaluate(() => {
+    const payload = JSON.parse(localStorage.getItem('emberQuestRunSlot_v1_slot-1') || 'null');
+    return {
+      payload,
+      customCard: window.EmberQuestDebug?.data?.CARD?.custom_legacy_archive_test?.name,
+      activeSlot: localStorage.getItem('emberQuestActiveSaveSlot_v1')
+    };
+  });
+
+  expect(migrated.customCard).toBe('遗留自定义卡');
+  expect(migrated.activeSlot).toBe('slot-1');
+  expect(migrated.payload?.game?.deck).toEqual([customCardId, 'strike']);
+  expect(migrated.payload?.version).toBe(2);
+});
+
 test('save validation refuses corrupt in-memory state without overwriting the last valid save', async ({ page }) => {
   await createCharacter(page);
   const key = await getActiveSaveKey(page);
