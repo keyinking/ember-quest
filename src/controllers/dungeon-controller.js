@@ -25,16 +25,60 @@ export function createDungeonController({ document: documentRef, window: windowR
     $('dungeonHp').textContent = Math.ceil(state.player.hp) + ' / ' + state.player.maxHp;
     $('dungeonHpFill').style.width = (state.player.hp / state.player.maxHp * 100) + '%';
     $('dungeonKills').textContent = state.kills + ' / 3';
-    $('dungeonWave').textContent = state.wave === 1 ? '地牢入口' : state.wave === 2 ? '骨骸回廊' : '守卫大厅';
+    $('dungeonWave').textContent = ['地牢入口', '骨骸回廊', '失落宝库', '守卫大厅'][state.roomIndex] || '地牢入口';
+    $('dungeonGold').textContent = String(state.gold);
   }
 
   function spawnEnemy() {
-    const boss = state.kills >= 2;
-    state.wave = boss ? 3 : state.kills + 1;
-    state.enemy = boss
-      ? { x: 735, y: 270, hp: 112, maxHp: 112, speed: 0.62, cooldown: 0.5, kind: '地牢守卫', boss: true, hitFlash: 0 }
-      : { x: 735, y: 270, hp: 42 + state.kills * 8, maxHp: 42 + state.kills * 8, speed: 0.78 + state.kills * 0.08, cooldown: 0.7, kind: state.kills === 1 ? '骸骨猎犬' : '骷髅战士', boss: false, hitFlash: 0 };
-    setStatus(boss ? '警告：地牢守卫苏醒了！' : state.enemy.kind + '挡住了去路');
+    const room = state.roomIndex;
+    const enemies = [
+      { x: 735, y: 270, hp: 42, maxHp: 42, speed: 0.78, cooldown: 0.7, kind: '骷髅战士', boss: false, hitFlash: 0 },
+      { x: 735, y: 270, hp: 58, maxHp: 58, speed: 1.05, cooldown: 0.55, kind: '骸骨猎犬', boss: false, hitFlash: 0 },
+      null,
+      { x: 735, y: 270, hp: 132, maxHp: 132, speed: 0.62, cooldown: 0.5, kind: '地牢守卫', boss: true, hitFlash: 0 }
+    ];
+    state.enemy = enemies[room];
+    state.wave = room + 1;
+    state.roomCleared = false;
+    $('dungeonDoor').hidden = true;
+    $('dungeonTreasure').hidden = room !== 2;
+    if (room === 2) {
+      state.roomCleared = true;
+      $('dungeonTreasure').hidden = false;
+      setStatus('发现一座尘封宝箱。选择一项奖励后继续深入。');
+    } else {
+      setStatus(room === 3 ? '警告：地牢守卫苏醒了！' : state.enemy.kind + '挡住了去路');
+    }
+    updateHud();
+  }
+
+  function enterNextRoom() {
+    if (!state || state.finished || !state.roomCleared || state.roomIndex >= 3) return;
+    state.roomIndex += 1;
+    state.player.x = 130;
+    state.player.y = 270;
+    state.player.facingX = 1;
+    state.player.facingY = 0;
+    $('dungeonTreasure').hidden = true;
+    $('dungeonDoor').hidden = true;
+    spawnEnemy();
+    draw();
+  }
+
+  function chooseTreasure(choice) {
+    if (!state || state.roomIndex !== 2 || state.treasureClaimed) return;
+    state.treasureClaimed = true;
+    if (choice === 'heal') {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 35);
+      state.gold += 15;
+      setStatus('宝箱奖励：恢复 35 点生命，并获得 15 枚金币');
+    } else {
+      state.weaponDamage += 8;
+      state.gold += 10;
+      setStatus('宝箱奖励：长剑伤害永久提高 8 点，并获得 10 枚金币');
+    }
+    $('dungeonTreasure').hidden = true;
+    $('dungeonDoor').hidden = false;
     updateHud();
   }
 
@@ -45,6 +89,8 @@ export function createDungeonController({ document: documentRef, window: windowR
     $('dungeonIntro').hidden = true;
     $('dungeonGamePanel').hidden = false;
     $('dungeonResult').hidden = true;
+    $('dungeonDoor').hidden = true;
+    $('dungeonTreasure').hidden = true;
     joystick = { x: 0, y: 0 };
     keys.clear();
     updateHud();
@@ -88,16 +134,19 @@ export function createDungeonController({ document: documentRef, window: windowR
     const range = target.boss ? 112 : 98;
     const inFront = dx * state.player.facingX + dy * state.player.facingY > -18;
     if (distance(state.player, target) <= range && inFront) {
-      target.hp -= target.boss ? 17 : 22;
+      target.hp -= state.weaponDamage;
       target.hitFlash = 0.16;
       setStatus('长剑命中 ' + target.kind + '，造成伤害');
       if (target.hp <= 0) {
-        state.kills += 1;
-        if (state.kills >= 3) finish(true);
-        else {
+        if (target.boss) {
+          state.kills = 3;
+          finish(true);
+        } else {
+          state.kills += 1;
           state.enemy = null;
-          state.spawnDelay = 0.85;
-          setStatus('击败敌人！前方出现新的脚步声……');
+          state.roomCleared = true;
+          $('dungeonDoor').hidden = false;
+          setStatus('击败敌人！出口已经开启，前往下一间房。');
         }
       }
     } else {
@@ -120,11 +169,13 @@ export function createDungeonController({ document: documentRef, window: windowR
     state.finished = true;
     state.won = won;
     stopLoop();
+    $('dungeonDoor').hidden = true;
+    $('dungeonTreasure').hidden = true;
     $('dungeonResult').hidden = false;
     $('dungeonResultTitle').textContent = won ? '地牢守卫已击败' : '冒险结束';
     $('dungeonResultText').textContent = won
       ? '你击败了三波敌人，清理了地牢入口。本次动作地牢挑战完成。'
-      : '你击败了 ' + state.kills + ' 名敌人。可以重新进入地牢挑战。';
+      : '你击败了 ' + state.kills + ' 名敌人，收集了 ' + state.gold + ' 枚金币。可以重新进入地牢挑战。';
     setStatus(won ? '胜利：地牢暂时恢复平静' : '倒下了：地牢挑战结束');
   }
 
@@ -175,9 +226,6 @@ export function createDungeonController({ document: documentRef, window: windowR
           setStatus('成功闪避敌人的攻击');
         }
       }
-    } else if (state.spawnDelay > 0) {
-      state.spawnDelay -= delta;
-      if (state.spawnDelay <= 0) spawnEnemy();
     }
     canvas.setAttribute('data-player-x', String(Math.round(player.x)));
     canvas.setAttribute('data-player-y', String(Math.round(player.y)));
@@ -185,17 +233,24 @@ export function createDungeonController({ document: documentRef, window: windowR
 
   function drawFloor() {
     const ctx = context;
-    ctx.fillStyle = '#171923';
+    const palettes = [
+      ['#171923', '#20232d', '#1c2029'],
+      ['#211b1d', '#302326', '#282024'],
+      ['#1c1a25', '#292537', '#22202e'],
+      ['#211923', '#35212a', '#2b1e28']
+    ];
+    const palette = palettes[state?.roomIndex || 0];
+    ctx.fillStyle = palette[0];
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     for (let y = 18; y < HEIGHT; y += 48) {
       for (let x = 18; x < WIDTH; x += 48) {
-        ctx.fillStyle = ((x / 48 + y / 48) % 2) ? '#20232d' : '#1c2029';
+        ctx.fillStyle = ((x / 48 + y / 48) % 2) ? palette[1] : palette[2];
         ctx.fillRect(x, y, 46, 46);
         ctx.strokeStyle = '#34313a';
         ctx.strokeRect(x + 0.5, y + 0.5, 45, 45);
       }
     }
-    ctx.fillStyle = '#3c2b2b';
+    ctx.fillStyle = state?.roomIndex === 2 ? '#66502d' : '#3c2b2b';
     ctx.fillRect(0, 0, WIDTH, 18);
     ctx.fillRect(0, HEIGHT - 18, WIDTH, 18);
     ctx.fillRect(0, 0, 18, HEIGHT);
@@ -264,7 +319,17 @@ export function createDungeonController({ document: documentRef, window: windowR
     drawCharacter(state.player, true);
     context.fillStyle = '#e8d7b2';
     context.font = '16px sans-serif';
-    context.fillText(state.enemy ? state.enemy.kind : '道路暂时安全', 30, 42);
+    context.fillText(state.enemy ? state.enemy.kind : state.roomIndex === 2 ? '失落宝库' : '道路暂时安全', 30, 42);
+    context.fillStyle = '#d6c19b';
+    context.font = '14px sans-serif';
+    context.fillText('房间 ' + (state.roomIndex + 1) + ' / 4', WIDTH - 120, 42);
+    if (state.roomCleared && state.roomIndex !== 3) {
+      context.fillStyle = 'rgba(214,166,91,.9)';
+      context.fillRect(WIDTH - 96, HEIGHT / 2 - 32, 58, 64);
+      context.fillStyle = '#211923';
+      context.font = '12px sans-serif';
+      context.fillText('出口', WIDTH - 87, HEIGHT / 2 + 5);
+    }
     context.fillStyle = 'rgba(10,12,18,.65)';
     context.fillRect(20, HEIGHT - 48, 300, 28);
     context.fillStyle = '#d8c6a5';
@@ -288,6 +353,7 @@ export function createDungeonController({ document: documentRef, window: windowR
     keys.add(key);
     if (key === ' ' && !event.repeat) attack();
     if (key === 'Shift' && !event.repeat) dodge();
+    if (key === 'e' && !event.repeat && state.roomCleared) enterNextRoom();
   }
 
   function handleKeyUp(event) {
@@ -329,6 +395,10 @@ export function createDungeonController({ document: documentRef, window: windowR
     windowRef.addEventListener('blur', () => { keys.clear(); joystick = { x: 0, y: 0 }; });
   }
 
+  $('dungeonDoor').addEventListener('click', enterNextRoom);
+  $('dungeonTreasureHeal').addEventListener('click', () => chooseTreasure('heal'));
+  $('dungeonTreasureWeapon').addEventListener('click', () => chooseTreasure('weapon'));
+
   bindControls();
-  return Object.freeze({ open, start, stop, attack, dodge });
+  return Object.freeze({ open, start, stop, attack, dodge, enterNextRoom });
 }
