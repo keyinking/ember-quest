@@ -42,6 +42,22 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
   function getSaveKey(id) { return ids.includes(id) ? key(id) : key(ids[0]); }
   function hasStoredSave(id) { try { return storage.getItem(key(id)) !== null || storage.getItem(key(id) + '.backup') !== null; } catch { return false; } }
   function hasSave(id) { return Boolean(readPayload(id)); }
+  function referencesCard(cardId) {
+    if (typeof cardId !== 'string' || !cardId) return false;
+    return ids.some(id => {
+      const primaryKey = key(id);
+      return [primaryKey, primaryKey + '.backup'].some(storageKey => {
+        let payload = null;
+        try { payload = JSON.parse(storage.getItem(storageKey) || 'null'); } catch {}
+        const game = payload?.game;
+        if (!game || typeof game !== 'object') return false;
+        const piles = game.combat || {};
+        return [game.deck, piles.draw, piles.discard, piles.hand].some(cards =>
+          Array.isArray(cards) && cards.includes(cardId)
+        );
+      });
+    });
+  }
   function create(id, hero) {
     if (!ids.includes(id) || !heroes[hero] || hasStoredSave(id)) return null;
     try {
@@ -140,5 +156,5 @@ export function createProfileService({ storage = globalThis.localStorage, heroes
     } catch { /* Keep legacy data untouched if migration cannot complete. */ }
     return null;
   }
-  return Object.freeze({ list, get, create, setActive, getActiveId, getSaveKey, hasSave, hasStoredSave, touch, remove, archiveInvalid, migrateLegacy, setPayloadValidator });
+  return Object.freeze({ list, get, create, setActive, getActiveId, getSaveKey, hasSave, hasStoredSave, touch, remove, archiveInvalid, migrateLegacy, setPayloadValidator, referencesCard });
 }
