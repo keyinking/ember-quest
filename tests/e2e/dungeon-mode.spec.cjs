@@ -88,6 +88,15 @@ test.describe('独立动作地牢模式', () => {
     await page.locator('#dungeonDoor').click();
     await expect(page.locator('#dungeonWave')).toHaveText('守卫大厅');
     await expect(page.locator('#dungeonTreasure')).toBeHidden();
+
+    await moveIntoEnemyRange();
+    for (let hit = 0; hit < 5; hit += 1) {
+      await page.locator('#dungeonAttack').click();
+      if (hit < 4) await page.waitForTimeout(380);
+    }
+    await expect(page.locator('#dungeonResult')).toBeVisible();
+    await expect(page.locator('#dungeonResultTitle')).toHaveText('地牢守卫已击败');
+    await expect(page.locator('#dungeonKills')).toHaveText('3 / 3');
   });
 
   test('退出动作地牢会返回主菜单且不影响卡牌远征入口', async ({ page }) => {
