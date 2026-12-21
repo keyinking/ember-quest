@@ -35,7 +35,7 @@ test.describe('独立动作地牢模式', () => {
     await page.locator('#openDungeonMode').click();
     await page.locator('#dungeonExit').click();
     await expect(page.locator('#title')).toHaveClass(/active/);
-    await expect(page.locator('#gameTop')).toBeVisible();
+    await expect(page.locator('#gameTop')).toBeHidden();
     await expect(page.locator('#newRun')).toBeVisible();
   });
 });
