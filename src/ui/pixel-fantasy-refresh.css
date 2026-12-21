@@ -214,3 +214,56 @@ button:active:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   #title .actions button:hover:not(:disabled) { transform: none; }
 }
+
+/* Dual-mode title hub: make the two game loops unmistakably separate. */
+#title.title-screen { min-height: calc(100vh - 100px); align-items: flex-start; }
+#title .mode-hub { position: relative; z-index: 1; width: min(1120px, 100%); margin: 0 auto; padding: clamp(26px, 4vw, 54px) 0 30px; }
+#title .mode-hub-heading { text-align: center; margin: 0 auto 30px; }
+#title .mode-hub-heading .eyebrow { margin: 0 0 10px; color: #c4b8d0; font: 700 11px/1.5 Arial, sans-serif; letter-spacing: .3em; }
+#title .mode-hub-heading h1 { margin: 0; color: #ffe0a0; font-size: clamp(42px, 6vw, 68px); letter-spacing: .16em; line-height: 1.2; text-shadow: 4px 4px 0 #793f48, 8px 8px 0 #211727, 0 0 28px #ffc56a66; }
+#title .mode-hub-subtitle { margin: 14px 0 0; color: #e3d5c8; font-size: 15px; letter-spacing: .08em; }
+#title .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
+#title .mode-card { position: relative; display: grid; grid-template-rows: 154px 1fr; min-width: 0; overflow: hidden; border: 2px solid #84718a; border-bottom-width: 6px; background: linear-gradient(155deg, #28283d 0%, #171827 75%); box-shadow: 0 8px 0 #090b14, 0 18px 36px #0008, inset 0 1px #ffffff20; }
+#title .mode-card--cards { border-color: #d0a36b; background: linear-gradient(155deg, #3c2b36 0%, #211a2a 74%); }
+#title .mode-card--dungeon { border-color: #7f91a8; background: linear-gradient(155deg, #263b43 0%, #171d2c 74%); }
+#title .mode-card-art { position: relative; display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid #ffffff20; background: radial-gradient(ellipse at 50% 100%, #d28c5c55, transparent 55%), linear-gradient(135deg, #302438, #151827); }
+#title .mode-card-art::before { content: ""; position: absolute; inset: 0; opacity: .38; background: repeating-linear-gradient(90deg, transparent 0 23px, #ffffff0a 24px 25px), repeating-linear-gradient(0deg, transparent 0 23px, #ffffff0a 24px 25px); }
+#title .mode-card-art > span { position: relative; z-index: 1; display: grid; place-items: center; width: 88px; height: 88px; border: 3px solid #eac58a; background: linear-gradient(145deg, #60404a, #201c2b); color: #ffe2a7; font-size: 52px; text-shadow: 3px 3px #5c3544; box-shadow: 0 8px 0 #100e19, 0 0 32px #e9a65b55; }
+#title .mode-card-art > i, #title .mode-card-art > b { position: absolute; bottom: 0; width: 38%; height: 34%; border-top: 3px solid #b9896b66; background: #111522aa; clip-path: polygon(0 100%, 0 45%, 22% 45%, 22% 0, 40% 0, 40% 62%, 67% 62%, 67% 24%, 83% 24%, 83% 100%); }
+#title .mode-card-art > i { left: 0; }
+#title .mode-card-art > b { right: 0; transform: scaleX(-1); }
+#title .mode-card-art--dungeon { background: radial-gradient(ellipse at 50% 100%, #5b9a9b55, transparent 58%), linear-gradient(135deg, #1c3b43, #171827); }
+#title .mode-card-art--dungeon > span { border-color: #9dc8c1; background: linear-gradient(145deg, #315d61, #1b2636); color: #d9f0d8; text-shadow: 3px 3px #31565c; box-shadow: 0 8px 0 #100e19, 0 0 32px #7dc5b455; }
+#title .mode-card-content { display: flex; flex-direction: column; padding: 20px 23px 22px; }
+#title .mode-card-kicker { display: flex; justify-content: space-between; gap: 12px; color: #e5bd7d; font: 700 10px/1.4 Arial, sans-serif; letter-spacing: .16em; }
+#title .mode-card--dungeon .mode-card-kicker { color: #a9d2ca; }
+#title .mode-card-content h2 { margin: 10px 0 8px; color: #ffe2a7; font-size: clamp(22px, 2.5vw, 29px); letter-spacing: .08em; }
+#title .mode-card--dungeon .mode-card-content h2 { color: #c9e6dc; }
+#title .mode-card-description { min-height: 3.4em; margin: 0; color: #d3c9d1; font-size: 13px; line-height: 1.8; }
+#title .mode-card-features { display: grid; gap: 7px; margin: 17px 0 20px; padding: 13px 0 0 18px; border-top: 1px solid #ffffff20; color: #bdb5c6; font-size: 12px; }
+#title .mode-card-features li::marker { color: #d9a66d; }
+#title .mode-card--dungeon .mode-card-features li::marker { color: #9bc7be; }
+#title .mode-enter { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; margin-top: auto; padding: 11px 16px; border: 2px solid #f0c783; border-bottom-width: 5px; border-radius: 2px; background: linear-gradient(180deg, #e6bd78, #ad744e); color: #211b2b; font-weight: 800; letter-spacing: .1em; box-shadow: 0 4px 0 #69434a, inset 0 1px #fff8d8; }
+#title .mode-enter span { font-size: 22px; line-height: 1; }
+#title .mode-enter--dungeon { border-color: #a6d4c8; background: linear-gradient(180deg, #9dc9bc, #4c817d); color: #12252a; box-shadow: 0 4px 0 #25464c, inset 0 1px #e5fff2; }
+#title .mode-enter:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+#title .mode-hub-footer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; padding-top: 16px; border-top: 1px solid #ffffff24; }
+#title .mode-hub-footer-label { margin-right: 5px; color: #a99cad; font-size: 11px; letter-spacing: .12em; }
+#title .mode-hub-footer button { min-height: 36px; padding: 6px 13px; border-radius: 2px; font-size: 12px; }
+#title #saveHint { flex-basis: 100%; margin: 4px 0 0; text-align: center; color: #d3c5d2; font-size: 12px; }
+@media (max-width: 760px) {
+  #title.title-screen { min-height: 0; }
+  #title .mode-hub { padding: 20px 0; }
+  #title .mode-hub-heading { margin-bottom: 20px; }
+  #title .mode-hub-heading h1 { font-size: clamp(38px, 10vw, 54px); }
+  #title .mode-hub-subtitle { max-width: 30em; margin: 10px auto 0; font-size: 13px; line-height: 1.7; }
+  #title .mode-grid { grid-template-columns: 1fr; gap: 16px; }
+  #title .mode-card { grid-template-rows: 112px 1fr; }
+  #title .mode-card-art > span { width: 68px; height: 68px; font-size: 40px; }
+  #title .mode-card-content { padding: 16px; }
+  #title .mode-card-description { min-height: 0; }
+  #title .mode-hub-footer { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #title .mode-enter:hover:not(:disabled) { transform: none; }
+}
