@@ -82,14 +82,7 @@ function abandonRun(){
 function show(id){return ui.show(id)}
 function updateTop(){return ui.updateTop()}
 function characterSelect(){nodeUI.characterSelect()}
-function start(){
- if(!selectedSlotId){openProfiles();return;}
- activeProfile=profileService.create(selectedSlotId,selectedHero);
- if(!activeProfile){window.alert('该存档槽无法创建新远征，请确认槽位为空。');openProfiles();return;}
- activeNode=null;enemy=null;combatController.resetLog();s=fresh(selectedHero);s.currentLane=null;
- if(!save())window.alert('角色已创建，但冒险存档写入失败。本次游玩将无法保存。');
- show('map');
-}
+function start(){return profileController.startSelectedRun()}
 
 
 
@@ -235,6 +228,9 @@ profileController = createProfileController({
  getRouteController: () => routeController,
  getCombatController: () => combatController,
  getNodeUI: () => nodeUI,
+ createRunState: fresh,
+ resetCombatLog: () => combatController.resetLog(),
+ save,
  showScreen: id => show(id),
  renderProfiles,
  refreshTitleMenu
@@ -308,8 +304,8 @@ bindGameEvents({
  pagehide:()=>save(),
  visibilitychange:()=>{if(document.visibilityState==='hidden')save()}
 });
+profileController.restoreActiveProfile();
 refreshTitleMenu();
-if(profileService.getActiveId()&&profileService.hasSave(profileService.getActiveId()))activeProfile=profileService.get(profileService.getActiveId());
 return Object.freeze({ start, show, save, load, hasSave, openProfiles });
 
 }
