@@ -26,11 +26,12 @@ jobs:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
 
+      # Do not enable setup-node's npm cache here: the lockfile is the
+      # artifact this workflow is responsible for creating.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Generate npm lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
