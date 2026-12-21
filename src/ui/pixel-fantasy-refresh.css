@@ -18,7 +18,7 @@ body {
     linear-gradient(180deg, #171522 0%, #10111b 100%);
   font-family: "Trebuchet MS", "Noto Sans SC", sans-serif;
 }
-#app { max-width: 1500px; }
+#app { max-width: 1500px; margin-inline: auto; }
 button, .panel, .stat, .node, .card, .route-node {
   border-radius: 3px !important;
 }
