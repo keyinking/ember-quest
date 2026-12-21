@@ -1,6 +1,6 @@
 /* DOM rendering facade. Game state and gameplay actions are injected by the application. */
 
-  function createGameUI({ document: documentRef, window: windowRef, getById, getState, getEnemy, heroes, cards, relics, potions, acts, nodeInfo, dexArchetype, enemyArt, heroArt, svgArt, usePotion, playCard, selectRouteNode, buildRoute, canSelectNode, getAscensionProgress = () => ({ unlockedTrophies: 0, bestInfiniteLevel: 0, completedRuns: 0, infiniteLevel: 0 }), trophyTiers = [], ascensionRules = {}, getHeroTrophy = (hero, trophy) => trophy }) {
+  function createGameUI({ document: documentRef, window: windowRef, getById, getState, getEnemy, heroes, cards, cardDexIds = Object.keys(cards), relics, potions, acts, nodeInfo, dexArchetype, enemyArt, heroArt, svgArt, usePotion, playCard, selectRouteNode, buildRoute, canSelectNode, getAscensionProgress = () => ({ unlockedTrophies: 0, bestInfiniteLevel: 0, completedRuns: 0, infiniteLevel: 0 }), trophyTiers = [], ascensionRules = {}, getHeroTrophy = (hero, trophy) => trophy }) {
     const document = documentRef;
     const window = windowRef;
     const $ = getById;
@@ -124,7 +124,7 @@
       if(filter.startsWith('hero:')) dexHeroFilter=filter.slice(5);
       else if(filter.startsWith('rarity:')) dexRarityFilter=filter.slice(7);
       else if(filter==='all'){dexHeroFilter='all';dexRarityFilter='all'}
-      const DEX_ARCHETYPE=dexArchetype, allIds=Object.keys(cards);
+      const DEX_ARCHETYPE=dexArchetype, allIds=cardDexIds;
       const ids=allIds.filter(id=>{
         const card=cards[id], owner=card.hero||'neutral';
         return (dexHeroFilter==='all'||owner===dexHeroFilter) &&
