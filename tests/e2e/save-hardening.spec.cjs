@@ -390,3 +390,92 @@ test('save service reads only from its injected storage adapter', async ({ page 
   expect(result.hasSave).toBe(false);
   expect(result.reads).toEqual(['engineering-baseline-storage-probe', 'engineering-baseline-storage-probe.backup']);
 });
+
+
+test('save validation rejects unknown content IDs while preserving registered custom cards', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { createSaveService } = await import('/src/core/save-service.js');
+    const service = createSaveService({
+      heroes: { knight: {} },
+      cards: { strike: {}, customLegacyCard: {} },
+      relics: { emberHeart: {} },
+      potions: { fire: {} }
+    });
+    const state = {
+      hero: 'knight',
+      deck: ['strike'],
+      hp: 10,
+      maxHp: 10,
+      gold: 0,
+      floor: 1,
+      routeStep: 0,
+      wins: 0,
+      relics: ['emberHeart'],
+      potions: ['fire']
+    };
+    const combat = {
+      draw: ['strike'],
+      discard: [],
+      hand: [],
+      turn: 1,
+      energy: 0,
+      block: 0,
+      enemy: { name: 'Probe', hp: 1, maxHp: 1, damage: 1, intentType: 'attack' }
+    };
+    return {
+      valid: service.isValidGameState(state),
+      customCard: service.isValidGameState({ ...state, deck: ['customLegacyCard'] }),
+      unknownCard: service.isValidGameState({ ...state, deck: ['missing-card'] }),
+      unknownRelic: service.isValidGameState({ ...state, relics: ['missing-relic'] }),
+      unknownPotion: service.isValidGameState({ ...state, potions: ['missing-potion'] }),
+      unknownCombatCard: service.isValidGameState({ ...state, combat: { ...combat, draw: ['missing-card'] } })
+    };
+  });
+
+  expect(result).toEqual({
+    valid: true,
+    customCard: true,
+    unknownCard: false,
+    unknownRelic: false,
+    unknownPotion: false,
+    unknownCombatCard: false
+  });
+});
+
+test('legacy migration accepts a custom card after developer content is loaded', async ({ page }) => {
+  const payload = JSON.stringify({
+    version: 2,
+    game: {
+      hero: 'knight',
+      deck: ['legacyCustomCard'],
+      hp: 72,
+      maxHp: 72,
+      gold: 0,
+      floor: 1,
+      routeStep: 0,
+      wins: 0,
+      relics: [],
+      potions: []
+    }
+  });
+  await page.addInitScript(payload => {
+    localStorage.setItem('emberQuestDevCustom_v1', JSON.stringify({
+      legacyCustomCard: {
+        name: '旧档自定义卡',
+        cost: 1,
+        type: '攻击',
+        desc: '迁移兼容测试。',
+        damage: 1,
+        art: 'sword'
+      }
+    }));
+    localStorage.setItem('emberQuestSave_v2', payload);
+  }, payload);
+
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await expect(page.locator('#profileList .profile-card.occupied')).toHaveCount(1);
+  const migrated = await page.evaluate(() => JSON.parse(localStorage.getItem('emberQuestRunSlot_v1_slot-1') || 'null'));
+  expect(migrated?.game?.deck).toEqual(['legacyCustomCard']);
+});
