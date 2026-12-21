@@ -123,6 +123,7 @@ export function createDeveloperCardEditor({
       const card = cards[id];
       const element = document.createElement('button');
       element.className = 'panel dev-card-item';
+      element.dataset.cardId = id;
       const name = document.createElement('b');
       name.textContent = card.name;
       const meta = document.createElement('small');
@@ -144,7 +145,10 @@ export function createDeveloperCardEditor({
       return false;
     }
 
+    // Keep non-editable gameplay metadata (for example card interaction rules)
+    // when an existing built-in or custom card is edited in Developer Mode.
     const card = {
+      ...(cards[id] || {}),
       name,
       cost: Math.max(0, Math.min(5, Number($('devCost').value) || 0)),
       type: $('devType').value,

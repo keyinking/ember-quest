@@ -33,7 +33,7 @@ test('basic and first-light energy are displayed with their real maximum', async
   await enterFirstBattle(page);
   await expect(page.locator('#energy')).toHaveText('3');
   await expect(page.locator('#energyMax')).toHaveText('3');
-  await expect(page.locator('#buildReadout .build-chip')).toHaveCount(6);
+  await expect(page.locator('#buildReadout')).toHaveCount(0);
 
   await page.locator('#saveBtn').click();
   await page.locator('#newRun').click();
@@ -47,7 +47,7 @@ test('basic and first-light energy are displayed with their real maximum', async
   await expect(page.locator('#energyOrbs span')).toHaveCount(4);
 });
 
-test('advanced cycle build only refunds energy after a real draw and displays the expanded energy cap', async ({ page }) => {
+test('drawing cards never grants passive energy from a deck-count milestone', async ({ page }) => {
   await enterFirstBattle(page);
   await page.evaluate(() => {
     const debug = window.EmberQuestDebug;
@@ -64,9 +64,9 @@ test('advanced cycle build only refunds energy after a real draw and displays th
     debug.renderBattle();
   });
   await page.locator('#hand .card').first().click();
-  await expect(page.locator('#energy')).toHaveText('4');
-  await expect(page.locator('#energyMax')).toHaveText('4');
-  await expect(page.locator('#energyOrbs span')).toHaveCount(4);
+  await expect(page.locator('#energy')).toHaveText('3');
+  await expect(page.locator('#energyMax')).toHaveText('3');
+  await expect(page.locator('#energyOrbs span')).toHaveCount(3);
 });
 
 test('every standard card has a distinct upgrade path and merchant stock has four unique options', async ({ page }) => {

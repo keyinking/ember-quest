@@ -82,8 +82,34 @@ function calculateCardDamage({ card, hero, combat }) {
   else if (card.type === '攻击') damage += combat.strength || 0;
   const resonance = Boolean(damage && hero === 'witch' && !combat.spellUsed && card.type === '法术');
   if (resonance) damage += 2;
-  if (combat.weakenedTurns > 0) damage = Math.floor(damage * 0.75);
-  return { damage, resonance, weakened: combat.weakenedTurns > 0 };
+  const damageBeforeWeakness = damage;
+  const weakened = combat.weakenedTurns > 0;
+  if (weakened) damage = Math.floor(damage * 0.75);
+  return { damage, damageBeforeWeakness, resonance, weakened };
+}
+
+function resolveCardInteractions({ card, enemy = {}, combat = {} }) {
+  let damageBonus = 0;
+  let burnConsumed = 0;
+  const messages = [];
+  if (card.consumeBurn && (enemy.burn || 0) > 0) {
+    burnConsumed = enemy.burn;
+    damageBonus += burnConsumed;
+    messages.push('引爆灼烧：消耗 ' + burnConsumed + ' 层灼烧，转化为即时伤害。');
+  }
+  if (card.bonusDamageVsVulnerable && (enemy.vulnerable || 0) > 0) {
+    damageBonus += card.bonusDamageVsVulnerable;
+    messages.push('破绽追击：目标处于易伤状态，造成额外伤害。');
+  }
+  if (card.blockScaling && (combat.block || 0) > 0) {
+    const { threshold, damage, maxBonus } = card.blockScaling;
+    const bonus = Math.min(maxBonus, Math.floor(combat.block / threshold) * damage);
+    if (bonus > 0) {
+      damageBonus += bonus;
+      messages.push('蓄势盾击：根据当前格挡造成额外伤害。');
+    }
+  }
+  return Object.freeze({ damageBonus, burnConsumed, messages: Object.freeze(messages) });
 }
 
 function applyDamage(enemy, amount) {
@@ -188,4 +214,4 @@ function resolveEnemyTurn({ enemy, combat, playerHp }) {
   };
 }
 
-export { shuffleCards, drawCards, planEnemyIntent, calculateCardDamage, applyDamage, resolveEnemyTurn };
+export { shuffleCards, drawCards, planEnemyIntent, calculateCardDamage, resolveCardInteractions, applyDamage, resolveEnemyTurn };

@@ -227,42 +227,6 @@
 }
 
 
-/* Deck-building feedback: visible milestones make card rewards translate into a plan. */
-.build-readout,
-.deck-build-panel {
-  border: 1px solid #8e765a88;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #211923ee, #17141eee);
-  padding: 10px 12px;
-  margin: 10px 0 14px;
-}
-.build-readout-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.build-chip {
-  min-width: 0;
-  padding: 7px 9px;
-  border: 1px solid #75634f88;
-  border-radius: 8px;
-  background: #17151de8;
-  color: #cfc3b6;
-}
-.build-chip.tier-one { border-color: #b28b54; background: linear-gradient(135deg,#342719,#1c1820); }
-.build-chip.tier-two { border-color: #d9bb74; background: linear-gradient(135deg,#49371d,#211923); box-shadow: inset 0 0 14px #d9bb7420; }
-.build-chip-head { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px; }
-.build-chip-head b { color:#f0d39d; font-size:12px; }
-.build-chip-head small { color:#c9aa77; font-size:10px; white-space:nowrap; }
-.build-chip > span { display:block; color:#b5a79c; font-size:10px; line-height:1.45; }
-.tier-two .build-chip-head b { color:#ffe6a8; }
-.deck-build-panel h3 { margin:0 0 4px; }
-.deck-build-panel > p { margin:0 0 8px; font-size:12px; }
-@media (max-width: 720px) {
-  .build-readout-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .build-chip { padding:6px 7px; }
-}
-
 /* Compact status readouts keep combat modifiers visible beside each fighter. */
 .fighter .combat-status,
 .fighter .muted.has-effects {

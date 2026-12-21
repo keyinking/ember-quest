@@ -20,8 +20,7 @@ export function createCombatController({
   showScreen,
   save,
   finishRouteNode,
-  getAscensionEnemyMultiplier = () => 1,
-  buildSynergySystem
+  getAscensionEnemyMultiplier = () => 1
 }) {
   const $ = getById;
   const document = documentRef;
@@ -30,6 +29,7 @@ export function createCombatController({
     drawCards: drawCombatCards,
     planEnemyIntent: planCombatIntent,
     calculateCardDamage,
+    resolveCardInteractions,
     applyDamage,
     resolveEnemyTurn
   } = combatRules;
@@ -327,19 +327,22 @@ export function createCombatController({
     combat.energy -= card.cost;
     combat.hand.splice(index, 1);
     combat.discard.push(id);
-    const { damage: baseDamage, resonance } = calculateCardDamage({
+    const { damageBeforeWeakness, weakened, resonance } = calculateCardDamage({
       card,
       hero: current.hero,
       combat
     });
-    const synergy = buildSynergySystem?.getCardSynergy({ cardId: id, deck: current.deck, cards, combat }) || {};
-    let damage = baseDamage + (synergy.damageBonus || 0);
+    const interaction = resolveCardInteractions({ card, enemy, combat });
+    let damage = weakened
+      ? Math.floor((damageBeforeWeakness + interaction.damageBonus) * 0.75)
+      : damageBeforeWeakness + interaction.damageBonus;
+    if (interaction.burnConsumed > 0) enemy.burn = Math.max(0, enemy.burn - interaction.burnConsumed);
+    interaction.messages.forEach(log);
     if (card.type === '攻击' && current.relics.includes('hunterMark') && !combat.hunterMarkUsed) {
       damage += 6;
       combat.hunterMarkUsed = true;
       log('猎杀号角：本场首次攻击额外造成 6 点伤害。');
     }
-    if (synergy.triggered?.length) log('构筑联动：' + synergy.triggered.join('、') + '。');
     if (resonance) {
       combat.spellUsed = true;
       log('余烬共鸣：法术伤害 +2。');
@@ -364,7 +367,7 @@ export function createCombatController({
       }
     }
     if (card.burn) {
-      let burn = card.burn + (synergy.burnBonus || 0);
+      let burn = card.burn;
       if (current.relics.includes('emberPrism') && !combat.emberPrismUsed) {
         burn += 3;
         combat.emberPrismUsed = true;
@@ -385,7 +388,7 @@ export function createCombatController({
       log('力量提高 ' + card.strength + ' 点。');
     }
     if (card.counter) {
-      combat.counter = Math.max(combat.counter || 0, card.counter + (synergy.counterBonus || 0));
+      combat.counter = Math.max(combat.counter || 0, card.counter);
       effect('反击架势', 'buff', 'playerArt');
       log('进入反击架势，反击 ' + combat.counter + ' 点伤害。');
     }
@@ -398,7 +401,7 @@ export function createCombatController({
       }
     }
     if (card.block) {
-      let amount = card.block + (synergy.blockBonus || 0);
+      let amount = card.block;
       if (current.relics.includes('ironOath') && !combat.ironOathUsed) {
         amount += 4;
         combat.ironOathUsed = true;
@@ -414,31 +417,12 @@ export function createCombatController({
       log('获得 ' + amount + ' 点格挡。');
     }
     if (card.heal) {
-      const amount = Math.min(card.heal + (synergy.healBonus || 0), current.maxHp - current.hp);
+      const amount = Math.min(card.heal, current.maxHp - current.hp);
       current.hp += amount;
       effect('+' + amount, 'heal', 'playerArt');
       log('恢复 ' + amount + ' 点生命。');
-      if (synergy.healBlockBonus) {
-        combat.block += synergy.healBlockBonus;
-        effect('格挡 +' + synergy.healBlockBonus, 'block', 'playerArt');
-        log('续航 II：获得 ' + synergy.healBlockBonus + ' 点格挡。');
-      }
     }
-    let drawnCards = 0;
-    if (card.draw) {
-      const handSizeBeforeDraw = combat.hand.length;
-      drawCards(card.draw + (synergy.drawBonus || 0));
-      drawnCards = combat.hand.length - handSizeBeforeDraw;
-    }
-    if (synergy.energyBonus && drawnCards > 0) {
-      combat.energy = Math.min(5, combat.energy + synergy.energyBonus);
-      combat.maxEnergy = Math.max(combat.maxEnergy || 3, combat.energy);
-      log('循环 II：回复 ' + synergy.energyBonus + ' 点能量。');
-    }
-    (synergy.consumeFlags || []).forEach(flag => {
-      if (['synergyCycleUsed', 'cycleEnergyUsed'].includes(flag) && drawnCards === 0) return;
-      combat[flag] = true;
-    });
+    if (card.draw) drawCards(card.draw);
     if (enemy.hp <= 0) {
       finishBattleAfterDeath();
       return;
@@ -568,13 +552,6 @@ export function createCombatController({
     combat.passiveUsed = false;
     combat.spellUsed = false;
     combat.counter = 0;
-    combat.synergyCycleUsed = false;
-    combat.powerSurgeUsed = false;
-    combat.burnEruptionUsed = false;
-    combat.bulwarkPulseUsed = false;
-    combat.counterMasteryUsed = false;
-    combat.cycleEnergyUsed = false;
-    combat.sustainWardUsed = false;
     combat.emberPrismUsed = false;
     combat.ironOathUsed = false;
     drawCards(5);

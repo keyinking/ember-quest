@@ -18,3 +18,14 @@ Each hero defines `sleeve` metadata and an `archetypes` list in `HEROES`. The ch
 Combat hand, rewards, shop, and card encyclopedia use the same card frame renderer. Rarity controls frame treatment, while cost, name, illustration, rules text, type, and rarity retain fixed semantic positions. Mobile breakpoints reduce illustration height while preserving readable rules text.
 
 Run `npm run quality:check` and `npm test` to validate the catalog and UI.
+
+
+## Tactical card interactions (replacing deck-count bonds)
+
+Combat no longer grants passive bonuses for collecting three or five cards with the same label. Card value comes from the current board state and the order in which the player commits resources.
+
+- **烬雨** consumes an enemy's current burn and deals the consumed amount as immediate bonus damage. The player chooses between waiting for damage over time or cashing it out now.
+- **彗星密语** deals bonus damage only when the target is already vulnerable, rewarding a setup card followed by a payoff card.
+- **盾击** converts existing player block into capped bonus damage, creating a choice between preserving defense and spending it offensively.
+
+The battle HUD displays combat state (such as burn, vulnerability, block, and enemy intent), not deck-bond names, tiers, counters, or progress bars. Deck inspection focuses on the actual cards and their printed effects.
