@@ -19,7 +19,7 @@ npm run test:full
 
 当前 Playwright 主要使用 Chromium；尚未建立 Firefox、WebKit/Safari 和原生移动设备自动化矩阵。
 
-## 3. 产品平台目标
+## 3. 长期平台方向与当前范围
 
 目标交付平台：
 - Web 浏览器：保留 GitHub Pages 版本。
@@ -28,9 +28,9 @@ npm run test:full
 - Android：原生移动应用。
 - iOS：原生移动应用。
 
-移动端是正式产品目标，不再视为遗留或非验收范围。移动端验收必须覆盖触控、屏幕安全区、暂停/恢复、性能和存档持久性；不能仅通过桌面浏览器缩放测试代替。
+Windows、macOS、Android、iOS 是长期产品目标，但当前不作为 2.0 的交付门槛。当前唯一执行范围是现有 HTML/CSS/JavaScript Web 客户端的玩法、UI、美术、存档和稳定性完善。
 
-当前 HTML/CSS/JavaScript 客户端仍然是现有生产版本。新引擎迁移计划见 PLATFORM_ROADMAP_3.0.md。Godot 4.x + GDScript 是首选验证方案，Unity 是条件备选；全量迁移前必须完成 Web、桌面和真实移动设备垂直切片。
+Godot/Unity 选型、原生客户端、移动端适配和跨平台构建均暂缓。不得为了未来平台提前重写现有模块或增加未被当前玩法需要的基础设施。只有 2.0 完成品质验收后，才重新启动平台技术验证。
 
 ## 4. 质量门禁原则
 
@@ -38,15 +38,15 @@ npm run test:full
 - 存档结构变化必须提供迁移测试和回滚验证。
 - 保留现有 DOM ID，除非同步更新所有引用和测试。
 - 模块通过显式依赖注入协作，不通过多个独立全局变量共享业务状态。
-- 新引擎规则需通过 golden fixtures 与旧 Web 规则比对。
+- 若未来批准新引擎迁移，新引擎规则需通过 golden fixtures 与旧 Web 规则比对。
 - 每个平台的构建成功与设备运行通过分开记录。
 - iOS 必须在 macOS + Xcode 环境导出和验证；Android 必须验证实际设备输入、生命周期和性能。
 
 ## 5. GitHub Actions 工作流
 
-当前 .github/workflows/pages.yml 继续负责旧 Web 项目的测试和 GitHub Pages 部署。新 Godot 项目应建立独立 workflow，按 godot/**、game-data/** 和相关资源路径触发，避免 Godot 构建失败影响旧 Web 版本部署。
+当前 .github/workflows/pages.yml 继续负责 Web 项目的测试和 GitHub Pages 部署。当前不创建 Godot workflow。未来正式批准新客户端迁移后，再单独设计原生构建流水线，避免影响现有 Web 发布。
 
-新 workflow 分阶段增加：
+未来新 workflow 可分阶段增加：
 1. Godot headless 导入、脚本检查和单元测试。
 2. Web export smoke build。
 3. Windows/macOS 构建。
