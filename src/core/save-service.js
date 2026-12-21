@@ -1,8 +1,13 @@
 /* Persistence boundary for the current browser save format. */
 export function createSaveService({
-  saveKey, heroes, buildRoute, getState, setState, getEnemy, setEnemy,
+  saveKey, heroes, cards = {}, relics = {}, potions = {}, buildRoute, getState, setState, getEnemy, setEnemy,
   getActiveNode, setActiveNode, refreshTitleMenu, onSaveError, storage
 }) {
+  function hasContentId(catalog, id) {
+    return typeof id === 'string' && id.length > 0 &&
+      Object.prototype.hasOwnProperty.call(catalog, id);
+  }
+
   function isValidEnemy(enemy) {
     return Boolean(
       enemy && typeof enemy === 'object' && !Array.isArray(enemy) &&
@@ -19,7 +24,7 @@ export function createSaveService({
     if (combat === null || combat === undefined) return true;
     if (typeof combat !== 'object' || Array.isArray(combat)) return false;
     if (!['draw', 'discard', 'hand'].every(key =>
-      Array.isArray(combat[key]) && combat[key].every(id => typeof id === 'string' && id.length > 0)
+      Array.isArray(combat[key]) && combat[key].every(id => hasContentId(cards, id))
     )) return false;
     if (!Number.isInteger(combat.turn) || combat.turn < 1) return false;
     if (!Number.isFinite(combat.energy) || combat.energy < 0) return false;
@@ -36,7 +41,7 @@ export function createSaveService({
   function isValidGameState(state) {
     if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
     if (!heroes[state.hero] || !Array.isArray(state.deck)) return false;
-    if (!state.deck.every(id => typeof id === 'string' && id.length > 0)) return false;
+    if (!state.deck.every(id => hasContentId(cards, id))) return false;
 
     const requiredNumbers = ['hp', 'maxHp', 'gold', 'floor', 'routeStep', 'wins'];
     if (!requiredNumbers.every(key => Number.isFinite(state[key]))) return false;
@@ -44,9 +49,9 @@ export function createSaveService({
     if (state.gold < 0 || state.floor < 1 || state.floor > 61 ||
         state.routeStep < 0 || state.routeStep > 60 || state.wins < 0) return false;
     if (state.relics !== undefined &&
-        (!Array.isArray(state.relics) || !state.relics.every(id => typeof id === 'string'))) return false;
+        (!Array.isArray(state.relics) || !state.relics.every(id => hasContentId(relics, id)))) return false;
     if (state.potions !== undefined &&
-        (!Array.isArray(state.potions) || !state.potions.every(id => typeof id === 'string'))) return false;
+        (!Array.isArray(state.potions) || !state.potions.every(id => hasContentId(potions, id)))) return false;
     if (state.ascensionLevel !== undefined && (!Number.isSafeInteger(state.ascensionLevel) || state.ascensionLevel < 0)) return false;
     if (state.startingHandSize !== undefined && (!Number.isInteger(state.startingHandSize) || state.startingHandSize < 1 || state.startingHandSize > 5)) return false;
     if (!isValidCombat(state.combat)) return false;
