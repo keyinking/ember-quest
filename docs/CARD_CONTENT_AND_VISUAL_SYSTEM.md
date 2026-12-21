@@ -7,7 +7,9 @@ Supported combat fields are `damage`, `block`, `heal`, `draw`, `burn`, `vulnerab
 
 ## Archetypes and hero ownership
 - Knight: Bulwark, Resolve, Riposte, Heavy Strike.
-- Witch: Burn, Soul, Hex, Arcana.
+- Witch: Burn, Soul, Hex, Arcana. Hex is an explicit deck build: three tagged cards add one vulnerable turn; five tagged cards add one more turn to the first vulnerable application each turn.
+
+The Hex build includes `witchHex`, `witchEclipse`, `exposeWeakness`, `witchHexBrand`, and `witchNightmare`. The two new Witch-only cards extend the reward pool without changing the starter deck.
 
 Cards may set `hero: 'knight'` or `hero: 'witch'`. Hero-owned cards are filtered from rewards, shops, and random card events so the other hero cannot receive them. Cards without `hero` are shared.
 
