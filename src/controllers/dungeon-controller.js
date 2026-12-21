@@ -282,6 +282,7 @@ export function createDungeonController({ document: documentRef, window: windowR
   }
 
   function handleKeyDown(event) {
+    if (!opened || !state || state.finished) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Shift'].includes(key)) event.preventDefault();
     keys.add(key);
