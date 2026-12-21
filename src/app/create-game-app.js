@@ -4,9 +4,8 @@ import { createSaveService } from '../core/save-service.js';
 import { createProfileService } from '../core/profile-service.js';
 import { createAscensionSystem, TROPHY_TIERS, HERO_ASCENSION_RULES, getHeroTrophy } from '../systems/ascension-system.js';
 import { buildRoute, canSelectNode, completeNode } from '../systems/route-system.js';
-import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn } from '../systems/combat-rules.js';
+import { shuffleCards, drawCards as drawCombatCards, planEnemyIntent as planCombatIntent, calculateCardDamage, resolveCardInteractions, applyDamage, resolveEnemyTurn } from '../systems/combat-rules.js';
 import { createRewardSystem } from '../systems/reward-system.js';
-import { createBuildSynergySystem } from '../systems/build-synergy-system.js';
 import { createEventPool, chooseEventForAct } from '../systems/event-system.js';
 import { createGameUI } from '../ui/game-ui.js';
 import { renderCardArt } from '../ui/card-art.js';
@@ -124,7 +123,6 @@ function start(){
 
 
 const rewardSystem=createRewardSystem({cards:CARD,relics:RELICS,potions:POTIONS});
-const buildSynergySystem=createBuildSynergySystem({cards:CARD});
 function grantRelic(){return rewardSystem.grantRelic(s)}
 function grantPotion(){return rewardSystem.grantPotion(s)}
 function renderRelics(){ui.renderRelics()}
@@ -158,7 +156,6 @@ combatController = createCombatController({
  relics:RELICS,
  getAscensionEnemyMultiplier:ascensionSystem.getEnemyMultiplier,
  rewardSystem,
- buildSynergySystem,
  combatRules:{shuffleCards,drawCards:drawCombatCards,planEnemyIntent:planCombatIntent,calculateCardDamage,applyDamage,resolveEnemyTurn},
  getUI:()=>ui,
  getById:id=>document.getElementById(id),
@@ -203,7 +200,7 @@ const deckView=()=>ui.deckView();
 
 ui=createGameUI({
  document,window,getById:id=>document.getElementById(id),getState:()=>s,getEnemy:()=>enemy,
- heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,buildSynergySystem,
+ heroes:HEROES,cards:CARD,acts:ACTS,nodeInfo:NODE_INFO,dexArchetype:DEX_ARCHETYPE,
  getAscensionProgress:ascensionSystem.getProgress,
  trophyTiers:TROPHY_TIERS,
  ascensionRules:HERO_ASCENSION_RULES,
@@ -270,9 +267,8 @@ Object.defineProperties(debugApi, {
 });
 Object.assign(debugApi, {
  data: Object.freeze({ CARD, BASE_CARD_DATA, HEROES, ENEMIES }),
- buildSynergies: Object.freeze(buildSynergySystem),
  route: Object.freeze({ buildRoute, canSelectNode, completeNode }),
- combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, applyDamage, resolveEnemyTurn }),
+ combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, resolveCardInteractions, applyDamage, resolveEnemyTurn }),
  rewards: Object.freeze({ createRewardSystem }),
  events: Object.freeze({ createEventPool, chooseEventForAct }),
  save, load, hasSave, inspectSave:saveService.inspect, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
