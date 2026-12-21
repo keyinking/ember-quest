@@ -74,7 +74,8 @@ test('Developer Mode preserves tactical interaction metadata when editing built-
 
   for (const [id, fields] of Object.entries(expected)) {
     await page.locator('#devSearch').fill(id);
-    const cardRow = page.locator('#devCardList button').filter({ hasText: new RegExp('(?:^|\\s)' + id + '\\s·') });
+    const cardMeta = page.locator('#devCardList button small').filter({ hasText: new RegExp('^' + id + ' ·') });
+    const cardRow = page.locator('#devCardList button').filter({ has: cardMeta });
     await expect(cardRow).toBeVisible();
     await cardRow.click();
     await page.locator('#devCardName').fill('测试编辑 ' + id);
