@@ -229,6 +229,8 @@ export function createDungeonController({ document: documentRef, window: windowR
     }
     canvas.setAttribute('data-player-x', String(Math.round(player.x)));
     canvas.setAttribute('data-player-y', String(Math.round(player.y)));
+    canvas.setAttribute('data-enemy-x', state.enemy ? String(Math.round(state.enemy.x)) : '');
+    canvas.setAttribute('data-enemy-y', state.enemy ? String(Math.round(state.enemy.y)) : '');
   }
 
   function drawFloor() {
