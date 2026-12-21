@@ -120,11 +120,11 @@ test.describe('独立动作地牢模式', () => {
     await page.locator('#developerBack').click();
     await page.locator('#openDungeonMode').click();
     await page.locator('#startDungeon').click();
+    const beforeExit = await page.locator('#dungeonCanvas').getAttribute('data-player-x');
     await page.locator('#dungeonExit').click();
     await page.locator('#openDungeonMode').click();
-    await expect(page.locator('#dungeonIntro')).toBeVisible();
-    await expect(page.locator('#dungeonGamePanel')).toBeHidden();
-    await page.locator('#startDungeon').click();
-    await expect(page.locator('#dungeonCanvas')).toBeVisible();
+    await expect(page.locator('#dungeonIntro')).toBeHidden();
+    await expect(page.locator('#dungeonGamePanel')).toBeVisible();
+    await expect(page.locator('#dungeonCanvas')).toHaveAttribute('data-player-x', beforeExit);
   });
 });
