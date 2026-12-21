@@ -74,7 +74,7 @@ test('Developer Mode preserves tactical interaction metadata when editing built-
 
   for (const [id, cardCase] of Object.entries(expected)) {
     await page.locator('#devSearch').fill(id);
-    const cardRow = page.locator('#devCardList button').filter({ hasText: cardCase.name });
+    const cardRow = page.locator(`#devCardList button[data-card-id="${id}"]`);
     await expect(cardRow).toHaveCount(1);
     await expect(cardRow).toBeVisible();
     await cardRow.click();
