@@ -82,6 +82,10 @@ test.describe('独立动作地牢模式', () => {
     await page.locator('#dungeonDoor').click();
     await expect(page.locator('#dungeonWave')).toHaveText('失落宝库');
     await expect(page.locator('#dungeonTreasure')).toBeVisible();
+    await page.keyboard.press('e');
+    await expect(page.locator('#dungeonWave')).toHaveText('失落宝库');
+    await expect(page.locator('#dungeonDoor')).toBeHidden();
+    await expect(page.locator('#dungeonStatus')).toContainText('先选择一项宝箱奖励');
     await page.locator('#dungeonTreasureWeapon').click();
     await expect(page.locator('#dungeonDoor')).toBeVisible();
     await expect(page.locator('#dungeonGold')).toHaveText('10');
