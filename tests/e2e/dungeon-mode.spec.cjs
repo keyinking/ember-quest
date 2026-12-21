@@ -55,12 +55,18 @@ test.describe('独立动作地牢模式', () => {
     await page.waitForTimeout(1700);
     await page.keyboard.up('d');
     await page.locator('#dungeonAttack').click();
+    await page.waitForTimeout(380);
+    await page.locator('#dungeonAttack').click();
     await expect(page.locator('#dungeonDoor')).toBeVisible();
     await page.locator('#dungeonDoor').click();
     await expect(page.locator('#dungeonWave')).toHaveText('骨骸回廊');
     await page.keyboard.down('d');
     await page.waitForTimeout(500);
     await page.keyboard.up('d');
+    await page.locator('#dungeonAttack').click();
+    await page.waitForTimeout(380);
+    await page.locator('#dungeonAttack').click();
+    await page.waitForTimeout(380);
     await page.locator('#dungeonAttack').click();
     await expect(page.locator('#dungeonDoor')).toBeVisible();
     await page.locator('#dungeonDoor').click();
