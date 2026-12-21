@@ -155,14 +155,25 @@ test('restarting an occupied slot replaces only that run and starts a clean sele
   expect(restarted.save?.game?.gold).toBe(0);
 });
 
-test('deleting the active profile clears only its slot and leaves other slots untouched', async ({ page }) => {
+test('deleting the active profile clears only its slot and preserves another occupied slot', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newRun').click();
   await page.locator('#profileList .profile-card').nth(0).click();
   await page.locator('#selectSlot').click();
   await page.locator('#confirmCharacter').click();
-  await page.evaluate(() => window.EmberQuestDebug.save());
+  await page.evaluate(() => { window.EmberQuestDebug.state.gold = 31; window.EmberQuestDebug.save(); });
   await page.locator('#saveBtn').click();
+
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card').nth(1).click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#characterChoices .choice').nth(1).click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => { window.EmberQuestDebug.state.gold = 88; window.EmberQuestDebug.save(); });
+  await page.locator('#saveBtn').click();
+
+  const slot2Before = await page.evaluate(() => localStorage.getItem('emberQuestRunSlot_v1_slot-2'));
+  expect(slot2Before).not.toBeNull();
 
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#newRun').click();
@@ -173,11 +184,10 @@ test('deleting the active profile clears only its slot and leaves other slots un
   const remaining = await page.evaluate(() => ({
     slot1: localStorage.getItem('emberQuestRunSlot_v1_slot-1'),
     slot2: localStorage.getItem('emberQuestRunSlot_v1_slot-2'),
-    slot3: localStorage.getItem('emberQuestRunSlot_v1_slot-3'),
     active: localStorage.getItem('emberQuestActiveSaveSlot_v1')
   }));
   expect(remaining.slot1).toBeNull();
-  expect(remaining.slot2).toBeNull();
-  expect(remaining.slot3).toBeNull();
+  expect(remaining.slot2).toBe(slot2Before);
+  expect(JSON.parse(remaining.slot2).game.gold).toBe(88);
   expect(remaining.active).toBeNull();
 });
