@@ -75,7 +75,7 @@ function createNodeUI({
       if (!upgraded) return;
       const element = document.createElement('button');
       element.className = 'panel choice';
-      element.innerHTML = '<div style="max-width:145px;margin:auto">' + svgArt(card.art) + '</div><b>' + card.name + ' → ' + upgraded.name + '</b><p class="muted">' + card.desc + '</p><p class="gold">强化后：' + upgraded.desc + '</p>';
+      element.innerHTML = '<div style="max-width:145px;margin:auto">' + svgArt(id, card) + '</div><b>' + card.name + ' → ' + upgraded.name + '</b><p class="muted">' + card.desc + '</p><p class="gold">强化后：' + upgraded.desc + '</p>';
       element.onclick = () => onUpgradeCard(index, upgraded.name);
       box.appendChild(element);
     });
