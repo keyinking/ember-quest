@@ -26,7 +26,7 @@ npm test
 
 `npm test` 会运行 `tests/e2e/` 中未被配置排除的 Playwright 测试。主分支 CI 还会单独执行双英雄四幕完整流程。PR CI 使用静态质量检查和按功能划分的专项测试，避免每次 PR 都运行耗时的全流程。
 
-注意：仓库目前没有提交 npm lockfile，依赖安装不具备完全锁定的可复现性。依赖治理仍是待办。
+依赖通过根目录 `package-lock.json` 锁定。CI 使用 `npm ci` 按锁文件安装，并执行 `npm audit --audit-level=high`；本地首次安装使用 `npm ci`，修改依赖后使用 `npm install` 更新锁文件并提交。
 
 ## 项目结构
 

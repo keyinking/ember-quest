@@ -61,16 +61,21 @@ PR #35 已落地的内容包括：
 
 ### BL-03：依赖安装不可完全复现
 
-**等级：P2｜状态：未修复**
+**等级：P2｜状态：已实施，等待 PR 验证与合并**
 
-当前仓库没有 `package-lock.json`，工作流使用 `npm install`，尚未使用 `npm ci`。依赖范围版本可能在不同日期解析为不同实际版本。
+已在整改分支生成并提交根目录 `package-lock.json`（lockfileVersion 3），由 Node.js 22 / npm 10.9.9 在 GitHub Actions 中真实生成。锁文件生成任务成功，生成提交为 `42afa4e096855352e774c1aa861455914ce88239`。
 
-下一步标准：
+本次配套修改将 Pages 工作流和完整玩法工作流的安装命令统一为 `npm ci --no-audit --no-fund`，并增加 `npm audit --audit-level=high`。README 同步更新本地安装和依赖更新流程。
 
-- 生成并提交 npm lockfile。
-- CI 改用 `npm ci`。
-- 保留 npm audit 或独立依赖安全审计。
-- 本地和 CI 安装结果一致。
+最终验收仍要求 PR 的专项测试、质量门禁、依赖审计全部通过，并在合并后确认 main 的 Pages 工作流成功。
+
+验收标准：
+
+- [x] 生成并提交 npm lockfile。
+- [x] CI 改用 `npm ci`。
+- [x] 保留 npm audit 安全审计。
+- [ ] PR 和 main 的最新 CI 全部通过。
+- [ ] 本地按 `npm ci` 与 CI 安装保持一致。
 
 ### BL-04：main 分支保护状态无法通过当前连接读取
 
