@@ -60,3 +60,37 @@ test('Burn detonation consumes the live burn stack and converts it into immediat
   await expect(page.locator('#enemyTitle')).not.toContainText('灼烧');
   await expect(page.locator('#battleLog')).toContainText('消耗 7 层灼烧');
 });
+
+
+test('Developer Mode preserves tactical interaction metadata when editing built-in cards', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#openDeveloper').click();
+
+  const expected = {
+    shieldBash: { blockScaling: { threshold: 4, damage: 2, maxBonus: 8 } },
+    cinderRain: { consumeBurn: true },
+    witchComet: { bonusDamageVsVulnerable: 6 }
+  };
+
+  for (const [id, fields] of Object.entries(expected)) {
+    await page.locator('#devSearch').fill(id);
+    const cardRow = page.locator('#devCardList button').filter({ hasText: id });
+    await expect(cardRow).toBeVisible();
+    await cardRow.click();
+    await page.locator('#devCardName').fill('测试编辑 ' + id);
+    await page.locator('#devCardDesc').fill('开发者模式元数据保留回归测试。');
+    await page.locator('#devSaveCard').click();
+
+    const actual = await page.evaluate(cardId => {
+      const card = window.EmberQuestDebug.data.CARD[cardId];
+      return {
+        blockScaling: card.blockScaling,
+        consumeBurn: card.consumeBurn,
+        bonusDamageVsVulnerable: card.bonusDamageVsVulnerable
+      };
+    }, id);
+    for (const [field, value] of Object.entries(fields)) {
+      expect(actual[field]).toEqual(value);
+    }
+  }
+});
