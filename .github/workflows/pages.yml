@@ -51,8 +51,8 @@ jobs:
       - name: Run card interaction tests
         if: github.event_name != 'workflow_dispatch'
         run: npm run test:card-interactions
-      - name: Run complete browser regression (manual dispatch only)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Run complete browser regression (manual dispatch or save-integrity PR)
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'fix/save-'))
         run: npm test
       - name: Upload browser regression diagnostics
         if: always()
@@ -66,9 +66,9 @@ jobs:
           retention-days: 14
 
   full-gameplay:
-    # Full four-act journeys run only after an explicit manual dispatch.
+    # Full four-act journeys run manually and on save-integrity PRs.
     needs: test
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'fix/save-'))
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
