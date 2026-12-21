@@ -121,3 +121,81 @@ test('save-slot presentation supports keyboard selection and preserves the three
   await expect(page.locator('#profileList .profile-card')).toHaveCount(3);
   await expect(page.locator('#profileList')).toBeVisible();
 });
+
+
+test('restarting an occupied slot replaces only that run and starts a clean selected hero', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card').nth(0).click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#characterChoices .choice').nth(0).click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => { window.EmberQuestDebug.state.gold = 77; window.EmberQuestDebug.save(); });
+  await page.locator('#saveBtn').click();
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card').nth(0).click();
+  await page.locator('#restartJourney').click();
+  await expect(page.locator('#characters')).toHaveClass(/active/);
+  await page.locator('#characterChoices .choice').nth(1).click();
+  await page.locator('#confirmCharacter').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+
+  const restarted = await page.evaluate(() => ({
+    hero: window.EmberQuestDebug.state.hero,
+    gold: window.EmberQuestDebug.state.gold,
+    active: localStorage.getItem('emberQuestActiveSaveSlot_v1'),
+    save: JSON.parse(localStorage.getItem('emberQuestRunSlot_v1_slot-1') || 'null')
+  }));
+  expect(restarted.hero).toBe('witch');
+  expect(restarted.gold).toBe(0);
+  expect(restarted.active).toBe('slot-1');
+  expect(restarted.save?.game?.hero).toBe('witch');
+  expect(restarted.save?.game?.gold).toBe(0);
+});
+
+test('deleting the active profile clears only its slot and preserves another occupied slot', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card').nth(0).click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => { window.EmberQuestDebug.state.gold = 31; window.EmberQuestDebug.save(); });
+  await page.locator('#saveBtn').click();
+
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card').nth(1).click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#characterChoices .choice').nth(1).click();
+  await page.locator('#confirmCharacter').click();
+  await page.evaluate(() => { window.EmberQuestDebug.state.gold = 88; window.EmberQuestDebug.save(); });
+  await page.locator('#saveBtn').click();
+
+  const slot2Before = await page.evaluate(() => localStorage.getItem('emberQuestRunSlot_v1_slot-2'));
+  expect(slot2Before).not.toBeNull();
+
+  // Make slot 1 the active profile before deleting it; slot 2 remains occupied.
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card').nth(0).click();
+  await page.locator('#selectSlot').click();
+  await expect(page.locator('#map')).toHaveClass(/active/);
+  // Return to the title screen before opening the profile list again.
+  await page.locator('#saveBtn').click();
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#newRun').click();
+  const firstSlot = page.locator('#profileList .profile-card').nth(0);
+  await firstSlot.locator('.profile-delete').click();
+  await expect(page.locator('#profileList .profile-card')).toHaveCount(3);
+  await expect(page.locator('#profileList .profile-card').nth(0)).toContainText('空存档');
+  const remaining = await page.evaluate(() => ({
+    slot1: localStorage.getItem('emberQuestRunSlot_v1_slot-1'),
+    slot2: localStorage.getItem('emberQuestRunSlot_v1_slot-2'),
+    active: localStorage.getItem('emberQuestActiveSaveSlot_v1')
+  }));
+  expect(remaining.slot1).toBeNull();
+  expect(remaining.slot2).toBe(slot2Before);
+  expect(JSON.parse(remaining.slot2).game.gold).toBe(88);
+  expect(remaining.active).toBeNull();
+});
