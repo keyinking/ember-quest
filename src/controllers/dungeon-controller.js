@@ -74,7 +74,7 @@ export function createDungeonController({ document: documentRef, window: windowR
   }
 
   function attack() {
-    if (!state || state.finished || state.player.attackCooldown > 0) return;
+    if (!state || state.finished || !state.enemy || state.player.attackCooldown > 0) return;
     state.player.attackCooldown = 0.34;
     state.player.swingTime = 0.22;
     const target = state.enemy;
