@@ -12,6 +12,8 @@ test.describe('独立动作地牢模式', () => {
     await expect(page.locator('#dungeonCanvas')).toBeVisible();
     await expect(page.locator('#dungeonHp')).toHaveText('100 / 100');
     await expect(page.locator('#dungeonKills')).toHaveText('0 / 3');
+    await expect(page.locator('#dungeonWave')).toHaveText('地牢入口');
+    await expect(page.locator('#dungeonDoor')).toBeHidden();
   });
 
   test('键盘移动会改变角色位置，近战攻击与闪避按钮可用', async ({ page }) => {
@@ -43,6 +45,33 @@ test.describe('独立动作地牢模式', () => {
     await expect(page.locator('#dungeonStatus')).toContainText('长剑命中');
     await page.locator('#dungeonDodge').click();
     await expect(page.locator('#dungeonStatus')).toContainText('翻滚');
+  });
+
+  test('击败前两间房的敌人后可推进房间，并在宝库选择成长奖励', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#openDungeonMode').click();
+    await page.locator('#startDungeon').click();
+    await page.keyboard.down('d');
+    await page.waitForTimeout(1700);
+    await page.keyboard.up('d');
+    await page.locator('#dungeonAttack').click();
+    await expect(page.locator('#dungeonDoor')).toBeVisible();
+    await page.locator('#dungeonDoor').click();
+    await expect(page.locator('#dungeonWave')).toHaveText('骨骸回廊');
+    await page.keyboard.down('d');
+    await page.waitForTimeout(500);
+    await page.keyboard.up('d');
+    await page.locator('#dungeonAttack').click();
+    await expect(page.locator('#dungeonDoor')).toBeVisible();
+    await page.locator('#dungeonDoor').click();
+    await expect(page.locator('#dungeonWave')).toHaveText('失落宝库');
+    await expect(page.locator('#dungeonTreasure')).toBeVisible();
+    await page.locator('#dungeonTreasureWeapon').click();
+    await expect(page.locator('#dungeonDoor')).toBeVisible();
+    await expect(page.locator('#dungeonGold')).toHaveText('10');
+    await page.locator('#dungeonDoor').click();
+    await expect(page.locator('#dungeonWave')).toHaveText('守卫大厅');
+    await expect(page.locator('#dungeonTreasure')).toBeHidden();
   });
 
   test('退出动作地牢会返回主菜单且不影响卡牌远征入口', async ({ page }) => {
