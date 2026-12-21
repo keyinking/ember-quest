@@ -1,0 +1,216 @@
+/* Ember Quest pixel-fantasy visual foundation.
+ * Presentation only: gameplay state, controls, and save data remain untouched.
+ */
+:root {
+  --pixel-ink: #100f18;
+  --pixel-night: #171827;
+  --pixel-panel: #222338;
+  --pixel-panel-light: #303149;
+  --pixel-line: #6f647f;
+  --pixel-gold: #f3c878;
+  --pixel-cyan: #83d5d1;
+  --pixel-red: #d96b70;
+  --pixel-shadow: #080910;
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% 0%, #4a3344 0, transparent 42%),
+    linear-gradient(180deg, #171522 0%, #10111b 100%);
+  font-family: "Trebuchet MS", "Noto Sans SC", sans-serif;
+}
+#app { max-width: 1500px; }
+button, .panel, .stat, .node, .card, .route-node {
+  border-radius: 3px !important;
+}
+button {
+  border: 2px solid #8a7890;
+  border-bottom-width: 4px;
+  background: linear-gradient(180deg, #3c3d58, #24263b);
+  box-shadow: inset 0 1px #ffffff20, 0 3px 0 #0b0c15;
+  font-weight: 700;
+  letter-spacing: .04em;
+  transition: transform .12s steps(2), filter .12s, border-color .12s;
+}
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.16);
+  border-color: var(--pixel-gold);
+  box-shadow: inset 0 1px #ffffff28, 0 5px 0 #0b0c15, 0 0 16px #f3c87825;
+}
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+.panel {
+  border: 2px solid var(--pixel-line);
+  background:
+    linear-gradient(135deg, #ffffff08 0 1px, transparent 1px 8px),
+    linear-gradient(155deg, #303047f5, #1a1b2cf7);
+  box-shadow: 0 5px 0 #0b0c15, 0 12px 28px #0007, inset 0 1px #ffffff12;
+}
+.section-title, .gold { color: var(--pixel-gold); }
+.muted { color: #b5b7ca; }
+#gameTop {
+  border-bottom: 2px solid #65566f;
+  background: linear-gradient(180deg, #191a2bf2, #171827e8);
+  box-shadow: 0 4px 0 #0a0b13;
+}
+#gameTop .stat {
+  border: 2px solid #5f5d77;
+  background: #25263a;
+  box-shadow: inset 0 1px #ffffff14, 0 2px #0a0b13;
+}
+#gameTop .brand { color: var(--pixel-gold); text-shadow: 2px 2px 0 #6e3d45, 0 0 16px #f3c87855; }
+
+/* Main menu: layered pixel-night sky, distant ruins and a lit expedition gate. */
+#title.title-screen {
+  min-height: min(790px, calc(100svh - 78px));
+  isolation: isolate;
+  overflow: hidden;
+  border: 2px solid #63566d;
+  background:
+    radial-gradient(ellipse at 76% 54%, #d27b4b26 0 8%, transparent 34%),
+    radial-gradient(ellipse at 50% 110%, #b75e4933, transparent 48%),
+    repeating-linear-gradient(90deg, transparent 0 31px, #ffffff05 32px 33px),
+    repeating-linear-gradient(0deg, transparent 0 31px, #ffffff05 32px 33px),
+    linear-gradient(180deg, #171a2c 0%, #282239 58%, #493044 100%);
+  box-shadow: inset 0 0 0 5px #0d0e18, inset 0 -90px 100px #090a13aa, 0 10px 0 #090a12;
+}
+#title.title-screen::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .85;
+  background:
+    radial-gradient(circle at 12% 18%, #f7dcae 0 2px, transparent 3px),
+    radial-gradient(circle at 23% 31%, #f7dcae 0 1px, transparent 2px),
+    radial-gradient(circle at 39% 12%, #f7dcae 0 2px, transparent 3px),
+    radial-gradient(circle at 62% 22%, #f7dcae 0 1px, transparent 2px),
+    radial-gradient(circle at 84% 14%, #f7dcae 0 2px, transparent 3px),
+    radial-gradient(circle at 91% 39%, #f7dcae 0 1px, transparent 2px),
+    linear-gradient(180deg, transparent 0 58%, #171725 58% 61%, transparent 61%),
+    linear-gradient(135deg, transparent 0 63%, #171725 63% 70%, transparent 70%),
+    linear-gradient(45deg, transparent 0 67%, #211d31 67% 74%, transparent 74%);
+}
+#title.title-screen::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0; right: 0; bottom: 0;
+  height: 31%;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent, #0e101b 72%),
+    linear-gradient(90deg, #10121d 0 7%, transparent 7% 14%, #151523 14% 22%, transparent 22% 29%, #111320 29% 39%, transparent 39% 47%, #171625 47% 56%, transparent 56% 64%, #11131f 64% 73%, transparent 73% 82%, #151523 82% 91%, #10121d 91%);
+  clip-path: polygon(0 34%, 7% 34%, 7% 14%, 11% 14%, 11% 40%, 19% 40%, 19% 0, 24% 0, 24% 28%, 31% 28%, 31% 12%, 36% 12%, 36% 43%, 45% 43%, 45% 17%, 52% 17%, 52% 37%, 61% 37%, 61% 7%, 67% 7%, 67% 39%, 76% 39%, 76% 18%, 82% 18%, 82% 42%, 91% 42%, 91% 11%, 96% 11%, 96% 34%, 100% 34%, 100% 100%, 0 100%);
+}
+#title .hero {
+  width: min(1120px, 100%);
+  min-height: 580px;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: clamp(30px, 6vw, 90px);
+  padding: 70px clamp(24px, 6vw, 90px);
+}
+#title .title-copy {
+  position: relative;
+  padding: 36px 20px;
+  text-align: center;
+}
+#title .title-copy::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #d7a86d66;
+  background: linear-gradient(135deg, #171827a8, #211a2b88);
+  box-shadow: 0 0 0 5px #17182766, inset 0 0 40px #f1b86b12;
+  z-index: -1;
+}
+#title .hero h1 {
+  color: #ffe0a0;
+  font-size: clamp(48px, 7vw, 82px);
+  letter-spacing: .16em;
+  line-height: 1.25;
+  text-shadow: 4px 4px 0 #793f48, 8px 8px 0 #211727, 0 0 28px #ffc56a66;
+}
+#title .hero .eyebrow {
+  color: #b9c2d6;
+  letter-spacing: .32em;
+  font-weight: 700;
+}
+#title .hero .subtitle { color: #f1d8b3; font-size: 17px; }
+#title .title-rule { width: 76px; height: 4px; background: var(--pixel-gold); box-shadow: 0 3px #704a54; }
+#title .menu-side {
+  border: 2px solid #8b7180;
+  border-bottom-width: 5px;
+  padding: 22px 20px;
+  background: linear-gradient(180deg, #25243beF, #171827f5);
+  box-shadow: 0 7px 0 #0a0b14, inset 0 1px #ffffff18, 0 0 30px #0007;
+}
+#title .menu-caption { color: #f1c77e; font-weight: 800; letter-spacing: .3em; }
+#title .actions { gap: 12px; }
+#title .actions button {
+  min-height: 54px;
+  border: 2px solid #e4bd7e;
+  border-bottom-width: 5px;
+  background: linear-gradient(180deg, #e7bd78, #ad744e);
+  color: #211b2b;
+  box-shadow: inset 0 1px #fff8d8, 0 4px 0 #69434a;
+  letter-spacing: .12em;
+}
+#title .actions button + button {
+  border-color: #756b8b;
+  border-bottom-color: #48415f;
+  background: linear-gradient(180deg, #41405c, #29283f);
+  color: #f1e6d4;
+  box-shadow: inset 0 1px #ffffff24, 0 4px 0 #11121d;
+}
+#title .actions button:hover:not(:disabled) { transform: translateX(3px); }
+#title #saveHint { color: #c2b9c9; }
+
+/* Apply a coherent pixel-frame language to map, cards, rewards and dialogs. */
+#map .route-panel, #battle .hand-wrap, #battle .relic-strip,
+#cardDex > .panel, #profiles > .panel, #developer > .panel,
+#trophies > .panel, #characters > .panel {
+  border: 2px solid #71647f;
+  box-shadow: 0 6px 0 #0b0c15, 0 16px 34px #0007;
+}
+#map .route-map { border: 2px solid #625a76; border-radius: 3px; }
+#map .route-stage .route-node {
+  border: 2px solid #726a85;
+  border-bottom-width: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #37364f, #222338);
+}
+#map .route-stage .route-node.available {
+  border-color: #f3c878;
+  box-shadow: 0 0 0 2px #f3c87833, 0 0 18px #f3c87844, 0 4px 0 #69434a;
+}
+#battle .battle-scene { border: 3px solid #a17d69; border-radius: 3px; }
+#battle .hand > .card {
+  border: 3px solid #9a806d;
+  border-radius: 4px;
+  box-shadow: 0 6px 0 #0b0c15, 0 12px 18px #0009;
+}
+#battle .hand > .card .card-frame { border-radius: 1px; }
+#battle .hand > .card .card-art { border-radius: 1px; image-rendering: pixelated; }
+#battle .vitality-hud { border: 2px solid #8a7b8b; border-radius: 3px; }
+#battle .vitality-bars .health, #battle .block-meter { border-radius: 1px; }
+#cardDex .dex-card, #reward .reward-card, #deck .deck-card,
+#shop .shop-card, #camp .choice, #event .event-choice {
+  border-radius: 3px;
+  border: 2px solid #6f637e;
+  box-shadow: 0 4px 0 #0b0c15, 0 9px 16px #0005;
+}
+#battle .end-turn-button { border-color: #e6bd7d; background: linear-gradient(180deg, #b96859, #793d4d); color: #fff0dc; }
+@media (max-width: 760px) {
+  #title.title-screen { min-height: calc(100svh - 68px); }
+  #title .hero { min-height: 0; grid-template-columns: 1fr; gap: 24px; padding: 32px 16px; }
+  #title .title-copy { padding: 24px 12px; }
+  #title .hero h1 { font-size: clamp(38px, 11vw, 58px); letter-spacing: .1em; }
+  #title .menu-side { width: min(100%, 360px); margin: 0 auto; padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #title .actions button:hover:not(:disabled) { transform: none; }
+}
