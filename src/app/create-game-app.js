@@ -15,6 +15,7 @@ import { createCombatController } from '../controllers/combat-controller.js';
 import { createRouteController } from '../controllers/route-controller.js';
 import { createDeveloperCardEditor } from '../controllers/developer-card-editor.js';
 import { createProfileController } from '../controllers/profile-controller.js';
+import { createRunState } from '../systems/run-state.js';
 import { createProfileSlotsUI } from '../ui/profile-slots.js';
 import { createDungeonController } from '../controllers/dungeon-controller.js';
 
@@ -57,7 +58,7 @@ const ascensionSystem = createAscensionSystem({ heroes: HEROES, storage: window.
 
 
 
-function fresh(hero){let h=HEROES[hero],ascensionLevel=ascensionSystem.getProgress(hero).completedRuns,modifiers=ascensionSystem.getRunModifiers(hero,h.hp,ascensionLevel);return {hero:hero,runId:'run-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),floor:1,routeStep:0,routeVersion:7,route:buildRoute(),gold:0,hp:modifiers.maxHp,maxHp:modifiers.maxHp,startingHandSize:modifiers.startingHandSize,ascensionLevel,deck:[...h.deck],wins:0,relics:[],potions:[],combat:null};}
+const fresh=hero=>createRunState({hero,heroes:HEROES,ascensionSystem,buildRoute});
 function refreshTitleMenu(){ui.refreshTitleMenu(profileService.list().some(slot=>slot.occupied))}
 const saveService = createSaveService({saveKey:()=>profileService.getSaveKey(activeProfile?.id),heroes:HEROES,buildRoute,getState:()=>s,setState:value=>{s=value},getEnemy:()=>enemy,setEnemy:value=>{enemy=value},getActiveNode:()=>activeNode,setActiveNode:value=>{activeNode=value},refreshTitleMenu,storage:window.localStorage,onSaveError:reason=>{ui.setSaveHint(reason==='invalid-state'?'存档失败：当前游戏状态无效，已保留上一次有效存档。':'存档失败：浏览器本地存储空间不足或不可用。')}});
 profileService.setPayloadValidator(saveService.isValidPayload);
@@ -65,19 +66,6 @@ profileService.migrateLegacy();
 function save(){const ok=saveService.save();if(ok&&activeProfile)profileService.touch(activeProfile.id);return ok}
 function hasSave(){return saveService.hasSave()}
 function load(){return saveService.load()}
-function saveAndQuit(){
- if(!s)return;
- if(!save())return;
- show('title');
-}
-function abandonRun(){
- if(!s && !hasSave())return;
- if(!window.confirm('放弃本次远征？当前角色、地图进度与战斗存档将被删除，已解锁的奖杯和永久记录不会受影响。'))return;
- if(!saveService.clear())return;
- s=null;enemy=null;activeNode=null;combatController.resetLog();
- show('title');
-}
-
 
 function show(id){return ui.show(id)}
 function updateTop(){return ui.updateTop()}
@@ -228,7 +216,6 @@ profileController = createProfileController({
  getNodeUI: () => nodeUI,
  createRunState: fresh,
  resetCombatLog: () => combatController.resetLog(),
- save,
  showScreen: id => show(id),
  renderProfiles,
  refreshTitleMenu
@@ -278,8 +265,8 @@ bindGameEvents({
   restartJourney:profileController.restartSelectedJourney,
   confirmCharacter:start,
   continueRun:openProfiles,
-  saveBtn:saveAndQuit,
-  abandonRun:abandonRun,
+  saveBtn:profileController.saveAndQuit,
+  abandonRun:profileController.abandonRun,
   
   deckNode:deckView,
   endTurn:endTurn,
