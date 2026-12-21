@@ -49,6 +49,11 @@ export function createSaveService({
         state.routeStep < 0 || state.routeStep > 60 || state.wins < 0) return false;
     if (state.relics !== undefined && !hasKnownIds(state.relics, relics)) return false;
     if (state.potions !== undefined && !hasKnownIds(state.potions, potions)) return false;
+    if (state.pendingRewards !== undefined && state.pendingRewards !== null) {
+      const pendingRewards = state.pendingRewards;
+      if (typeof pendingRewards !== 'object' || Array.isArray(pendingRewards)) return false;
+      if (pendingRewards.cardIds !== undefined && !hasKnownIds(pendingRewards.cardIds, cards)) return false;
+    }
     if (state.ascensionLevel !== undefined && (!Number.isSafeInteger(state.ascensionLevel) || state.ascensionLevel < 0)) return false;
     if (state.startingHandSize !== undefined && (!Number.isInteger(state.startingHandSize) || state.startingHandSize < 1 || state.startingHandSize > 5)) return false;
     if (!isValidCombat(state.combat)) return false;
