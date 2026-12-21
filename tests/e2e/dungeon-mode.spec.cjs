@@ -52,10 +52,17 @@ test.describe('独立动作地牢模式', () => {
     await page.locator('#openDungeonMode').click();
     await page.locator('#startDungeon').click();
 
-    const moveRight = async duration => {
-      await page.keyboard.down('d');
-      await page.waitForTimeout(duration);
-      await page.keyboard.up('d');
+    const moveIntoEnemyRange = async () => {
+      const canvas = page.locator('#dungeonCanvas');
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const playerX = Number(await canvas.getAttribute('data-player-x'));
+        const enemyX = Number(await canvas.getAttribute('data-enemy-x'));
+        if (Math.abs(enemyX - playerX) <= 78) return;
+        await page.keyboard.down('d');
+        await page.waitForTimeout(80);
+        await page.keyboard.up('d');
+      }
+      throw new Error('未能移动到敌人攻击范围');
     };
     const attackUntilDoor = async hits => {
       for (let i = 0; i < hits; i += 1) {
@@ -65,12 +72,12 @@ test.describe('独立动作地牢模式', () => {
       await expect(page.locator('#dungeonDoor')).toBeVisible();
     };
 
-    await moveRight(1000);
+    await moveIntoEnemyRange();
     await attackUntilDoor(2);
     await page.locator('#dungeonDoor').click();
     await expect(page.locator('#dungeonWave')).toHaveText('骨骸回廊');
 
-    await moveRight(2200);
+    await moveIntoEnemyRange();
     await attackUntilDoor(3);
     await page.locator('#dungeonDoor').click();
     await expect(page.locator('#dungeonWave')).toHaveText('失落宝库');
