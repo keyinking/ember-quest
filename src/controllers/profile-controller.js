@@ -39,11 +39,19 @@ export function createProfileController({
   function abandonRun() {
     if (!getState() && !saveService.hasSave()) return false;
     if (!window.confirm('放弃本次远征？当前角色、地图进度与战斗存档将被删除，已解锁的奖杯和永久记录不会受影响。')) return false;
-    if (!saveService.clear()) return false;
+    const activeProfile = getActiveProfile();
+    const cleared = activeProfile?.id
+      ? profileService.remove(activeProfile.id)
+      : saveService.clear();
+    if (!cleared) return false;
+    setActiveProfile(null);
+    setSelectedSlotId('');
+    setHighlightedSlotId('');
     setState(null);
     setEnemy(null);
     setActiveNode(null);
     resetCombatLog();
+    refreshTitleMenu();
     showScreen('title');
     return true;
   }
