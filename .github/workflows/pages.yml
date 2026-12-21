@@ -31,6 +31,9 @@ jobs:
       - name: Run smoke tests
         if: github.event_name != 'workflow_dispatch'
         run: npm run test:smoke
+      - name: Run standalone dungeon mode tests
+        if: github.event_name != 'workflow_dispatch'
+        run: npm run test:dungeon
       - name: Run combat damage and settlement tests
         if: github.event_name != 'workflow_dispatch'
         run: npm run test:damage
