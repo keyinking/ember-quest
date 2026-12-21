@@ -143,7 +143,7 @@ export function createDeveloperCardEditor({
     }
 
     const card = {
-      ...baseCards[id],
+      ...(cards[id] || baseCards[id]),
       name,
       cost: Math.max(0, Math.min(5, Number($('devCost').value) || 0)),
       type: $('devType').value,
