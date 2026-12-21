@@ -16,7 +16,7 @@
     "test:combat-safety": "playwright test tests/e2e/combat-recovery-animation.spec.cjs",
     "test:intent-layout": "playwright test tests/e2e/enemy-animations.spec.cjs --grep \"combatants share one ground line while the enemy intent stays fixed as the sprite animates|enemy idle motion respects reduced motion preference\"",
     "test:data-integrity": "playwright test tests/e2e/save-hardening.spec.cjs tests/e2e/ascension-trophies.spec.cjs --grep \"profile slots reject deeply invalid saves and archive both raw snapshots before restart|slot progress uses the validated backup snapshot when the primary is corrupt|trophy victory recording is idempotent for the same completed run|failed trophy storage write can be retried without double-counting|final victory retry keeps trophy count stable when the run-completion save fails|continuing a run resumes a persisted pending final victory|ascension rules apply distinct hero penalties and award seven trophies before endless records|retrying a final-boss reward choice cannot grant multiple cards\"",
-    "test:card-interactions": "playwright test tests/e2e/build-synergies.spec.cjs"
+    "test:card-interactions": "playwright test tests/e2e/build-synergies.spec.cjs tests/e2e/combat-decision-system.spec.cjs --grep \"card interactions|combat UI|Burn detonation|basic and first-light energy|drawing cards never grants passive energy\""
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
