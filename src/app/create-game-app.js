@@ -15,6 +15,7 @@ import { createCombatController } from '../controllers/combat-controller.js';
 import { createRouteController } from '../controllers/route-controller.js';
 import { createDeveloperCardEditor } from '../controllers/developer-card-editor.js';
 import { createProfileController } from '../controllers/profile-controller.js';
+import { createEventController } from '../controllers/event-controller.js';
 import { createRunState } from '../systems/run-state.js';
 import { createProfileSlotsUI } from '../ui/profile-slots.js';
 import { createDungeonController } from '../controllers/dungeon-controller.js';
@@ -142,6 +143,7 @@ function renderRouteMap(){return ui.renderRouteMap()}
 
 
 const EVENT_POOL=createEventPool({getState:()=>s,addRandomCard:(state,kind)=>rewardSystem.addRandomCard(state,kind),grantPotion:state=>rewardSystem.grantPotion(state),grantRelic:state=>rewardSystem.grantRelic(state)});
+const eventController=createEventController({getState:()=>s,getActiveNode:()=>activeNode,events:EVENT_POOL,chooseEventForAct,save});
 function addRandomCard(kind){return rewardSystem.addRandomCard(s,kind)}
 function renderCardDex(filter='all'){return ui.renderCardDex(filter)}
 const developerCardEditor = createDeveloperCardEditor({
@@ -177,16 +179,7 @@ nodeUI = createNodeUI({
  heroes: HEROES, cards: CARD, heroArt, svgArt, cardMarkup,
  isForgeable: forgeable,
  getUpgradeId: rewardSystem.getUpgradeId,
- getRandomEvent: () => {
-   const current = s;
-   const act = activeNode?.act ?? Math.floor(((current?.routeStep || 0) + 1) / 15);
-   current.eventsSeenByAct = current.eventsSeenByAct && typeof current.eventsSeenByAct === 'object' ? current.eventsSeenByAct : {};
-   const selection = chooseEventForAct(EVENT_POOL, current.eventsSeenByAct[act] || []);
-   if (!selection.event) throw new Error('No random events are available.');
-   current.eventsSeenByAct[act] = selection.seenTitles;
-   save();
-   return selection.event;
- },
+ getRandomEvent: eventController.getRandomEvent,
  showScreen: id => ui.show(id),
  onOpenShop: routeController.openShopStock,
  onUpgradeCard: routeController.upgradeCard,
@@ -233,6 +226,7 @@ Object.assign(debugApi, {
  combatRules: Object.freeze({ shuffleCards, drawCards: drawCombatCards, planEnemyIntent: planCombatIntent, calculateCardDamage, resolveCardInteractions, applyDamage, resolveEnemyTurn }),
  rewards: Object.freeze({ createRewardSystem }),
  events: Object.freeze({ createEventPool, chooseEventForAct }),
+ eventController: Object.freeze({ createEventController }),
  save, load, hasSave, inspectSave:saveService.inspect, renderBattle, renderRouteMap, playCard, endTurn, enemyArt,
  ascension: Object.freeze({ getProgress:ascensionSystem.getProgress, getRunModifiers:ascensionSystem.getRunModifiers, getEnemyMultiplier:ascensionSystem.getEnemyMultiplier }),
  nodeScreens: Object.freeze({ openShop: nodeUI.showShop, openCamp: nodeUI.showCamp, showForgeChoices: nodeUI.showForgeChoices, showRandomEvent: nodeUI.showRandomEvent })
