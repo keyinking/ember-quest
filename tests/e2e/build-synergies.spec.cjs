@@ -67,15 +67,15 @@ test('Developer Mode preserves tactical interaction metadata when editing built-
   await page.locator('#openDeveloper').click();
 
   const expected = {
-    shieldBash: { blockScaling: { threshold: 4, damage: 2, maxBonus: 8 } },
-    cinderRain: { consumeBurn: true },
-    witchComet: { bonusDamageVsVulnerable: 6 }
+    shieldBash: { name: '盾击', fields: { blockScaling: { threshold: 4, damage: 2, maxBonus: 8 } } },
+    cinderRain: { name: '烬雨', fields: { consumeBurn: true } },
+    witchComet: { name: '彗星密语', fields: { bonusDamageVsVulnerable: 6 } }
   };
 
-  for (const [id, fields] of Object.entries(expected)) {
+  for (const [id, cardCase] of Object.entries(expected)) {
     await page.locator('#devSearch').fill(id);
-    const cardMeta = page.locator('#devCardList button small').filter({ hasText: new RegExp('^' + id + ' ·') });
-    const cardRow = page.locator('#devCardList button').filter({ has: cardMeta });
+    const cardRow = page.locator('#devCardList button').filter({ hasText: cardCase.name });
+    await expect(cardRow).toHaveCount(1);
     await expect(cardRow).toBeVisible();
     await cardRow.click();
     await page.locator('#devCardName').fill('测试编辑 ' + id);
@@ -90,7 +90,7 @@ test('Developer Mode preserves tactical interaction metadata when editing built-
         bonusDamageVsVulnerable: card.bonusDamageVsVulnerable
       };
     }, id);
-    for (const [field, value] of Object.entries(fields)) {
+    for (const [field, value] of Object.entries(cardCase.fields)) {
       expect(actual[field]).toEqual(value);
     }
   }
