@@ -103,3 +103,21 @@ test('legacy migration rejects deeply invalid payloads and preserves the origina
   expect(preservedLegacy.payload).toBe(legacyPayload);
   expect(preservedLegacy.migratedSlot).toBeNull();
 });
+
+test('save-slot presentation supports keyboard selection and preserves the three-slot detail flow', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  const slots = page.locator('#profileList .profile-card');
+  await expect(slots).toHaveCount(3);
+  await slots.nth(1).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#profileList')).toBeHidden();
+  await expect(page.locator('#slotDetail')).toBeVisible();
+  await expect(page.locator('#slotTitle')).toHaveText('存档二');
+  await expect(page.locator('#slotSummary')).toContainText('空存档');
+  await expect(page.locator('#selectSlot')).toHaveText('开始新旅途');
+  await expect(page.locator('#restartJourney')).toBeHidden();
+  await page.locator('#backToSlots').click();
+  await expect(page.locator('#profileList .profile-card')).toHaveCount(3);
+  await expect(page.locator('#profileList')).toBeVisible();
+});
