@@ -32,3 +32,30 @@ test('combat UI does not reserve space for deck-bond progress panels', async ({ 
   await expect(page.locator('#buildReadout')).toHaveCount(0);
   await expect(page.locator('#hand')).toBeVisible();
 });
+
+test('Burn detonation consumes the live burn stack and converts it into immediate damage', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newRun').click();
+  await page.locator('#profileList .profile-card.empty').first().click();
+  await page.locator('#selectSlot').click();
+  await page.locator('#confirmCharacter').click();
+  await page.locator('#routeMap .route-node.available').first().click();
+  await expect(page.locator('#battle')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
+    const debug = window.EmberQuestDebug;
+    debug.enemy.hp = 100;
+    debug.enemy.maxHp = 100;
+    debug.enemy.block = 0;
+    debug.enemy.burn = 7;
+    debug.enemy.vulnerable = 0;
+    debug.state.combat.hand = ['cinderRain'];
+    debug.state.combat.energy = 3;
+    debug.renderBattle();
+  });
+  await page.locator('#hand .card').click();
+  await expect.poll(() => page.evaluate(() => window.EmberQuestDebug.cardActionBusy)).toBe(false);
+  await expect(page.locator('#enemyHp')).toHaveText('生命 77/100');
+  await expect(page.locator('#enemyTitle')).not.toContainText('灼烧');
+  await expect(page.locator('#battleLog')).toContainText('消耗 7 层灼烧');
+});
