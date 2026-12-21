@@ -7,6 +7,7 @@ export function createDeveloperCardEditor({
   getStorage,
   rarityLabel,
   confirmAction = message => window.confirm(message),
+  isCardReferenced = () => false,
   now = () => Date.now()
 }) {
   const document = documentRef;
@@ -61,6 +62,10 @@ export function createDeveloperCardEditor({
   function deleteCard(id) {
     const current = cards[id];
     if (!current) return;
+    if (!baseCards[id] && isCardReferenced(id)) {
+      $('devStatus').textContent = '无法删除：已有存档仍在使用这张卡。请先结束或移除相关旅途中的卡牌。';
+      return false;
+    }
     const isBaseCard = Boolean(baseCards[id]);
     const message = isBaseCard
       ? '恢复「' + current.name + '」的默认数值？'
