@@ -198,9 +198,17 @@ export function createCombatController({
 
   function renderVictoryRewards(payload) {
     const current = state();
+    let chosenRewardId = null;
     ui().renderRewards({
       ...payload,
       onChoose: id => {
+        // A failed final-victory save leaves the reward screen available for a
+        // retry. Retry the completion transaction without granting another card.
+        if (chosenRewardId !== null) {
+          finishRouteNode();
+          return;
+        }
+        chosenRewardId = id;
         current.deck.push(id);
         current.pendingRewards = null;
         finishRouteNode();
