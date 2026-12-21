@@ -102,7 +102,16 @@ export function createDungeonController({ document: documentRef, window: windowR
   function open() {
     opened = true;
     $('gameTop').hidden = true;
-    if (!state || state.finished) {
+    if (state && !state.finished) {
+      $('dungeonIntro').hidden = true;
+      $('dungeonGamePanel').hidden = false;
+      $('dungeonResult').hidden = true;
+      previousTime = 0;
+      updateHud();
+      draw();
+      frame = windowRef.requestAnimationFrame(tick);
+    } else {
+      if (state?.finished) state = null;
       $('dungeonIntro').hidden = false;
       $('dungeonGamePanel').hidden = true;
     }
@@ -118,9 +127,10 @@ export function createDungeonController({ document: documentRef, window: windowR
     opened = false;
     keys.clear();
     joystick = { x: 0, y: 0 };
-    state = null;
-    if ($('dungeonIntro')) $('dungeonIntro').hidden = false;
-    if ($('dungeonGamePanel')) $('dungeonGamePanel').hidden = true;
+    joystickPointer = null;
+    if (state?.finished) state = null;
+    if ($('dungeonIntro')) $('dungeonIntro').hidden = !state;
+    if ($('dungeonGamePanel')) $('dungeonGamePanel').hidden = Boolean(state);
     if ($('gameTop')) $('gameTop').hidden = false;
   }
 
@@ -157,7 +167,10 @@ export function createDungeonController({ document: documentRef, window: windowR
 
   function dodge() {
     if (!state || state.finished || state.player.dodgeTime > 0) return;
-    const direction = normalizeVector(joystick.x || state.player.facingX, joystick.y || state.player.facingY);
+    const hasJoystickDirection = Math.hypot(joystick.x, joystick.y) > 0.1;
+    const direction = hasJoystickDirection
+      ? normalizeVector(joystick.x, joystick.y)
+      : normalizeVector(state.player.facingX, state.player.facingY);
     state.player.x = clamp(state.player.x + direction.x * 44, 34, WIDTH - 34);
     state.player.y = clamp(state.player.y + direction.y * 44, 34, HEIGHT - 34);
     state.player.dodgeTime = 0.28;
@@ -351,7 +364,9 @@ export function createDungeonController({ document: documentRef, window: windowR
   function handleKeyDown(event) {
     if (!opened || !state || state.finished) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Shift'].includes(key)) event.preventDefault();
+    const interactiveTarget = event.target?.closest?.('button, input, textarea, select, [contenteditable="true"]');
+    if (interactiveTarget && key === ' ') return;
+    if (!interactiveTarget && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(key)) event.preventDefault();
     keys.add(key);
     if (key === ' ' && !event.repeat) attack();
     if (key === 'Shift' && !event.repeat) dodge();
