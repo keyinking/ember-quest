@@ -108,7 +108,7 @@ test.describe('独立动作地牢模式', () => {
     await expect(page.locator('#newRun')).toBeVisible();
   });
 
-  test('退出后重新进入会重置地牢入口，非地牢页面保留正常空格输入', async ({ page }) => {
+  test('离开地牢后重新进入会恢复未完成挑战，其他页面保留正常空格输入', async ({ page }) => {
     await page.goto('/');
     await page.locator('#openDeveloper').click();
     const name = page.locator('#devCardName');
