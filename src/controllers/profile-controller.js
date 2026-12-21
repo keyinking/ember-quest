@@ -9,6 +9,9 @@ export function createProfileController({
   setSelectedSlotId,
   getSelectedHero,
   setSelectedHero,
+  createRunState,
+  resetCombatLog,
+  save,
   getActiveProfile,
   setActiveProfile,
   getState,
@@ -23,6 +26,37 @@ export function createProfileController({
   renderProfiles,
   refreshTitleMenu
 }) {
+  function startSelectedRun() {
+    const id = getSelectedSlotId();
+    if (!id) {
+      openProfiles();
+      return;
+    }
+
+    const hero = getSelectedHero();
+    const profile = profileService.create(id, hero);
+    if (!profile) {
+      window.alert('该存档槽无法创建新远征，请确认槽位为空。');
+      openProfiles();
+      return;
+    }
+
+    setActiveProfile(profile);
+    setActiveNode(null);
+    setEnemy(null);
+    resetCombatLog();
+    const state = createRunState(hero);
+    state.currentLane = null;
+    setState(state);
+    if (!save()) window.alert('角色已创建，但冒险存档写入失败。本次游玩将无法保存。');
+    showScreen('map');
+  }
+
+  function restoreActiveProfile() {
+    const id = profileService.getActiveId();
+    if (id && profileService.hasSave(id)) setActiveProfile(profileService.get(id));
+  }
+
   function readSlotFloor(id) {
     return profileService.get(id)?.floor || 1;
   }
@@ -130,6 +164,8 @@ export function createProfileController({
   return Object.freeze({
     readSlotFloor,
     openProfiles,
+    startSelectedRun,
+    restoreActiveProfile,
     beginSlotRun,
     continueProfile,
     chooseSelectedSlot,
