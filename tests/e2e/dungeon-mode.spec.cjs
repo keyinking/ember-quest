@@ -5,6 +5,7 @@ test.describe('独立动作地牢模式', () => {
     await page.goto('/');
     await page.locator('#openDungeonMode').click();
     await expect(page.locator('#dungeonMode')).toHaveClass(/active/);
+    await expect(page.locator('#gameTop')).toBeHidden();
     await expect(page.getByRole('heading', { name: '余烬地牢' })).toBeVisible();
     await page.locator('#startDungeon').click();
     await expect(page.locator('#dungeonCanvas')).toBeVisible();
@@ -34,6 +35,7 @@ test.describe('独立动作地牢模式', () => {
     await page.locator('#openDungeonMode').click();
     await page.locator('#dungeonExit').click();
     await expect(page.locator('#title')).toHaveClass(/active/);
+    await expect(page.locator('#gameTop')).toBeVisible();
     await expect(page.locator('#newRun')).toBeVisible();
   });
 });
