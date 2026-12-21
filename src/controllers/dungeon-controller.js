@@ -56,6 +56,10 @@ export function createDungeonController({ document: documentRef, window: windowR
 
   function enterNextRoom() {
     if (!state || state.finished || !state.roomCleared || state.roomIndex >= 3) return;
+    if (state.roomIndex === 2 && !state.treasureClaimed) {
+      setStatus('请先选择一项宝箱奖励，再继续前进。');
+      return;
+    }
     state.roomIndex += 1;
     state.player.x = 130;
     state.player.y = 270;
