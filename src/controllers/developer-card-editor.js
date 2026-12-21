@@ -144,7 +144,10 @@ export function createDeveloperCardEditor({
       return false;
     }
 
+    // Keep non-editable gameplay metadata (for example card interaction rules)
+    // when an existing built-in or custom card is edited in Developer Mode.
     const card = {
+      ...(cards[id] || {}),
       name,
       cost: Math.max(0, Math.min(5, Number($('devCost').value) || 0)),
       type: $('devType').value,
