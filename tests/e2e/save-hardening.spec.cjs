@@ -503,3 +503,33 @@ test('save service reads only from its injected storage adapter', async ({ page 
   expect(result.hasSave).toBe(false);
   expect(result.reads).toEqual(['engineering-baseline-storage-probe', 'engineering-baseline-storage-probe.backup']);
 });
+
+test('developer mode cannot delete a custom card referenced by any saved run', async ({ page }) => {
+  const customCardId = 'custom_referenced_save_guard';
+  await page.addInitScript(customCardId => {
+    localStorage.setItem('emberQuestDevCustom_v1', JSON.stringify({
+      [customCardId]: {
+        name: '存档引用保护卡', cost: 1, type: '攻击',
+        desc: '用于验证存档引用保护。', rarity: 'common', damage: 5, art: 'sword'
+      }
+    }));
+  }, customCardId);
+  await createCharacter(page);
+  await page.evaluate(customCardId => {
+    window.EmberQuestDebug.state.deck.push(customCardId);
+    if (!window.EmberQuestDebug.save()) throw new Error('Could not save custom-card reference');
+  }, customCardId);
+
+  await page.locator('#openDeveloper').click();
+  await page.locator('#devSearch').fill(customCardId);
+  await page.locator('#devCardList [data-card-id="' + customCardId + '"]').click();
+  await page.locator('#devDeleteCard').click();
+
+  await expect(page.locator('#devStatus')).toContainText('已有存档仍在使用这张卡');
+  const persisted = await page.evaluate(customCardId => ({
+    customCard: JSON.parse(localStorage.getItem('emberQuestDevCustom_v1') || '{}')[customCardId],
+    savedDeck: JSON.parse(localStorage.getItem('emberQuestRunSlot_v1_slot-1')).game.deck
+  }), customCardId);
+  expect(persisted.customCard.name).toBe('存档引用保护卡');
+  expect(persisted.savedDeck).toContain(customCardId);
+});
