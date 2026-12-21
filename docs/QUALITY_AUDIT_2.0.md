@@ -1,3 +1,5 @@
+> **当前状态更新（2026-12-21）：** 本审计最初基于 `4f128c4`。QA-01 的入口实验标签与刷新重置说明已通过 [PR #52](https://github.com/keyinking/ember-quest/pull/52) 合并进入 main。该 PR 合并后的 main commit 为 `fa43f867f538f1d7aef0168a89d5c36de0df6eb4`；对应 Actions #626 的 `test` 和 `deploy` 成功，`full-gameplay` 为 `skipped`，因此双英雄四幕完整旅程尚不能据此标记为已验证。当前下一项仍是 EQ-QA-02：存档内容引用 ID 完整性修复。产品总目标以 [产品方向与开发路线](PROJECT_DIRECTION_AND_ROADMAP.md) 为准。
+
 # Ember Quest 2.0 品质审计基线
 
 - 审计日期：2026-12-21

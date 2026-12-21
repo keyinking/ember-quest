@@ -1,31 +1,40 @@
-# Card Content and Visual System
+# 卡牌内容与视觉系统
 
-## Card catalog
-Card definitions live in `src/data/game-data.js`. Every card has a unique `art` key derived from its card ID. The SVG renderer in `src/ui/card-art.js` creates resolution-independent, self-contained artwork without network requests or raster assets.
+## 1. 卡牌目录
 
-Supported combat fields are `damage`, `block`, `heal`, `draw`, `burn`, `vulnerable`, `strength`, `counter`, and `strengthMultiplier`. New cards must use only these fields unless a corresponding combat rule and tests are implemented.
+卡牌定义位于 `src/data/game-data.js`。每张卡牌有唯一 ID 和对应的 `art` key。SVG 插画由 `src/ui/card-art.js` 渲染，图形可缩放且不依赖远程图片请求。
 
-## Archetypes and hero ownership
-- Knight: Bulwark, Resolve, Riposte, Heavy Strike.
-- Witch: Burn, Soul, Hex, Arcana.
+当前战斗字段包括：
+`damage`、`block`、`heal`、`draw`、`burn`、`vulnerable`、`strength`、`counter` 和 `strengthMultiplier`。新增字段必须同步实现规则、展示、升级逻辑和测试。
 
-Cards may set `hero: 'knight'` or `hero: 'witch'`. Hero-owned cards are filtered from rewards, shops, and random card events so the other hero cannot receive them. Cards without `hero` are shared.
+## 2. 英雄归属与流派
 
-## Hero card sleeves
-Each hero defines `sleeve` metadata and an `archetypes` list in `HEROES`. The character-selection screen previews the sleeve; the deck screen displays the selected hero's sleeve identity and archetypes.
+- 灰烬骑士：Bulwark、Resolve、Riposte、Heavy Strike。
+- 焰语巫女：Burn、Soul、Hex、Arcana。
 
-## Visual consistency
-Combat hand, rewards, shop, and card encyclopedia use the same card frame renderer. Rarity controls frame treatment, while cost, name, illustration, rules text, type, and rarity retain fixed semantic positions. Mobile breakpoints reduce illustration height while preserving readable rules text.
+卡牌可设置 `hero: 'knight'` 或 `hero: 'witch'`。英雄专属卡牌必须从另一名英雄的奖励、商店和随机事件卡池中排除；未设置 hero 的卡牌视为共享卡牌。
 
-Run `npm run quality:check` and `npm test` to validate the catalog and UI.
+## 3. 卡牌外观一致性
 
+战斗手牌、奖励、商店和卡牌图鉴共用卡牌框架渲染。稀有度决定边框处理；费用、名称、插画、规则文本、类型和稀有度应保持稳定的信息位置。
 
-## Tactical card interactions (replacing deck-count bonds)
+像素插画应与卡牌效果、英雄主题和稀有度保持一致。新增或替换插画后，必须检查图鉴、手牌、奖励和商店等复用场景，避免只在单一页面正确。
 
-Combat no longer grants passive bonuses for collecting three or five cards with the same label. Card value comes from the current board state and the order in which the player commits resources.
+## 4. 战术交互原则
 
-- **烬雨** consumes an enemy's current burn and deals the consumed amount as immediate bonus damage. The player chooses between waiting for damage over time or cashing it out now.
-- **彗星密语** deals bonus damage only when the target is already vulnerable, rewarding a setup card followed by a payoff card.
-- **盾击** converts existing player block into capped bonus damage, creating a choice between preserving defense and spending it offensively.
+战斗价值来自当前战场状态与出牌顺序，而不是收集相同标签后获得被动套装奖励。
 
-The battle HUD displays combat state (such as burn, vulnerability, block, and enemy intent), not deck-bond names, tiers, counters, or progress bars. Deck inspection focuses on the actual cards and their printed effects.
+- **烬雨**：消耗敌人当前灼烧并将消耗值转化为即时额外伤害，形成持续伤害与立即爆发之间的选择。
+- **彗星密语**：目标已有易伤时造成额外伤害，鼓励先铺设状态再打出收益牌。
+- **盾击**：将玩家现有格挡转化为有上限的额外伤害，形成防御与进攻之间的取舍。
+
+战斗 HUD 应展示真实战斗状态，例如灼烧、易伤、格挡和敌人意图，不展示已经废弃的套装计数或进度条。
+
+## 5. 验收要求
+
+- 新卡牌 ID 唯一，插画 key 可解析。
+- 卡牌规则字段有对应规则实现和测试。
+- 英雄归属在奖励、商店和随机卡池中正确过滤。
+- 升级前后卡牌效果和说明一致。
+- 图鉴、手牌、奖励和商店中的卡牌渲染一致。
+- 存档完整性校验必须兼容开发者自定义卡牌，不能只允许内置目录 ID。
