@@ -37,7 +37,7 @@ function motifFor(id) {
 }
 export function renderCardArt(key='card-default', card=null) {
   const id=String(key).toLowerCase().replace(/^card-/,'');
-  const artKey=String(card?.art || '');
+  const artKey=String(card?.art || '').toLowerCase();
   const hero=card?.hero || (id.startsWith('knight')?'knight':id.startsWith('witch')?'witch':'neutral');
   const p=PALETTES[PALETTES[hero] ? hero : 'neutral'];
   const motif=motifFor(artKey || id), seed=hash(id+'-'+artKey), uid='art-'+seed.toString(36);
