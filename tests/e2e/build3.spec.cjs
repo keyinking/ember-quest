@@ -336,7 +336,7 @@ test('combat rules resolve cards, draw recycling, enemy intent, block and counte
     recycled: 1,
     hand: 2,
     discard: 0,
-    spell: { damage: 7, resonance: true, weakened: false },
+    spell: { damage: 7, damageBeforeWeakness: 7, resonance: true, weakened: false },
     damage: { blocked: 4, hit: 11, hp: 39 },
     enemyTurn: { playerHp: 15, blocked: 4, damage: 5, counterHit: 5, enemyHp: 45, vulnerable: 0 },
     defendCounter: null,
