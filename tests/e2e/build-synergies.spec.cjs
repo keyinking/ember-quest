@@ -86,3 +86,40 @@ test('a mixed deck progresses multiple builds without converting generic starter
   });
   expect(result).toEqual({ burn: 1, bulwark: 1, genericGuardsCounted: 3 });
 });
+
+
+test('witch hex archetype unlocks escalating vulnerable duration at three and five cards', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.EmberQuestDebug?.buildSynergies));
+  const result = await page.evaluate(() => {
+    const system = window.EmberQuestDebug.buildSynergies;
+    const cards = window.EmberQuestDebug.data.CARD;
+    const deck = ['witchHex', 'witchEclipse', 'exposeWeakness', 'witchHexBrand', 'witchNightmare'];
+    const starter = system.getDeckProfile(['witchHex', 'witchEclipse']);
+    const three = system.getDeckProfile(deck.slice(0, 3));
+    const five = system.getDeckProfile(deck);
+    const base = system.getCardSynergy({ cardId: 'witchEclipse', deck: deck.slice(0, 3), combat: {} });
+    const advanced = system.getCardSynergy({ cardId: 'witchEclipse', deck, combat: {} });
+    const used = system.getCardSynergy({ cardId: 'witchEclipse', deck, combat: { hexAmplifiedUsed: true } });
+    return {
+      starterTier: starter.hex.tier,
+      three: { count: three.hex.count, tier: three.hex.tier },
+      five: { count: five.hex.count, tier: five.hex.tier },
+      baseBonus: base.vulnerableBonus,
+      advancedBonus: advanced.vulnerableBonus,
+      advancedFlag: advanced.consumeFlags,
+      usedBonus: used.vulnerableBonus,
+      ownership: deck.filter(id => cards[id].hero === 'witch').length
+    };
+  });
+  expect(result).toEqual({
+    starterTier: 0,
+    three: { count: 3, tier: 1 },
+    five: { count: 5, tier: 2 },
+    baseBonus: 1,
+    advancedBonus: 2,
+    advancedFlag: ['hexAmplifiedUsed'],
+    usedBonus: 1,
+    ownership: 4
+  });
+});
