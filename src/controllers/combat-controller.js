@@ -327,7 +327,7 @@ export function createCombatController({
     combat.energy -= card.cost;
     combat.hand.splice(index, 1);
     combat.discard.push(id);
-    const { damage: baseDamage, damageBeforeWeakness, weakened, resonance } = calculateCardDamage({
+    const { damageBeforeWeakness, weakened, resonance } = calculateCardDamage({
       card,
       hero: current.hero,
       combat
